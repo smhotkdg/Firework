@@ -1,0 +1,446 @@
+﻿using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.UI;
+
+namespace Fireworks
+{
+    /// <summary>
+    /// 작은 HUD (§2.3). 상시 UI는 네 모서리에만, 중앙에는 조준·환호·연쇄 정보만 잠깐 보인다.
+    /// </summary>
+    public sealed partial class Hud : MonoBehaviour
+    {
+        Canvas canvas;
+        RectTransform root;
+        CanvasGroup topLeftGroup, bottomLeftGroup, hudGroup;
+
+        Text nightText, cheersText, goldText, upgradeHint, fireHint, toastText;
+        RectTransform progressFill;
+        Image upgradeDot, cooldownFill, coinIcon;
+        RectTransform shellRow;
+        /// <summary>탄창 칸 (장전된 발 수)과 폭주 게이지.</summary>
+        readonly List<Image> ammoPips = new List<Image>();
+        Image heatBg, heatFill;
+        float frenzyGlow;
+        /// <summary>고르기 카드 아래 한 줄 (조합 안내). 게임 쪽에서 채운다.</summary>
+        public static System.Func<Motif, string> CardHint;
+
+        // 조준
+        RectTransform reticle;
+        Image reticleRing, reticleDot, predictRing;
+
+        // 하늘 보상 (최대 3개, 0.8초)
+        sealed class Popup
+        {
+            public RectTransform rt;
+            public Text main, sub;
+            public float t = 99f;
+            public Vector2 pos;
+            public float size = 1f;
+        }
+
+        readonly Popup[] popups = new Popup[5];
+        int popupNext;
+
+        // 발사대 태그
+        Button tagButton;
+        Text tagText;
+        RectTransform tagRt;
+
+        // 다음 밤 / 일시정지
+        RectTransform nextPanel;
+        RectTransform pausePanel;
+
+        float toastTime = 99f;
+        float goldPulse;
+        float cheersPulse;
+        long shownGold = -1;
+
+        public event Action<UpgradeId> BuyRequested;
+        public event Action NextNightRequested;
+        public event Action KeepPlayingRequested;
+        public event Action TagClicked;
+
+        public bool Hidden { get; private set; }
+
+        public void Build()
+        {
+            var go = new GameObject("HUD", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            go.transform.SetParent(transform, false);
+            canvas = go.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 10;
+            var sc = go.GetComponent<CanvasScaler>();
+            sc.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            sc.referenceResolution = new Vector2(1920, 1080);
+            sc.matchWidthOrHeight = 1f;
+            root = (RectTransform)go.transform;
+            hudGroup = go.AddComponent<CanvasGroup>();
+
+            if (EventSystem.current == null)
+            {
+                var es = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
+                es.transform.SetParent(transform, false);
+            }
+
+            BuildCorners();
+            BuildReticle();
+            BuildPopups();
+            BuildTag();
+            BuildTree();
+            BuildNextPanel();
+            BuildPause();
+            BuildJuice();
+            BuildPick();
+
+            toastText = UiKit.Label("Toast", root, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -92), new Vector2(900, 40), 22, TextAnchor.MiddleCenter, UiKit.Cream);
+            toastText.color = new Color(1, 1, 1, 0);
+        }
+
+        void BuildCorners()
+        {
+            // 왼쪽 위: 밤 번호, 환호/목표, 5px 진행선 (330×58)
+            var tl = UiKit.Rect("TopLeft", root, new Vector2(0, 1), new Vector2(0, 1), new Vector2(26, -20), new Vector2(330, 58));
+            topLeftGroup = tl.gameObject.AddComponent<CanvasGroup>();
+            nightText = UiKit.Label("Night", tl, new Vector2(0, 1), new Vector2(0, 1), Vector2.zero, new Vector2(120, 28), 22, TextAnchor.MiddleLeft, UiKit.Cream, true);
+            cheersText = UiKit.Label("Cheers", tl, new Vector2(0, 1), new Vector2(0, 1), new Vector2(124, 0), new Vector2(206, 28), 22, TextAnchor.MiddleLeft, UiKit.Cream, true);
+            UiKit.Img("BarBg", tl, UiKit.Round, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, -38), new Vector2(300, 5), new Color(1, 1, 1, 0.14f), true);
+            progressFill = UiKit.Img("BarFill", tl, UiKit.Round, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, -38), new Vector2(0, 5), UiKit.Mint, true).rectTransform;
+
+            // 왼쪽 아래: 금화와 강화 단축키 (220×48)
+            var bl = UiKit.Rect("BottomLeft", root, new Vector2(0, 0), new Vector2(0, 0), new Vector2(26, 22), new Vector2(220, 48));
+            bottomLeftGroup = bl.gameObject.AddComponent<CanvasGroup>();
+            coinIcon = UiKit.Img("Coin", bl, UiKit.Circle, new Vector2(0, 1), new Vector2(0, 0.5f), new Vector2(0, -14), new Vector2(16, 16), Mats.Hex("#FFC462"));
+            UiKit.Img("CoinCore", coinIcon.transform, UiKit.Circle, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(7, 7), Mats.Hex("#C98A2E"));
+            goldText = UiKit.Label("Gold", bl, new Vector2(0, 1), new Vector2(0, 0.5f), new Vector2(24, -14), new Vector2(180, 28), 24, TextAnchor.MiddleLeft, UiKit.Cream, true);
+            upgradeHint = UiKit.Label("UpgradeHint", bl, new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(160, 18), 15, TextAnchor.LowerLeft, new Color(1f, 0.9f, 0.7f, 0.75f));
+            upgradeHint.text = "U  불꽃 나무";
+            upgradeDot = UiKit.Img("Dot", bl, UiKit.Circle, new Vector2(0, 0), new Vector2(0.5f, 0.5f), new Vector2(108, 9), new Vector2(7, 7), UiKit.Mint);
+
+            // 오른쪽 아래: 발사 힌트, 재사용 대기, 탄종 (188×50)
+            var br = UiKit.Rect("BottomRight", root, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-26, 22), new Vector2(188, 50));
+            fireHint = UiKit.Label("FireHint", br, new Vector2(1, 0), new Vector2(1, 0), new Vector2(0, 10), new Vector2(188, 24), 19, TextAnchor.LowerRight, UiKit.Cream);
+            UiKit.Img("CdBg", br, UiKit.Round, new Vector2(1, 0), new Vector2(1, 0), new Vector2(0, 0), new Vector2(120, 4), new Color(1, 1, 1, 0.14f), true);
+            cooldownFill = UiKit.Img("CdFill", br, UiKit.Round, new Vector2(1, 0), new Vector2(1, 0), new Vector2(0, 0), new Vector2(120, 4), UiKit.Vermilion, true);
+            // 탄창: 장전된 발을 작은 불씨 칸으로 보여 준다 (탄창을 사면 나타남)
+            shellRow = UiKit.Rect("Ammo", br, new Vector2(1, 1), new Vector2(1, 0), new Vector2(0, 4), new Vector2(188, 18));
+            for (int i = 0; i < 5; i++)
+            {
+                var pip = UiKit.Img("Pip" + i, shellRow, UiKit.Circle, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-i * 20, 0), new Vector2(13, 13), UiKit.Vermilion);
+                ammoPips.Add(pip);
+            }
+            heatBg = UiKit.Img("HeatBg", br, UiKit.Round, new Vector2(1, 0), new Vector2(1, 0), new Vector2(0, -9), new Vector2(120, 4), new Color(1, 1, 1, 0.1f), true);
+            heatFill = UiKit.Img("HeatFill", br, UiKit.Round, new Vector2(1, 0), new Vector2(1, 0), new Vector2(0, -9), new Vector2(0, 4), new Color(1f, 0.5f, 0.8f), true);
+            shellRow.gameObject.SetActive(false);
+        }
+
+        void BuildReticle()
+        {
+            reticle = UiKit.Rect("Reticle", root, Vector2.zero, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(30, 30));
+            predictRing = UiKit.Img("Predict", reticle, UiKit.Ring, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(200, 200), new Color(1f, 0.9f, 0.7f, 0.12f));
+            reticleRing = UiKit.Img("Ring", reticle, UiKit.Ring, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(26, 26), new Color(1f, 0.9f, 0.7f, 0.85f));
+            reticleDot = UiKit.Img("Dot", reticle, UiKit.Circle, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(4, 4), UiKit.Cream);
+        }
+
+        void BuildPopups()
+        {
+            for (int i = 0; i < popups.Length; i++)
+            {
+                var rt = UiKit.Rect("Popup" + i, root, Vector2.zero, new Vector2(0, 0.5f), Vector2.zero, new Vector2(260, 60));
+                var p = new Popup { rt = rt };
+                p.main = UiKit.Label("Main", rt, new Vector2(0, 0.5f), new Vector2(0, 0), new Vector2(0, 0), new Vector2(260, 30), 25, TextAnchor.LowerLeft, UiKit.Cream, true);
+                p.sub = UiKit.Label("Sub", rt, new Vector2(0, 0.5f), new Vector2(0, 1), new Vector2(2, -2), new Vector2(260, 24), 18, TextAnchor.UpperLeft, UiKit.Mint, true);
+                rt.gameObject.SetActive(false);
+                popups[i] = p;
+            }
+        }
+
+        void BuildTag()
+        {
+            tagButton = UiKit.Btn("UpgradeTag", root, Vector2.zero, new Vector2(0.5f, 0f), Vector2.zero, new Vector2(196, 34), "", 17, out tagText);
+            tagRt = (RectTransform)tagButton.transform;
+            tagButton.onClick.AddListener(() => TagClicked?.Invoke());
+            var pip = UiKit.Img("Pip", tagRt, UiKit.Circle, new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0, -6), new Vector2(8, 8), new Color(0.08f, 0.09f, 0.16f, 0.85f));
+            tagButton.gameObject.SetActive(false);
+        }
+
+        void BuildNextPanel()
+        {
+            nextPanel = UiKit.Rect("NextNight", root, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -24), new Vector2(460, 46));
+            var b1 = UiKit.Btn("Next", nextPanel, new Vector2(0, 0.5f), new Vector2(0, 0.5f), Vector2.zero, new Vector2(220, 44), "다음 밤  ·  Enter", 18, out var t1);
+            var lantern = UiKit.Img("Lantern", b1.transform, UiKit.SoftDot, new Vector2(0, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(18, 0), new Vector2(26, 26), Mats.Hex("#FFAE56"));
+            t1.rectTransform.anchoredPosition = new Vector2(12, 0);
+            b1.onClick.AddListener(() => NextNightRequested?.Invoke());
+            var b2 = UiKit.Btn("More", nextPanel, new Vector2(1, 0.5f), new Vector2(1, 0.5f), Vector2.zero, new Vector2(220, 44), "조금 더 쏘기", 18, out _);
+            b2.onClick.AddListener(() => KeepPlayingRequested?.Invoke());
+            nextPanel.gameObject.SetActive(false);
+        }
+
+        void BuildPause()
+        {
+            pausePanel = UiKit.Img("Pause", root, UiKit.Round, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(560, 380), new Color(0.03f, 0.04f, 0.1f, 0.88f), true).rectTransform;
+            pausePanel.GetComponent<Image>().raycastTarget = true;
+            var t = UiKit.Label("Title", pausePanel, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -26), new Vector2(500, 34), 26, TextAnchor.MiddleCenter, UiKit.Cream);
+            t.text = "일시정지";
+            var h = UiKit.Label("Help", pausePanel, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -78), new Vector2(480, 260), 17, TextAnchor.UpperLeft, new Color(1f, 0.92f, 0.78f, 0.9f));
+            h.horizontalOverflow = HorizontalWrapMode.Wrap;
+            h.text =
+                "조준  마우스 · 왼쪽 스틱\n" +
+                "발사  좌클릭 · Space · A/RT   (누르고 있으면 반복)\n" +
+                "탄종  휠 · 1~2 · LB/RB\n" +
+                "불꽃 나무  U · Tab · X\n" +
+                "감상 모드  H\n\n" +
+                "불씨가 사라지기 전에 근처에 다른 색을 겹치면\n연쇄가 이어지고 환호가 커집니다.\n\n" +
+                "Esc 계속   ·   Q 종료";
+            var disp = UiKit.Btn("Display", pausePanel, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 22), new Vector2(300, 38), "", 17, out var dispText);
+            void RefreshDisp() => dispText.text = (DisplayMode.Windowed ? "화면: 창 모드" : "화면: 전체화면") + "   ·   F11";
+            RefreshDisp();
+            disp.onClick.AddListener(DisplayMode.Toggle);
+            DisplayMode.Changed += RefreshDisp;
+            pausePanel.gameObject.SetActive(false);
+        }
+
+        // ---------- 공개 API ----------
+        public Vector2 ScreenToCanvas(Vector2 screen) => screen / canvas.scaleFactor;
+
+        public void SetHidden(bool hidden)
+        {
+            Hidden = hidden;
+            hudGroup.alpha = hidden ? 0f : 1f;
+        }
+
+        public void SetCornersVisible(float topLeft, float bottomLeft)
+        {
+            // 나무 화면이 열려 있으면 모서리 정보는 숨긴다 (나무에 금화가 따로 보인다)
+            topLeftGroup.alpha = DrawerOpen ? 0f : topLeft;
+            bottomLeftGroup.alpha = DrawerOpen ? 0f : bottomLeft;
+        }
+
+        public void SetNight(int night, long cheers, long target)
+        {
+            nightText.text = "NIGHT " + night.ToString("00");
+            targetCheers = cheers;
+            targetNightGoal = target;
+            float f = Mathf.Clamp01((float)cheers / Mathf.Max(1, target));
+            progressFill.sizeDelta = new Vector2(Mathf.Lerp(progressFill.sizeDelta.x, 300f * f, 0.25f), 5);
+        }
+
+        public void PulseCheers() => cheersPulse = 1f;
+
+        public void SetGold(long gold, bool canBuy)
+        {
+            shownGold = gold;
+            targetGold = gold;
+            upgradeDot.enabled = canBuy;
+        }
+
+        static readonly Color FrenzyPink = new Color(1f, 0.5f, 0.8f);
+
+        /// <summary>발사 칸: 장전 막대, 탄창 칸, 폭주 게이지.</summary>
+        public void SetFire(float readiness, string hint, int charges, int maxCharges, bool heatOn, float heat01, bool frenzy)
+        {
+            fireHint.text = hint;
+            frenzyGlow = Mathf.MoveTowards(frenzyGlow, frenzy ? 1f : 0f, Time.unscaledDeltaTime * 5f);
+            fireHint.color = Color.Lerp(UiKit.Cream, FrenzyPink, frenzyGlow);
+            bool full = readiness >= 1f || charges > 0;
+            cooldownFill.rectTransform.sizeDelta = new Vector2(120f * Mathf.Clamp01(charges >= maxCharges ? 1f : readiness), 4);
+            var cc = Color.Lerp(UiKit.Vermilion, FrenzyPink, frenzyGlow);
+            cooldownFill.color = full ? cc : new Color(cc.r, cc.g, cc.b, 0.45f);
+
+            shellRow.gameObject.SetActive(maxCharges > 1);
+            float t = Time.unscaledTime;
+            for (int i = 0; i < ammoPips.Count; i++)
+            {
+                var pip = ammoPips[i];
+                bool on = i < maxCharges;
+                pip.enabled = on;
+                if (!on) continue;
+                // 오른쪽부터 채운다. 폭주 중에는 모두 분홍으로 깜빡인다
+                bool loaded = i < charges;
+                Color c = frenzy ? Color.Lerp(FrenzyPink, Color.white, 0.5f + 0.5f * Mathf.Sin(t * 20f + i)) : loaded ? UiKit.Vermilion : new Color(1f, 1f, 1f, 0.16f);
+                pip.color = c;
+                pip.rectTransform.sizeDelta = Vector2.one * (loaded || frenzy ? 13f : 9f);
+            }
+            heatBg.enabled = heatOn;
+            heatFill.enabled = heatOn;
+            if (heatOn)
+            {
+                heatFill.rectTransform.sizeDelta = new Vector2(120f * Mathf.Clamp01(heat01), 4);
+                float pulse = heat01 > 0.8f || frenzy ? 0.75f + 0.25f * Mathf.Sin(t * 14f) : 0.8f;
+                heatFill.color = new Color(FrenzyPink.r, FrenzyPink.g, FrenzyPink.b, pulse);
+            }
+        }
+
+        public void PulseShellRow()
+        {
+            shellRow.localScale = Vector3.one * 1.25f;
+        }
+
+        public void SetReticle(Vector2 screen, float predictRadiusPx, Color? candidate, bool visible)
+        {
+            reticle.gameObject.SetActive(visible && !DrawerOpen);
+            reticle.anchoredPosition = ScreenToCanvas(screen);
+            float rr = predictRadiusPx / canvas.scaleFactor * 2f;
+            predictRing.rectTransform.sizeDelta = Vector2.Lerp(predictRing.rectTransform.sizeDelta, new Vector2(rr, rr), 0.3f);
+            if (candidate.HasValue)
+            {
+                var c = candidate.Value;
+                reticleRing.color = new Color(c.r, c.g, c.b, 0.95f);
+                predictRing.color = new Color(c.r, c.g, c.b, 0.2f);
+                reticleRing.rectTransform.sizeDelta = Vector2.one * (24f + Mathf.Sin(Time.unscaledTime * 10f) * 2f);
+            }
+            else
+            {
+                reticleRing.color = new Color(1f, 0.9f, 0.7f, 0.8f);
+                predictRing.color = new Color(1f, 0.9f, 0.7f, 0.07f);
+                reticleRing.rectTransform.sizeDelta = Vector2.one * 26f;
+            }
+        }
+
+        /// <summary>예측 반경 고리를 잠깐 키워 성장을 미리 보여 준다.</summary>
+        public void FlashPredict(float fromPx)
+        {
+            float rr = fromPx / canvas.scaleFactor * 2f;
+            predictRing.rectTransform.sizeDelta = new Vector2(rr, rr);
+            predictRing.color = new Color(UiKit.Mint.r, UiKit.Mint.g, UiKit.Mint.b, 0.6f);
+        }
+
+        public void ShowPopup(Vector2 screen, string main, string sub, Color subColor, float size = 1f)
+        {
+            var p = popups[popupNext];
+            p.size = size;
+            popupNext = (popupNext + 1) % popups.Length;
+            p.t = 0f;
+            p.pos = ScreenToCanvas(screen);
+            p.main.text = main;
+            p.sub.text = sub;
+            p.sub.color = subColor;
+            p.rt.gameObject.SetActive(true);
+        }
+
+        public void Toast(string msg)
+        {
+            toastText.text = msg;
+            toastTime = 0f;
+        }
+
+        public void ShowTag(bool show, string text, Vector2 screen, bool affordable)
+        {
+            if (DrawerOpen) show = false;
+            tagButton.gameObject.SetActive(show);
+            if (!show) return;
+            tagText.text = text;
+            tagText.color = affordable ? UiKit.Cream : new Color(1f, 0.9f, 0.7f, 0.55f);
+            tagRt.anchoredPosition = ScreenToCanvas(screen) + new Vector2(0, 6f + Mathf.Sin(Time.unscaledTime * 3f) * 2f);
+        }
+
+        /// <summary>자동 공연의 대수별 기준 초당 환호. 컨트롤러가 연결한다.</summary>
+        public static Func<int, double> AutoRateFn;
+
+        static string Pct(double x) => UiKit.Num((long)Math.Round(x * 100)) + "%";
+
+        public static string Describe(UpgradeId id, int lv)
+        {
+            switch (id)
+            {
+                case UpgradeId.AutoLauncher:
+                {
+                    double now = AutoRateFn != null ? AutoRateFn(lv) : 0, next = AutoRateFn != null ? AutoRateFn(lv + 1) : 0;
+                    int ms = AutoRules.NextMilestone(lv);
+                    string tail = ms > 0 ? (ms == lv + 1 ? "\n다음 대가 이정표! 자동 수입 ×2" : "\n" + ms + "대 달성 시 자동 수입 ×2") : "";
+                    return "손을 떼도 하늘이 이어집니다\n초당 약 " + UiKit.Num((long)now) + " → " + UiKit.Num((long)next) + tail + "\n손으로 쏘는 발도 자동 공연과 함께 세집니다";
+                }
+                case UpgradeId.Petals:
+                    return "꽃잎 " + (36 + 22 * lv) + " → " + (36 + 22 * (lv + 1)) + "개, 더 굵고 밝게\n기본점 ×" + (1 + 0.1 * lv).ToString("0.0") + " → ×" + (1 + 0.1 * (lv + 1)).ToString("0.0");
+                case UpgradeId.Radius:
+                    return "꽃 반경 " + Pct(1 + 0.17 * lv) + " → " + Pct(1 + 0.17 * (lv + 1)) + "\n연결 거리 +0.025";
+                case UpgradeId.Trail:
+                    return "꼬리와 잔불이 더 길게 남습니다\n떨어지는 불씨가 늘어납니다";
+                case UpgradeId.Layer2:
+                    return "꽃 안쪽에 호박색 꽃잎 한 겹\n기본점 ×1.25";
+                case UpgradeId.Split:
+                    return "꽃잎 끝에서 잔불이 다시 갈라집니다\n기본점 ×1.3";
+                case UpgradeId.Glitter:
+                    return "꽃잎 끝이 반짝이며 사라집니다\n기본점 ×1.2";
+                case UpgradeId.Crown:
+                    return "꽃을 감싸는 흰 반짝이 왕관\n기본점 ×1.5";
+                case UpgradeId.Value:
+                {
+                    double now = Math.Pow(1.18, lv), next = Math.Pow(1.18, lv + 1);
+                    string extra = (lv + 1) % 5 == 0 ? "\n이번 단계: 꽃 중심 장식 변화" : "";
+                    return "모든 꽃의 기본점 ×1.18\n×" + now.ToString("0.00") + " → ×" + next.ToString("0.00") + extra;
+                }
+                case UpgradeId.Gold:
+                    return "같은 환호에서 금화가 더 나옵니다\n금화 " + Pct(1 + 0.2 * lv) + " → " + Pct(1 + 0.2 * (lv + 1));
+                case UpgradeId.Jackpot:
+                    return lv == 0 ? "가끔 ×10 황금 대박이 터집니다\n사고 나서 두 번째 발에 첫 대박" : "대박 확률 " + Pct(0.03 + 0.015 * (lv - 1)) + " → " + Pct(0.03 + 0.015 * lv) + "\n대박 배율 ×" + (10 + 2 * (lv - 1)) + " → ×" + (10 + 2 * lv);
+                case UpgradeId.Ignite:
+                    return "한 발 장전 " + (Math.Round(69 * Math.Pow(0.87, lv)) / 60.0).ToString("0.00") + "초 → " + (Math.Round(69 * Math.Pow(0.87, lv + 1)) / 60.0).ToString("0.00") + "초\n더 빨리 쏠수록 손 수입이 늘어납니다";
+                case UpgradeId.Magazine:
+                    return "장전된 발을 " + (1 + lv) + " → " + (2 + lv) + "발까지 모아 둡니다\n꾹 누르면 모아 둔 발이 한꺼번에 나갑니다";
+                case UpgradeId.Rapid:
+                {
+                    int[] g = Skills.RapidGapTicks;
+                    return "탄창에서 몰아 쏘는 간격\n" + (g[Math.Min(lv, g.Length - 1)] / 60.0).ToString("0.00") + "초 → " + (g[Math.Min(lv + 1, g.Length - 1)] / 60.0).ToString("0.00") + "초  ·  파파파팍";
+                }
+                case UpgradeId.Volley:
+                    return "한 번 당기면 " + (1 + lv) + " → " + (2 + lv) + "발이 연달아 나갑니다\n조준점 둘레로 퍼져 서로 연쇄를 잇습니다";
+                case UpgradeId.Frenzy:
+                    return lv == 0 ? "쉬지 않고 " + Rules.HeatMax + "번 당기면 불꽃 폭주 3초\n탄창 무한 · 0.1초 연사 · 점수 ×1.5" : "폭주 시간 " + (2 + lv) + "초 → " + (3 + lv) + "초";
+                case UpgradeId.Cyan:
+                    return "가운데가 빈 이중 고리 불꽃\n손 발이 빨강·청록을 번갈아 쏩니다 · 다른 색이 이어지면 ×1.5";
+                case UpgradeId.Linger:
+                    return "모든 꽃의 연결 시간 +0.15초\n지금 +" + (0.15 * lv).ToString("0.00") + "초";
+                case UpgradeId.Harmony:
+                    return "다른 색 연결 보너스\n×" + (1.5 + 0.15 * lv).ToString("0.00") + " → ×" + (1.5 + 0.15 * (lv + 1)).ToString("0.00");
+                case UpgradeId.ChainCap:
+                    return "연쇄 배율 최대치\n×" + (1 + 0.25 * (4 + 2 * lv)).ToString("0.0") + " → ×" + (1 + 0.25 * (4 + 2 * (lv + 1))).ToString("0.0");
+                case UpgradeId.Reload:
+                    return "자동 발사 간격 " + (210 * Math.Pow(0.88, lv) / 60.0).ToString("0.00") + "초 → " + (210 * Math.Pow(0.88, lv + 1) / 60.0).ToString("0.00") + "초";
+                case UpgradeId.Tuning:
+                    return "자동 꽃의 점수 비율\n" + Pct(0.32 + 0.04 * lv) + " → " + Pct(0.32 + 0.04 * (lv + 1));
+            }
+            return "";
+        }
+
+        public void ShowNextNight(bool show) => nextPanel.gameObject.SetActive(show);
+        public bool NextNightVisible => nextPanel.gameObject.activeSelf;
+
+        public void ShowPause(bool show) => pausePanel.gameObject.SetActive(show);
+
+        void Update()
+        {
+            float dt = Time.unscaledDeltaTime;
+            UpdateJuice(dt);
+            UpdatePick();
+            // 하늘 보상: 0.8초 동안 살짝 떠오르며 사라짐
+            foreach (var p in popups)
+            {
+                if (p.t > 0.8f) { if (p.rt.gameObject.activeSelf) p.rt.gameObject.SetActive(false); continue; }
+                p.t += dt;
+                float u = p.t / 0.8f;
+                float a = u < 0.6f ? 1f : 1f - (u - 0.6f) / 0.4f;
+                float scale = p.t < 0.08f ? Mathf.Lerp(0.7f, 1.12f, p.t / 0.08f) : Mathf.Lerp(1.12f, 1f, Mathf.Clamp01((p.t - 0.08f) / 0.12f));
+                p.rt.anchoredPosition = p.pos + new Vector2(0, 22f * (1f - (1f - u) * (1f - u)));
+                p.rt.localScale = Vector3.one * scale * p.size;
+                p.main.color = new Color(UiKit.Cream.r, UiKit.Cream.g, UiKit.Cream.b, a);
+                var sc = p.sub.color;
+                p.sub.color = new Color(sc.r, sc.g, sc.b, a);
+            }
+
+            toastTime += dt;
+            float ta = toastTime < 0.25f ? toastTime / 0.25f : (toastTime > 2.6f ? Mathf.Max(0, 1f - (toastTime - 2.6f) / 0.6f) : 1f);
+            toastText.color = new Color(UiKit.Cream.r, UiKit.Cream.g, UiKit.Cream.b, ta);
+
+            goldPulse = Mathf.MoveTowards(goldPulse, 0f, dt * 4f);
+            goldText.rectTransform.localScale = Vector3.one * (1f + 0.18f * goldPulse);
+            coinIcon.rectTransform.localScale = Vector3.one * (1f + 0.35f * goldPulse);
+            cheersPulse = Mathf.MoveTowards(cheersPulse, 0f, dt * 4f);
+            cheersText.rectTransform.localScale = Vector3.one * (1f + 0.1f * cheersPulse);
+            shellRow.localScale = Vector3.Lerp(shellRow.localScale, Vector3.one, 1f - Mathf.Exp(-dt * 8f));
+            if (upgradeDot.enabled) upgradeDot.color = new Color(UiKit.Mint.r, UiKit.Mint.g, UiKit.Mint.b, 0.6f + 0.4f * Mathf.Sin(Time.unscaledTime * 4f));
+        }
+    }
+}

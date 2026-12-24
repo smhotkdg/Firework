@@ -1,0 +1,336 @@
+﻿using System;
+using System.Collections;
+using System.IO;
+using UnityEngine;
+
+namespace Fireworks
+{
+    /// <summary>
+    /// 검증용 자동 연출: 실행 인수 -fwdemo [-fwshots 폴더]. 정해진 발사를 재생하며 화면을 캡처하고 종료한다.
+    /// 일반 실행에는 붙지 않는다.
+    /// </summary>
+    public sealed class DemoDirector : MonoBehaviour
+    {
+        GameController gc;
+        string dir;
+        StreamWriter log;
+        float fpsAcc;
+        int fpsFrames;
+        float worstDt;
+
+        public static bool Requested() => Array.IndexOf(Environment.GetCommandLineArgs(), "-fwdemo") >= 0;
+
+        Hud hud;
+
+        void SetLv(UpgradeId id, int lv) => gc.Sim.Eco.Levels[(int)id] = lv;
+
+        public void Init(GameController g, Hud h)
+        {
+            gc = g;
+            hud = h;
+            var args = Environment.GetCommandLineArgs();
+            int i = Array.IndexOf(args, "-fwshots");
+            dir = i >= 0 && i + 1 < args.Length ? args[i + 1] : Path.Combine(Application.persistentDataPath, "shots");
+            Directory.CreateDirectory(dir);
+            log = new StreamWriter(Path.Combine(dir, "demo_log.txt"), false);
+            gc.InputLocked = true;
+            gc.AutoPick = true;
+            Application.runInBackground = true;
+            StartCoroutine(Run());
+        }
+
+        void Update()
+        {
+            fpsAcc += Time.unscaledDeltaTime;
+            fpsFrames++;
+            if (Time.frameCount > 30) worstDt = Mathf.Max(worstDt, Time.unscaledDeltaTime);
+        }
+
+        void Shot(string name)
+        {
+            ScreenCapture.CaptureScreenshot(Path.Combine(dir, name + ".png"));
+            var fx = FireworkRenderer.I;
+            log.WriteLine($"{name}: t={Time.time:0.00} cheers={gc.Sim.Eco.NightCheers} gold={gc.Sim.Eco.Gold} rem={gc.Sim.Eco.Remainder} stars={fx.ActiveStars} quads={fx.QuadsDrawn}");
+            log.Flush();
+        }
+
+        IEnumerator Fire(ShellType s, double u, double v)
+        {
+            gc.ForceAim(u, v);
+            while (!gc.Sim.ManualReady) yield return null;
+            gc.FireNow(s, u, v);
+        }
+
+        /// <summary>불꽃 갈래 단계 합계를 n으로 맞춘다 (꽃잎 → 크기 → 꼬리 → 한 번 사는 칸 순).</summary>
+        void SetBloomScore(int n)
+        {
+            int p = Math.Min(n, 10); n -= p;
+            int r = Math.Min(n, 8); n -= r;
+            int t = Math.Min(n, 6); n -= t;
+            SetLv(UpgradeId.Petals, p); SetLv(UpgradeId.Radius, r); SetLv(UpgradeId.Trail, t);
+            UpgradeId[] once = { UpgradeId.Layer2, UpgradeId.Glitter, UpgradeId.Split, UpgradeId.Crown };
+            foreach (var id in once) { SetLv(id, n > 0 ? 1 : 0); n--; }
+        }
+
+        IEnumerator Forms()
+        {
+            yield return new WaitForSeconds(2f);
+            gc.Sim.CyanUnlocked = true;
+            gc.Sim.Night = 10;
+            // 1) 꽃 등급: 모양 없이 기본 꽃만
+            gc.Sim.Motifs.Clear();
+            for (int f = 0; f < Skills.FormAt.Length; f++)
+            {
+                SetBloomScore(Skills.FormAt[f]);
+                SetLv(UpgradeId.Value, f * 5);
+                yield return Fire(ShellType.Red, 0.5, 0.55);
+                yield return new WaitForSeconds(0.75f + 0.55f);
+                Shot("tier" + f + "_" + Skills.Form(gc.Sim.Eco.Levels));
+                yield return new WaitForSeconds(1.9f);
+            }
+            // 2) 도감 모양: 등급 3(금빛 모란) 위에 하나씩
+            SetBloomScore(Skills.FormAt[3]);
+            for (int m = 1; m <= MotifDefs.Count; m++)
+            {
+                gc.Sim.Motifs.Clear();
+                gc.Sim.Motifs.Add((Motif)m);
+                var shell = m % 2 == 0 ? ShellType.Cyan : ShellType.Red;
+                yield return Fire(shell, 0.5, 0.55);
+                float wait = (Motif)m == Motif.Willow || (Motif)m == Motif.Palm || (Motif)m == Motif.Jellyfish ? 1.15f : (Motif)m == Motif.Crossette ? 0.8f : 0.6f;
+                yield return new WaitForSeconds(0.75f + wait);
+                Shot("motif" + m.ToString("00") + "_" + (Motif)m);
+                yield return new WaitForSeconds(1.9f);
+            }
+            // 2b) 조합 진화: 열 가지
+            for (int i = 0; i < ComboDefs.Count; i++)
+            {
+                var cm = ComboDefs.Result[i];
+                gc.Sim.Motifs.Clear();
+                gc.Sim.Combos.Clear();
+                gc.Sim.Combos.Add(cm);
+                yield return Fire(i % 2 == 0 ? ShellType.Red : ShellType.Cyan, 0.5, 0.55);
+                float wait = cm == Motif.GoldFall || cm == Motif.DeepJelly || cm == Motif.MeteorShower ? 1.2f : cm == Motif.CrossStar ? 0.95f : 0.65f;
+                yield return new WaitForSeconds(0.75f + wait);
+                Shot("combo" + (i + 1).ToString("00") + "_" + cm);
+                yield return new WaitForSeconds(2.2f);
+            }
+            gc.Sim.Combos.Clear();
+            // 3) 만개: 두 모양이 한 번에
+            SetBloomScore(Skills.FormAt[6]);
+            gc.Sim.Motifs.Clear();
+            gc.Sim.Motifs.Add(Motif.Heart); gc.Sim.Motifs.Add(Motif.Galaxy);
+            yield return Fire(ShellType.Red, 0.5, 0.55);
+            yield return new WaitForSeconds(0.75f + 0.65f);
+            Shot("full_bloom_two");
+            log.WriteLine($"avg_fps={fpsFrames / Mathf.Max(0.001f, fpsAcc):0.0} worst_frame_ms={worstDt * 1000f:0.0}");
+            log.Close();
+            yield return new WaitForSeconds(0.3f);
+            Application.Quit();
+        }
+
+        IEnumerator Run()
+        {
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-fwforms") >= 0) { yield return Forms(); yield break; }
+            yield return new WaitForSeconds(2.5f);
+            Shot("00_idle");
+
+            gc.ForceAim(0.5, 0.32);
+            yield return new WaitForSeconds(0.5f);
+            yield return Fire(ShellType.Red, 0.5, 0.32);
+            yield return new WaitForSeconds(0.38f);
+            Shot("01_rise");
+            yield return new WaitForSeconds(0.47f);
+            Shot("02_bloom");
+            yield return new WaitForSeconds(0.45f);
+            Shot("03_open");
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-fwshort") >= 0)
+            {
+                // 화면비 확인용: 큰 꽃 한 발과 나무 화면만 찍고 끝낸다
+                SetLv(UpgradeId.Petals, 10); SetLv(UpgradeId.Radius, 8); SetLv(UpgradeId.Trail, 6); SetLv(UpgradeId.Crown, 1);
+                yield return Fire(ShellType.Red, 0.9, 0.95);
+                yield return new WaitForSeconds(1.2f);
+                Shot("s1_corner_big");
+                hud.OpenDrawer(true);
+                yield return new WaitForSeconds(0.5f);
+                Shot("s2_tree");
+                log.WriteLine($"res={Screen.width}x{Screen.height}");
+                log.Close();
+                Application.Quit();
+                yield break;
+            }
+            yield return Fire(ShellType.Red, 0.64, 0.46);
+            yield return new WaitForSeconds(0.75f + 0.22f);
+            Shot("04_chain_red");
+            yield return new WaitForSeconds(0.9f);
+            Shot("05_fall");
+            yield return new WaitForSeconds(1.6f);
+            Shot("06_afterglow");
+            yield return new WaitForSeconds(2.5f);
+
+            // 첫 구매 전후 비교: 같은 자리에서
+            gc.Sim.Eco.Gold = Math.Max(gc.Sim.Eco.Gold, 15);
+            gc.Buy(UpgradeId.Petals);
+            yield return new WaitForSeconds(0.3f);
+            Shot("07_after_buy_ui");
+            yield return Fire(ShellType.Red, 0.5, 0.32);
+            yield return new WaitForSeconds(0.75f + 0.45f);
+            Shot("08_bigger_flower");
+            yield return new WaitForSeconds(2.5f);
+
+            // 중간 성장: 꽃잎 4 · 크기 3 · 꼬리 2 · 두 겹
+            SetLv(UpgradeId.Petals, 4); SetLv(UpgradeId.Radius, 3); SetLv(UpgradeId.Trail, 2); SetLv(UpgradeId.Layer2, 1);
+            yield return Fire(ShellType.Red, 0.5, 0.32);
+            yield return new WaitForSeconds(0.75f + 0.45f);
+            Shot("08b_mid_growth");
+            yield return new WaitForSeconds(2.5f);
+
+            // 나무 화면
+            gc.Sim.Eco.Gold += 400;
+            SetLv(UpgradeId.Value, 3); SetLv(UpgradeId.Gold, 1); SetLv(UpgradeId.AutoLauncher, 0);
+            hud.OpenDrawer(true);
+            yield return new WaitForSeconds(0.6f);
+            Shot("08c_tree");
+            yield return null;
+            yield return null;
+            hud.OpenDrawer(false);
+            yield return new WaitForSeconds(0.4f);
+            gc.Buy(UpgradeId.Jackpot);
+
+            // 청록 해금 후 색 교차 연결
+            gc.Buy(UpgradeId.Cyan);
+            if (!gc.Sim.IsUnlocked(ShellType.Cyan)) gc.Sim.CyanUnlocked = true;
+            yield return Fire(ShellType.Red, 0.5, 0.32);
+            yield return Fire(ShellType.Cyan, 0.30, 0.49);
+            yield return new WaitForSeconds(0.75f + 0.25f);
+            Shot("09_red_cyan_link");
+            yield return Fire(ShellType.Red, 0.45, 0.63);
+            yield return new WaitForSeconds(0.75f + 0.35f);
+            Shot("10_three_chain");
+            yield return new WaitForSeconds(1.4f);
+            Shot("10b_jackpot_fall");
+            log.WriteLine($"jackpots={gc.Sim.JackpotCount}");
+            yield return new WaitForSeconds(1.6f);
+
+            // 목표 달성: 관객이 일어나고 좌판 등 네 개가 켜진다
+            gc.Sim.Eco.NightCheers = Math.Max(gc.Sim.Eco.NightCheers, gc.Sim.NightTarget - 50);
+            yield return Fire(ShellType.Cyan, 0.42, 0.6);
+            yield return new WaitForSeconds(0.75f + 2.2f);
+            Shot("11_goal");
+            yield return new WaitForSeconds(1.0f);
+
+            // 다음 밤: 보상 줄이 하나씩 → 모양 카드 셋 → 고르면 새 밤
+            gc.Sim.Eco.NightCheers = gc.Sim.NightTarget * 40;
+            gc.NextNight();
+            yield return new WaitForSecondsRealtime(0.9f);
+            Shot("11b_reward_lines");
+            yield return new WaitForSecondsRealtime(1.3f);
+            gc.DemoPreview(gc.DemoChoice(1));
+            yield return new WaitForSecondsRealtime(0.35f);
+            Shot("11c_pick_cards");
+            yield return new WaitForSecondsRealtime(1.4f);
+            yield return new WaitForSecondsRealtime(1.2f);
+            Shot("11d_night2_banner");
+            log.WriteLine($"night={gc.Sim.Night} perm={gc.Sim.PermMult:0.##} motifs={string.Join(",", gc.Sim.Motifs)}");
+            yield return Fire(ShellType.Red, 0.5, 0.5);
+            yield return new WaitForSeconds(0.75f + 0.55f);
+            Shot("11e_first_motif_shot");
+            yield return new WaitForSeconds(1.5f);
+
+            // 큰 반경 성장 확인
+            SetLv(UpgradeId.Petals, 10); SetLv(UpgradeId.Radius, 8); SetLv(UpgradeId.Trail, 6); SetLv(UpgradeId.Value, 10);
+            SetLv(UpgradeId.Split, 1); SetLv(UpgradeId.Glitter, 1); SetLv(UpgradeId.Crown, 1);
+            yield return Fire(ShellType.Red, 0.5, 0.42);
+            yield return Fire(ShellType.Cyan, 0.25, 0.6);
+            yield return new WaitForSeconds(0.75f + 0.5f);
+            Shot("12_max_growth");
+            yield return new WaitForSeconds(3f);
+
+            // 연사: 점화 8 · 탄창 4 · 연사 4 · 연발 3 → 꾹 누르고 하늘을 훑는다 (파파파팍)
+            SetLv(UpgradeId.Ignite, 8); SetLv(UpgradeId.Magazine, 4); SetLv(UpgradeId.Rapid, 4); SetLv(UpgradeId.Volley, 3); SetLv(UpgradeId.Frenzy, 2);
+            SetLv(UpgradeId.Petals, 6); SetLv(UpgradeId.Radius, 4); SetLv(UpgradeId.Trail, 3);
+            gc.Sim.Charges = gc.Sim.MaxCharges;
+            int rapidShots = 0;
+            float t0 = Time.time;
+            bool shot1 = false;
+            while (Time.time - t0 < 3.2f)
+            {
+                float ph = (Time.time - t0) / 3.2f;
+                double au = 0.25 + 0.5 * ph, av = 0.5 + 0.12 * Math.Sin(ph * 9f);
+                gc.ForceAim(au, av);
+                if (gc.Sim.ManualReady && gc.FireNow(au, av)) rapidShots++;
+                if (!shot1 && Time.time - t0 > 1.3f) { shot1 = true; Shot("12b_rapid_hold"); }
+                yield return null;
+            }
+            log.WriteLine($"rapid_triggers={rapidShots} heat={gc.Sim.Heat:0}");
+            yield return new WaitForSeconds(0.5f);
+            Shot("12c_rapid_after");
+            // 폭주: 게이지를 채워 바로 터뜨린다
+            gc.Sim.Heat = Rules.HeatMax + 1;
+            yield return new WaitForSeconds(0.1f);
+            Shot("12d_frenzy_banner");
+            t0 = Time.time;
+            bool shot2 = false;
+            while (Time.time - t0 < 3.5f)
+            {
+                float ph = (Time.time - t0) / 3.5f;
+                double au = 0.5 + 0.3 * Math.Cos(ph * 6.28f), av = 0.55 + 0.2 * Math.Sin(ph * 6.28f);
+                gc.ForceAim(au, av);
+                if (gc.Sim.ManualReady) gc.FireNow(au, av);
+                if (!shot2 && Time.time - t0 > 1.6f) { shot2 = true; Shot("12e_frenzy"); }
+                yield return null;
+            }
+            log.WriteLine($"frenzy_over={!gc.Sim.InFrenzy} stars={FireworkRenderer.I.ActiveStars}");
+            yield return new WaitForSeconds(2.5f);
+            // 조합 진화: 하트를 가진 채로 토성을 고르면 행성 하트가 열린다
+            if (!gc.Sim.HasMotif(Motif.Heart)) gc.Sim.AddMotif(Motif.Heart);
+            gc.DemoPickMotif(Motif.Saturn);
+            yield return new WaitForSecondsRealtime(2.3f + 0.15f);
+            Shot("12f_combo_banner");
+            yield return new WaitForSecondsRealtime(0.9f);
+            Shot("12g_combo_reveal");
+            log.WriteLine($"combos={string.Join(",", gc.Sim.Combos)} show={string.Join(",", gc.Sim.ShowList())}");
+            yield return new WaitForSeconds(2.5f);
+            SetLv(UpgradeId.Volley, 0); SetLv(UpgradeId.Frenzy, 0); SetLv(UpgradeId.Magazine, 0);
+
+            // 자동 발사대: 1대 → 5대(이정표) → 30대. 손을 떼고 하늘이 얼마나 차는지 본다
+            SetLv(UpgradeId.Petals, 3); SetLv(UpgradeId.Radius, 2); SetLv(UpgradeId.Trail, 1); SetLv(UpgradeId.Value, 3);
+            SetLv(UpgradeId.Layer2, 0); SetLv(UpgradeId.Split, 0); SetLv(UpgradeId.Glitter, 0); SetLv(UpgradeId.Crown, 0);
+            gc.Sim.Eco.Gold += 1000000000000000L;
+            gc.Sim.Night = 5; // 자동 발사대 상한을 넉넉히 (데모 전용)
+            gc.Buy(UpgradeId.AutoLauncher);
+            yield return new WaitForSeconds(0.35f);
+            Shot("13_auto_appear");
+            yield return new WaitForSeconds(4.5f);
+            Shot("14_auto_1");
+            for (int k = 0; k < 4; k++) gc.Buy(UpgradeId.AutoLauncher);
+            yield return new WaitForSeconds(0.4f);
+            Shot("15_auto_5_milestone");
+            long c0 = gc.Sim.Eco.TotalCheers;
+            yield return new WaitForSeconds(7f);
+            log.WriteLine($"auto5_cheers_per_sec={(gc.Sim.Eco.TotalCheers - c0) / 7.0:0}");
+            Shot("16_auto_5");
+            for (int guard = 0; guard < 40 && gc.Sim.AutoCount < 30; guard++) gc.Buy(UpgradeId.AutoLauncher);
+            gc.Sim.CyanUnlocked = true;
+            yield return new WaitForSeconds(3f);
+            c0 = gc.Sim.Eco.TotalCheers;
+            yield return new WaitForSeconds(7f);
+            log.WriteLine($"auto30_cheers_per_sec={(gc.Sim.Eco.TotalCheers - c0) / 7.0:0}");
+            Shot("17_auto_30");
+            yield return Fire(ShellType.Red, 0.5, 0.5);
+            yield return new WaitForSeconds(1.05f);
+            Shot("18_auto_30_manual");
+            yield return new WaitForSeconds(1.5f);
+            hud.OpenDrawer(true);
+            yield return new WaitForSeconds(0.6f);
+            Shot("19_tree_late");
+            yield return null;
+            yield return null;
+            hud.OpenDrawer(false);
+
+            log.WriteLine($"avg_fps={fpsFrames / Mathf.Max(0.001f, fpsAcc):0.0} worst_frame_ms={worstDt * 1000f:0.0} res={Screen.width}x{Screen.height}");
+            log.Close();
+            yield return new WaitForSeconds(0.5f);
+            Application.Quit();
+        }
+    }
+}
