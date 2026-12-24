@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 
 namespace Fireworks
 {
@@ -32,10 +32,89 @@ namespace Fireworks
             return d.normalized;
         }
 
+        void Signature(Vector3 center, float radius, BurstLook look, float flash)
+        {
+            if (look.Echo)
+            {
+                for (int i = 0; i < 16; i++)
+                {
+                    float a = Mathf.PI * i / 8;
+                    AddStar(new Star { p0 = center, v0 = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0) * radius * 2,
+                        k = 2, birth = Now + 0.4f, life = 1, trail = 0.18f, w = 3, inten = 3 * flash,
+                        c0 = Lin(Color.white), c1 = Lin(Color.cyan), flags = FHot });
+                }
+            }
+            if (look.Style == PathStyle.None) return;
+            bool orbit = look.Style == PathStyle.Orbit, rain = look.Style == PathStyle.Rain;
+            Color32 tint = Lin(orbit ? new Color(0.22f, 0.84f, 1f) :
+                rain ? new Color(0.72f, 0.48f, 1f) : new Color(1f, 0.68f, 0.12f));
+            int n = orbit ? 36 : rain ? 24 : 30;
+            for (int i = 0; i < n; i++)
+            {
+                float a = 2 * Mathf.PI * i / n;
+                Vector3 origin = center, velocity;
+                float delay = 0;
+                if (orbit)
+                {
+                    float t = Now * 0.8f;
+                    velocity = Quaternion.AngleAxis(t * Mathf.Rad2Deg, Vector3.forward) *
+                        new Vector3(Mathf.Cos(a), 0.42f * Mathf.Sin(a), 0) * radius * 3.5f;
+                    delay = i * 0.009f;
+                }
+                else if (rain)
+                    velocity = new Vector3(Mathf.Cos(a), 0.8f + 0.5f * Mathf.Sin(a), 0) * radius * 2;
+                else
+                {
+                    float petal = i / 6 * Mathf.PI * 0.4f;
+                    origin += new Vector3(Mathf.Cos(petal), Mathf.Sin(petal), 0) * radius * 0.72f;
+                    velocity = new Vector3(Mathf.Cos(5*a), Mathf.Sin(5*a), 0) * radius * 0.52f;
+                    delay = 0.28f + (i / 6) * 0.075f;
+                }
+                AddStar(new Star { p0 = origin, v0 = velocity, vt = rain ? Vector3.down * radius * 1.3f : Vector3.zero,
+                    k = 2.5f, birth = Now + delay, life = rain ? 2f : 1.05f, trail = rain ? 0.46f : 0.11f,
+                    w = 2.4f, inten = 3.6f * flash, c0 = tint, c1 = Lin(Color.white), seed = BR() * 100,
+                    flags = (byte)(orbit || rain ? FHot : FGlitterEnd) });
+            }
+        }
+
+        // 작은 꽃은 카메라를 향한 평면에 고정한다. 입자 밀도 보정으로 갈래 수가 변하지 않는다.
+        void SeedFlower(ShellType shell, Vector3 center, float radius, BurstLook look, float flash)
+        {
+            Color32 main = Lin(ShellDefs.MainColor(shell));
+            Color32 gold = Lin(new Color(1f, 0.76f, 0.25f));
+            int count = look.Rays;
+            float length = look.Trail == 0 ? 0f : look.Trail == 1 ? 0.12f : 0.30f;
+            for (int layer = 0; layer <= (look.Layer2 ? 1 : 0); layer++)
+            {
+                int n = layer == 0 ? count : 6;
+                for (int i = 0; i < n; i++)
+                {
+                    float a = Mathf.PI * 2 * (i + 0.25f * layer) / n;
+                    Vector3 dir = new Vector3(Mathf.Sin(a), Mathf.Cos(a), 0);
+                    float reach = n == 1 ? 0 : radius * (layer == 1 ? 0.48f : n == 3 ? 0.62f : 1f);
+                    AddStar(new Star {
+                        p0 = center, v0 = dir * (reach * 2.7f), k = 2.5f,
+                        vt = Vector3.down * (look.Willow ? radius * 1.15f : 0.25f),
+                        birth = Now + layer * 0.18f, life = look.Willow ? 1.85f : 1.05f,
+                        trail = length, w = n == 1 ? 6f : 4f, inten = 4.6f * flash,
+                        c0 = layer == 0 ? main : gold, c1 = look.GoldTip ? gold : main,
+                        seed = BR() * 100, flags = (byte)(FHot | (look.Glitter ? FGlitterEnd : 0))
+                    });
+                }
+            }
+        }
+
         /// <summary>주꽃 개화. R은 월드 단위의 시각 반경. 모양은 발사 순간의 나무 레벨로 정한다.</summary>
         public void SpawnBurst(ShellType shell, Vector3 c, float R, BurstLook look, int seed, float density = 1f, float flash = 1f)
         {
             brng = new System.Random(seed);
+            Signature(c, R, look, flash);
+            if (look.Rays > 0 && look.M1 == Motif.None && look.M2 == Motif.None &&
+                !look.Split && !look.Crown && look.Form < 4)
+            {
+                SeedFlower(shell, c, R, look, flash);
+                return;
+            }
             lightBurst = flash < 0.5f;
             // 연사로 하늘이 꽉 차면 새 꽃은 가볍게 그린다 (입자 예산)
             density *= Mathf.Clamp(1.45f - starCount / 18000f, 0.3f, 1f);
@@ -85,10 +164,10 @@ namespace Fireworks
             float life0 = 1.15f + 0.11f * L.Trail;
             float w = 2.4f + 0.11f * L.Petals;
             float inten = 4.0f + 0.14f * L.Petals;
-            var vt = new Vector3(Wind.x, -1.9f, Wind.z);
+            var vt = new Vector3(Wind.x, L.Willow ? -R * 0.95f : -1.9f, Wind.z);
             var c0 = Lin(red);
             // 겹모란부터: 꽃잎이 타오르며 금빛으로 바뀐다
-            var c1 = L.Form >= 3 ? Lin(new Color(1f, 0.72f, 0.28f)) : Lin(new Color(0.85f, 0.16f, 0.1f));
+            var c1 = L.GoldTip || L.Form >= 3 ? Lin(new Color(1f, 0.72f, 0.28f)) : Lin(new Color(0.85f, 0.16f, 0.1f));
             float emberChance = 0.08f + 0.05f * L.Trail;
             for (int i = 0; i < n; i++)
             {

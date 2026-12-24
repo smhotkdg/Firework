@@ -1,13 +1,29 @@
-﻿using System;
+using System;
 namespace Fireworks
 {
     /// <summary>수입 장부: 환호, 금화, 잔여분, 강화 레벨 (§7, §12).</summary>
+    public enum PathStyle { None, Orbit, Rain, Gold }
+    public enum Legacy { Engineer, Echo, Patron }
+
     public sealed class Economy
     {
+        public PathStyle Style;
+        public int[] Gifts = new int[Enum.GetValues(typeof(Legacy)).Length];
+        public static PathStyle StyleFor(UpgradeId id) => id == UpgradeId.Halo ? PathStyle.Orbit :
+            id == UpgradeId.Willow ? PathStyle.Rain : id == UpgradeId.Glitter ? PathStyle.Gold : PathStyle.None;
+        public static string StyleName(PathStyle style) => style == PathStyle.Orbit ? "별의 궤도" :
+            style == PathStyle.Rain ? "비단 폭포" : style == PathStyle.Gold ? "황금 화원" : "첫 불씨";
+        public bool Equip(UpgradeId id)
+        {
+            var style = StyleFor(id);
+            if (style == PathStyle.None || Level(id) == 0) return false;
+            Style = style;
+            return true;
+        }
         public long NightCheers;   // 현재 밤의 환호
         public long TotalCheers;   // 런 전체 누적
         public long Gold;
-        public long Remainder;     // 10 미만 잔여 환호 (런 전체 합산)
+        public long Remainder;     // 금화 소수 잔액 (60틱 × 100단위)
         public readonly int[] Levels = new int[UpgradeDefs.All.Length];
         /// <summary>현재 밤 (단계 상한과 해금에 쓴다).</summary>
         public int Night = 1;
@@ -19,20 +35,34 @@ namespace Fireworks
         public int RadiusLevel => Levels[(int)UpgradeId.Radius];
         public int ValueLevel => Levels[(int)UpgradeId.Value];
 
-        /// <summary>환호를 더하고 얻은 금화 수를 돌려준다. 환호 합계 10마다 금화 1.</summary>
-        public long AddCheers(long cheers) => AddCheers(cheers, 1.0);
+        int Level(UpgradeId id) => Levels[(int)id];
+        public int Capacity => Level(UpgradeId.Boat) > 0 ? 25 << Level(UpgradeId.Boat) :
+            Level(UpgradeId.Market) > 0 ? 25 : Level(UpgradeId.Mat) > 0 ? 10 : 5;
+        public long Demand => TotalCheers < 240 ? 2 + TotalCheers / 30 :
+            TotalCheers < 1140 ? 10 + (TotalCheers - 240) / 60 : 25 + (TotalCheers - 1140) / 120;
+        public int Guests => (int)Math.Min(Capacity, Demand);
+        public long Waiting => Demand - Guests;
+        public long UntilGuest => TotalCheers < 240 ? 30 - TotalCheers % 30 :
+            TotalCheers < 1140 ? 60 - (TotalCheers - 240) % 60 : 120 - (TotalCheers - 1140) % 120;
+        int Cents => (25 + 5 * Gifts[(int)Legacy.Patron] + 5 * Level(UpgradeId.Market)) * (5 + Level(UpgradeId.Gold)) / 5;
+        public double Income => TotalCheers == 0 ? 0 : Guests * Cents / 100.0;
+        public bool Special => Level(UpgradeId.Glitter) + Level(UpgradeId.Layer2) + Level(UpgradeId.Willow) > 0;
+        public void StepIncome()
+        {
+            if (TotalCheers == 0) return;
+            const int unit = 100 * Rules.TickRate;
+            Remainder += Guests * Cents;
+            Gold += Remainder / unit;
+            Remainder %= unit;
+        }
 
-        /// <summary>금화 주머니: 금화로 바꿀 때만 환호를 부풀린다 (환호 자체는 그대로).</summary>
-        public long AddCheers(long cheers, double goldMult)
+        public long AddCheers(long cheers, bool tip = false)
         {
             if (cheers <= 0) return 0;
             NightCheers += cheers;
             TotalCheers += cheers;
-            Remainder += goldMult == 1.0 ? cheers : (long)Math.Floor(cheers * goldMult + 1e-9);
-            long g = Remainder / 10;
-            Remainder %= 10;
-            Gold += g;
-            return g;
+            if (tip) Gold += 2;
+            return tip ? 2 : 0;
         }
 
         /// <summary>이번 밤의 상한에 닿았다.</summary>
@@ -50,6 +80,7 @@ namespace Fireworks
             if (!CanBuy(id)) return false;
             Gold -= NextCost(id);
             Levels[(int)id]++;
+            if (Style == PathStyle.None) Equip(id);
             return true;
         }
 

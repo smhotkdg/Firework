@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Text;
 using UnityEditor;
 
@@ -14,6 +14,7 @@ namespace Fireworks.EditorTools
 
         public static void RunBatch()
         {
+            FestivalTuning.Load();
             var sb = new StringBuilder();
             if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-calibrate") >= 0)
             {

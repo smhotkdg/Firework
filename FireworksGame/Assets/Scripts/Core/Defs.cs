@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using UnityEngine;
 
 namespace Fireworks
@@ -45,6 +45,7 @@ namespace Fireworks
         Cyan = 12, Linger = 13, Harmony = 14, ChainCap = 15,
         Reload = 16, Tuning = 17,
         Magazine = 18, Rapid = 19, Volley = 20, Frenzy = 21,
+        Six, Halo, Tip, LongTrail, Willow, Mat, Market, Boat,
     }
 
     /// <summary>나무의 네 갈래. 색과 방향이 갈래를 알려 준다.</summary>
@@ -72,12 +73,13 @@ namespace Fireworks
         public UpgradeId[] Parents = new UpgradeId[0];
         public int ParentMin = 1;     // 부모 칸이 이 레벨 이상이어야 열린다
         public float X, Y;            // 나무 화면 좌표 (가운데 불씨 기준)
+        public int Applause;
         public double ValueMult = 1;  // 한 번 사는 칸의 점수 배율
         public bool IsCount;          // 대수를 늘리는 칸 (자동 발사대)
 
         /// <summary>구매 가격 = 올림(첫 가격 × 증가율^L). 부동소수 잡음을 제거한 뒤 올림한다.</summary>
         /// <summary>뒤 밤에 열리는 단계일수록 비싸진다: 그 밤 목표의 크기(첫 밤 대비)^지수 만큼.</summary>
-        public static double NightCostPower = 0.9;
+        public static double NightCostPower = 0;
         /// <summary>가격 계산에 쓰는 밤 목표 (보정 도구가 바꿔 쓸 수 있다).</summary>
         public static long[] CostTargets = NightDefs.Target;
 
@@ -109,34 +111,36 @@ namespace Fireworks
         // 왼쪽 위: 불꽃 · 오른쪽 위: 가치 · 왼쪽 아래: 연쇄 · 오른쪽 아래: 자동
         public static readonly UpgradeDef[] All =
         {
-            new UpgradeDef { Id = UpgradeId.Radius, Name = "꽃 크기", Short = "크기", Branch = Branch.Bloom, First = 40, Rate = 2.2, Max = 8, Parents = P(UpgradeId.Petals), X = -340, Y = 70 },
-            new UpgradeDef { Id = UpgradeId.Value, Name = "꽃의 가치", Short = "가치", Branch = Branch.Value, First = 30, Rate = 1.75, Max = 50, X = 170, Y = 120 },
-            new UpgradeDef { Id = UpgradeId.AutoLauncher, Name = "자동 발사대", Short = "자동", Branch = Branch.Auto, First = 50, Rate = 1.32, Max = 60, IsCount = true, X = 170, Y = -120 },
-
-            new UpgradeDef { Id = UpgradeId.Petals, Name = "꽃잎 수", Short = "꽃잎", Branch = Branch.Bloom, First = 15, Rate = 1.9, Max = 10, X = -170, Y = 120 },
-            new UpgradeDef { Id = UpgradeId.Trail, Name = "긴 꼬리", Short = "꼬리", Branch = Branch.Bloom, First = 35, Rate = 2.1, Max = 6, Parents = P(UpgradeId.Petals), X = -330, Y = 235 },
-            new UpgradeDef { Id = UpgradeId.Layer2, Name = "두 겹 꽃", Short = "두 겹", Branch = Branch.Bloom, First = 800, ValueMult = 1.25, Parents = P(UpgradeId.Radius), ParentMin = 2, X = -510, Y = 60 },
-            new UpgradeDef { Id = UpgradeId.Split, Name = "갈래 잔불", Short = "갈래", Branch = Branch.Bloom, First = 6000, ValueMult = 1.3, Parents = P(UpgradeId.Layer2), X = -680, Y = 110 },
-            new UpgradeDef { Id = UpgradeId.Glitter, Name = "반짝이는 끝", Short = "반짝", Branch = Branch.Bloom, First = 1200, ValueMult = 1.2, Parents = P(UpgradeId.Trail), ParentMin = 2, X = -500, Y = 260 },
-            new UpgradeDef { Id = UpgradeId.Crown, Name = "흰 왕관", Short = "왕관", Branch = Branch.Bloom, First = 40000, ValueMult = 1.5, Parents = P(UpgradeId.Split, UpgradeId.Glitter), X = -690, Y = 300 },
-
-            new UpgradeDef { Id = UpgradeId.Gold, Name = "금화 주머니", Short = "금화", Branch = Branch.Value, First = 80, Rate = 2.0, Max = 10, Parents = P(UpgradeId.Value), X = 340, Y = 70 },
-            new UpgradeDef { Id = UpgradeId.Jackpot, Name = "황금 대박", Short = "대박", Branch = Branch.Value, First = 250, Rate = 3.0, Max = 5, Parents = P(UpgradeId.Gold), X = 510, Y = 130 },
-            new UpgradeDef { Id = UpgradeId.Ignite, Name = "빠른 점화", Short = "점화", Branch = Branch.Fire, First = 45, Rate = 1.95, Max = 8, X = 0, Y = -140 },
-
-            new UpgradeDef { Id = UpgradeId.Cyan, Name = "청록 고리", Short = "청록", Branch = Branch.Chain, First = 60, X = -170, Y = -120 },
-            new UpgradeDef { Id = UpgradeId.Linger, Name = "긴 여운", Short = "여운", Branch = Branch.Chain, First = 90, Rate = 2.3, Max = 5, Parents = P(UpgradeId.Cyan), X = -340, Y = -70 },
-            new UpgradeDef { Id = UpgradeId.Harmony, Name = "색의 조화", Short = "조화", Branch = Branch.Chain, First = 150, Rate = 2.4, Max = 5, Parents = P(UpgradeId.Cyan), X = -330, Y = -235 },
-            new UpgradeDef { Id = UpgradeId.ChainCap, Name = "연쇄 상한", Short = "상한", Branch = Branch.Chain, First = 500, Rate = 3.5, Max = 4, Parents = P(UpgradeId.Linger, UpgradeId.Harmony), X = -510, Y = -150 },
-
-            new UpgradeDef { Id = UpgradeId.Reload, Name = "빠른 장전", Short = "장전", Branch = Branch.Auto, First = 200, Rate = 2.5, Max = 6, Parents = P(UpgradeId.AutoLauncher), ParentMin = 3, X = 340, Y = -70 },
-            new UpgradeDef { Id = UpgradeId.Tuning, Name = "정교한 조율", Short = "조율", Branch = Branch.Auto, First = 350, Rate = 2.7, Max = 5, Parents = P(UpgradeId.AutoLauncher), ParentMin = 5, X = 330, Y = -235 },
-
-            // 아래: 발사. 한 발씩 → 탄창 → 빠른 연사 → 연발 → 폭주
-            new UpgradeDef { Id = UpgradeId.Magazine, Name = "탄창", Short = "탄창", Branch = Branch.Fire, First = 260, Rate = 3.0, Max = 4, Parents = P(UpgradeId.Ignite), X = -95, Y = -255 },
-            new UpgradeDef { Id = UpgradeId.Rapid, Name = "빠른 연사", Short = "연사", Branch = Branch.Fire, First = 700, Rate = 2.8, Max = 4, Parents = P(UpgradeId.Magazine), X = -190, Y = -370 },
-            new UpgradeDef { Id = UpgradeId.Volley, Name = "연발", Short = "연발", Branch = Branch.Fire, First = 2400, Rate = 3.4, Max = 4, Parents = P(UpgradeId.Ignite), ParentMin = 2, X = 95, Y = -255 },
-            new UpgradeDef { Id = UpgradeId.Frenzy, Name = "불꽃 폭주", Short = "폭주", Branch = Branch.Fire, First = 30000, Rate = 4.0, Max = 4, Parents = P(UpgradeId.Magazine, UpgradeId.Volley), X = 0, Y = -370 },
+            new UpgradeDef { Id = UpgradeId.Radius, Name = "넓은반경", Short = "반경", Branch = Branch.Bloom, First = 18, X = -310, Y = 35, Applause = 7, Max = 8, Rate = 2, Parents = P(UpgradeId.Six) },
+            new UpgradeDef { Id = UpgradeId.Value, Name = "꽃의가치", Short = "가치", Branch = Branch.Value, First = 80, X = 465, Y = 70, Applause = 0, Max = 30, Rate = 1.55, Parents = P(UpgradeId.Market) },
+            new UpgradeDef { Id = UpgradeId.AutoLauncher, Name = "자동발사대", Short = "자동", Branch = Branch.Auto, First = 20, X = 165, Y = -105, Applause = 0, Max = 60, Rate = 1.45, Parents = P(UpgradeId.Petals), IsCount = true },
+            new UpgradeDef { Id = UpgradeId.Petals, Name = "세갈래", Short = "세갈래", Branch = Branch.Bloom, First = 5, X = 0, Y = 0, Applause = 5 },
+            new UpgradeDef { Id = UpgradeId.Trail, Name = "첫꼬리", Short = "꼬리", Branch = Branch.Bloom, First = 6, X = -145, Y = 225, Applause = 5, Parents = P(UpgradeId.Petals) },
+            new UpgradeDef { Id = UpgradeId.Layer2, Name = "겹꽃", Short = "겹꽃", Branch = Branch.Bloom, First = 80, X = -470, Y = 110, Applause = 24, Parents = P(UpgradeId.Halo, UpgradeId.Radius) },
+            new UpgradeDef { Id = UpgradeId.Split, Name = "갈래잔불", Short = "갈래", Branch = Branch.Bloom, First = 135, X = -615, Y = 35, Applause = 30, Parents = P(UpgradeId.Layer2) },
+            new UpgradeDef { Id = UpgradeId.Glitter, Name = "반짝임", Short = "반짝", Branch = Branch.Bloom, First = 55, X = -465, Y = 286, Applause = 15, Parents = P(UpgradeId.Tip) },
+            new UpgradeDef { Id = UpgradeId.Crown, Name = "흰왕관", Short = "왕관", Branch = Branch.Bloom, First = 180, X = -665, Y = 225, Applause = 50, Parents = P(UpgradeId.Layer2, UpgradeId.Glitter) },
+            new UpgradeDef { Id = UpgradeId.Gold, Name = "좌판개선", Short = "좌판", Branch = Branch.Value, First = 90, X = 465, Y = 235, Applause = 0, Max = 10, Rate = 2, Parents = P(UpgradeId.Market) },
+            new UpgradeDef { Id = UpgradeId.Jackpot, Name = "황금대박", Short = "대박", Branch = Branch.Value, First = 250, X = 635, Y = 145, Applause = 0, Max = 5, Rate = 3, Parents = P(UpgradeId.Gold) },
+            new UpgradeDef { Id = UpgradeId.Ignite, Name = "빠른점화", Short = "점화", Branch = Branch.Fire, First = 45, X = 0, Y = -145, Applause = 0, Max = 8, Rate = 1.95, Parents = P(UpgradeId.Petals) },
+            new UpgradeDef { Id = UpgradeId.Cyan, Name = "청록고리", Short = "청록", Branch = Branch.Chain, First = 60, X = -170, Y = -110, Applause = 0, Parents = P(UpgradeId.Six) },
+            new UpgradeDef { Id = UpgradeId.Linger, Name = "긴여운", Short = "여운", Branch = Branch.Chain, First = 90, X = -330, Y = -110, Applause = 0, Max = 5, Rate = 2.3, Parents = P(UpgradeId.Cyan) },
+            new UpgradeDef { Id = UpgradeId.Harmony, Name = "색의조화", Short = "조화", Branch = Branch.Chain, First = 150, X = -330, Y = -255, Applause = 0, Max = 5, Rate = 2.4, Parents = P(UpgradeId.Cyan) },
+            new UpgradeDef { Id = UpgradeId.ChainCap, Name = "연쇄상한", Short = "상한", Branch = Branch.Chain, First = 500, X = -515, Y = -195, Applause = 0, Max = 4, Rate = 3.5, Parents = P(UpgradeId.Linger, UpgradeId.Harmony) },
+            new UpgradeDef { Id = UpgradeId.Reload, Name = "빠른장전", Short = "장전", Branch = Branch.Auto, First = 200, X = 340, Y = -90, Applause = 0, Max = 6, Rate = 2.5, Parents = P(UpgradeId.AutoLauncher), ParentMin = 3 },
+            new UpgradeDef { Id = UpgradeId.Tuning, Name = "정교한조율", Short = "조율", Branch = Branch.Auto, First = 350, X = 335, Y = -235, Applause = 0, Max = 5, Rate = 2.7, Parents = P(UpgradeId.AutoLauncher), ParentMin = 5 },
+            new UpgradeDef { Id = UpgradeId.Magazine, Name = "탄창", Short = "탄창", Branch = Branch.Fire, First = 260, X = -85, Y = -275, Applause = 0, Max = 4, Rate = 3, Parents = P(UpgradeId.Ignite) },
+            new UpgradeDef { Id = UpgradeId.Rapid, Name = "빠른연사", Short = "연사", Branch = Branch.Fire, First = 700, X = -190, Y = -395, Applause = 0, Max = 4, Rate = 2.8, Parents = P(UpgradeId.Magazine) },
+            new UpgradeDef { Id = UpgradeId.Volley, Name = "연발", Short = "연발", Branch = Branch.Fire, First = 2400, X = 95, Y = -275, Applause = 0, Max = 4, Rate = 3.4, Parents = P(UpgradeId.Ignite), ParentMin = 2 },
+            new UpgradeDef { Id = UpgradeId.Frenzy, Name = "불꽃폭주", Short = "폭주", Branch = Branch.Fire, First = 30000, X = 0, Y = -395, Applause = 0, Max = 4, Rate = 4, Parents = P(UpgradeId.Magazine, UpgradeId.Volley) },
+            new UpgradeDef { Id = UpgradeId.Six, Name = "여섯갈래", Short = "여섯", Branch = Branch.Bloom, First = 8, X = -150, Y = 65, Applause = 6, Parents = P(UpgradeId.Petals) },
+            new UpgradeDef { Id = UpgradeId.Halo, Name = "열두빛고리", Short = "고리", Branch = Branch.Bloom, First = 35, X = -310, Y = 165, Applause = 12, Parents = P(UpgradeId.Six) },
+            new UpgradeDef { Id = UpgradeId.Tip, Name = "금빛끝", Short = "금빛", Branch = Branch.Bloom, First = 22, X = -295, Y = 305, Applause = 8, Parents = P(UpgradeId.Trail) },
+            new UpgradeDef { Id = UpgradeId.LongTrail, Name = "긴꼬리", Short = "긴꼬리", Branch = Branch.Bloom, First = 24, X = 0, Y = 250, Applause = 9, Parents = P(UpgradeId.Trail) },
+            new UpgradeDef { Id = UpgradeId.Willow, Name = "버드나무", Short = "버들", Branch = Branch.Bloom, First = 90, X = 140, Y = 320, Applause = 25, Parents = P(UpgradeId.LongTrail) },
+            new UpgradeDef { Id = UpgradeId.Mat, Name = "돗자리", Short = "돗자리", Branch = Branch.Value, First = 12, X = 165, Y = 100, Applause = 0, Parents = P(UpgradeId.Petals) },
+            new UpgradeDef { Id = UpgradeId.Market, Name = "야시장", Short = "시장", Branch = Branch.Value, First = 45, X = 310, Y = 170, Applause = 0, Parents = P(UpgradeId.Mat) },
+            new UpgradeDef { Id = UpgradeId.Boat, Name = "관람선", Short = "배", Branch = Branch.Value, First = 150, X = 315, Y = 315, Applause = 0, Max = 8, Rate = 2.1, Parents = P(UpgradeId.Market), UnlockNight = 2 },
         };
 
         public static UpgradeDef Get(UpgradeId id) => All[(int)id];
@@ -147,31 +151,6 @@ namespace Fireworks
             d.CapBase = first;
             d.CapPerNight = perNight;
             d.UnlockNight = unlockNight;
-        }
-
-        /// <summary>밤 진행 속도: 한 밤 안에서는 상한까지만 자라고, 새 밤이 상한을 연다.</summary>
-        static UpgradeDefs()
-        {
-            Cap(UpgradeId.Petals, 4, 1);
-            Cap(UpgradeId.Radius, 3, 1);
-            Cap(UpgradeId.Trail, 2, 0.75);
-            Cap(UpgradeId.Value, 6, 5);
-            Cap(UpgradeId.Gold, 2, 1);
-            Cap(UpgradeId.Jackpot, 1, 0.5);
-            Cap(UpgradeId.Ignite, 3, 0.7);
-            Cap(UpgradeId.Magazine, 1, 0.5);
-            Cap(UpgradeId.Rapid, 1, 0.5);
-            Cap(UpgradeId.Volley, 1, 0.5, 2);
-            Cap(UpgradeId.Frenzy, 1, 0.5, 3);
-            Cap(UpgradeId.Linger, 2, 0.4);
-            Cap(UpgradeId.Harmony, 2, 0.4);
-            Cap(UpgradeId.ChainCap, 1, 0.4);
-            Cap(UpgradeId.AutoLauncher, 8, 6);
-            Cap(UpgradeId.Reload, 2, 0.5);
-            Cap(UpgradeId.Tuning, 1, 0.5);
-            All[(int)UpgradeId.Glitter].UnlockNight = 2;
-            All[(int)UpgradeId.Split].UnlockNight = 3;
-            All[(int)UpgradeId.Crown].UnlockNight = 5;
         }
 
         /// <summary>부모 칸 조건을 모두 채웠는가.</summary>
@@ -187,16 +166,16 @@ namespace Fireworks
     {
         public static int L(int[] lv, UpgradeId id) => lv[(int)id];
 
-        /// <summary>기본점 B = 100 × 1.18^가치 × (1 + 0.1 × 꽃잎) × 한 번 사는 칸들의 배율.</summary>
         public static double BaseValue(int[] lv)
         {
-            double b = 100.0 * Math.Pow(1.18, L(lv, UpgradeId.Value)) * (1.0 + 0.1 * L(lv, UpgradeId.Petals));
-            foreach (var d in UpgradeDefs.All)
-                if (d.ValueMult != 1 && lv[(int)d.Id] > 0) b *= d.ValueMult;
-            return b;
+            int points = 10;
+            foreach (var d in UpgradeDefs.All) points += d.Applause * L(lv, d.Id);
+            return points * Math.Pow(1.18, L(lv, UpgradeId.Value));
         }
 
-        public static double GoldMult(int[] lv) => 1.0 + 0.2 * L(lv, UpgradeId.Gold);
+        public static int Rays(int[] lv) => L(lv, UpgradeId.Halo) > 0 ? 12 :
+            L(lv, UpgradeId.Six) > 0 ? 6 : L(lv, UpgradeId.Petals) > 0 ? 3 : 1;
+
         /// <summary>한 발 장전 시간: 1.15초에서 점화 단계마다 ×0.87 (8단계 0.38초).</summary>
         public static int ManualCooldownTicks(int[] lv) => (int)Math.Round(Rules.ManualCooldownTicks * Math.Pow(0.87, L(lv, UpgradeId.Ignite)));
         /// <summary>탄창: 장전된 발을 모아 뒀다가 몰아 쏜다.</summary>
@@ -214,8 +193,8 @@ namespace Fireworks
         public static double AutoFactor(int[] lv) => Rules.AutoFactor + 0.04 * L(lv, UpgradeId.Tuning);
         public static int AutoPeriodTicks(int[] lv) => (int)Math.Round(AutoRules.BasePeriodTicks * Math.Pow(0.88, L(lv, UpgradeId.Reload)));
         public static double JackpotChance(int[] lv) => L(lv, UpgradeId.Jackpot) <= 0 ? 0 : 0.03 + 0.015 * (L(lv, UpgradeId.Jackpot) - 1);
-        // 모양 진화: 불꽃 갈래에 쓴 단계 합계가 기준을 넘을 때마다 꽃의 형태가 바뀐다 (최대 합계 28)
-        public static readonly int[] FormAt = { 0, 3, 7, 11, 16, 21, 27 };
+        // 모양 진화: 불꽃 갈래에 쓴 단계 합계가 기준을 넘을 때마다 꽃의 형태가 바뀐다 (최대 합계 19)
+        public static readonly int[] FormAt = { 0, 5, 8, 11, 14, 17, 19 };
         /// <summary>꽃 등급: 불꽃 갈래가 자랄수록 기본 꽃 자체가 진화한다. 등급이 오를 때마다 새 모양 하나를 고른다.</summary>
         public static readonly string[] FormName = { "불씨", "국화", "모란", "금빛 모란", "겹꽃", "왕관", "만개" };
         public static readonly string[] FormDesc =
@@ -230,7 +209,8 @@ namespace Fireworks
         };
 
         public static int BloomScore(int[] lv) =>
-            L(lv, UpgradeId.Petals) + L(lv, UpgradeId.Radius) + L(lv, UpgradeId.Trail)
+            L(lv, UpgradeId.Six) + L(lv, UpgradeId.Halo) + L(lv, UpgradeId.Tip) + L(lv, UpgradeId.LongTrail) + L(lv, UpgradeId.Willow)
+            + L(lv, UpgradeId.Petals) + L(lv, UpgradeId.Radius) + L(lv, UpgradeId.Trail)
             + L(lv, UpgradeId.Layer2) + L(lv, UpgradeId.Split) + L(lv, UpgradeId.Glitter) + L(lv, UpgradeId.Crown);
 
         public static int Form(int[] lv)
@@ -332,7 +312,7 @@ namespace Fireworks
 
     public static class NightDefs
     {
-        public static readonly long[] Target = { 0, 1200000, 31000000, 670000000, 9000000000, 100000000000, 280000000000, 1300000000000, 3600000000000, 20000000000000, 56000000000000 };
+        public static readonly long[] Target = { 0, 1140, 140000, 690000, 2900000, 14000000, 56000000, 190000000, 900000000, 3300000000, 23000000000 };
         public static readonly string[] NameKo = { "", "부두의 두 손님", "맞은편에서 온 답장", "세 갈래 꽃", "야시장 개장", "물 위의 별", "등대의 신호", "다리 위의 합창", "별을 짜는 사람", "강을 따라 번진 빛", "불꽃이 머무는 밤" };
         public const long CyanUnlockCheers = 600;
     }
@@ -354,7 +334,7 @@ namespace Fireworks
         public const double ConnectPerRadiusLevel = 0.025;
         public const double SameSpotDistance = 0.05;
         public const int ChainStepCap = 4;        // 기본 최대 ×2. 연쇄 상한 칸으로 12까지
-        public const double AutoFactor = 0.32;
+        public const double AutoFactor = 0.5;
     }
 
     /// <summary>
@@ -375,15 +355,9 @@ namespace Fireworks
     {
         public const int Lanes = 4;
         public const int BasePeriodTicks = 210;              // 레인마다 3.5초에 한 번
-        public static readonly int[] Milestones = { 5, 10, 25, 40, 60 };
+        public static readonly int[] Milestones = { 2, 5, 10, 25, 40, 60 };
 
-        /// <summary>대수 달성 보너스: 달성한 이정표마다 자동 수입 ×2.</summary>
-        public static double MilestoneMult(int count)
-        {
-            double m = 1;
-            foreach (var t in Milestones) if (count >= t) m *= 2;
-            return m;
-        }
+        public static double MilestoneMult(int count) => 1.0;
 
         public static int NextMilestone(int count)
         {

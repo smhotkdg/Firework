@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "nightTargets": [1140, 140000, 690000, 2900000, 14000000, 56000000, 190000000, 900000000, 3300000000, 23000000000],
+  "nodes": [
+    { "id": "Petals", "price": 5, "applause": 5 },
+    { "id": "Trail", "price": 6, "applause": 5 },
+    { "id": "Six", "price": 8, "applause": 6 },
+    { "id": "Mat", "price": 12 },
+    { "id": "AutoLauncher", "price": 20, "rate": 1.45 },
+    { "id": "Halo", "price": 35, "applause": 12 },
+    { "id": "Glitter", "price": 55, "applause": 15 },
+    { "id": "Willow", "price": 90, "applause": 25 }
+  ]
+}

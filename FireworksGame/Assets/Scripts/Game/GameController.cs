@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -16,6 +16,8 @@ namespace Fireworks
         Camera cam;
         FireworkRenderer fx;
         Launcher launcher;
+        int lastGuests;
+        CrowdView crowd;
         Kid[] kids;
         Stall stall;
         Hud hud;
@@ -54,7 +56,34 @@ namespace Fireworks
         public void Init(Camera c, FireworkRenderer f, Launcher l, Kid[] k, Stall s, Hud h, AudioDirector a, AutoLauncherRack r)
         {
             cam = c; fx = f; launcher = l; kids = k; stall = s; hud = h; sfx = a; rack = r;
+            crowd = gameObject.AddComponent<CrowdView>();
             Sim = new GameSim();
+            saveEnabled = !DemoDirector.Requested();
+            if (saveEnabled && System.IO.File.Exists(FestivalSave.FileName))
+            {
+                try
+                {
+                    var data = JsonUtility.FromJson<FestivalSave>(System.IO.File.ReadAllText(FestivalSave.FileName));
+                    Sim = data.Restore();
+                    if (!Sim.FinalCleared && data.pendingForms != null)
+                    {
+                        foreach (int form in data.pendingForms)
+                            if (form > 0 && form < Skills.FormName.Length) tierPicks.Enqueue(form);
+                        if (tierPicks.Count > 0) pickDelay = 1.5f;
+                    }
+                    long seconds = System.Math.Min(7200L, System.Math.Max(0L, (System.DateTime.UtcNow.Ticks - data.utc) / System.TimeSpan.TicksPerSecond));
+                    long away = (long)(seconds * Sim.Eco.Income * 0.5);
+                    Sim.Eco.Gold += away;
+                    if (away > 0) { SaveNow(); offlineGold = away; }
+                    rack.SetCount(Sim.AutoCount, false);
+                    firstBloomSeen = Sim.Eco.TotalCheers > 0;
+                }
+                catch (System.Exception ex)
+                {
+                    saveEnabled = false;
+                    Debug.LogWarning(ex);
+                }
+            }
             Perf = new PerfSpace(cam);
             Sim.Launched += OnLaunched;
             Sim.Bloomed += OnBloomed;
@@ -69,14 +98,50 @@ namespace Fireworks
             hud.TagClicked += ToggleDrawer;
             hud.NextNightRequested += NextNight;
             hud.CoinArrived += () => sfx.PlayCoinTick();
-            hud.KeepPlayingRequested += () => hud.ShowNextNight(false);
+            hud.KeepPlayingRequested += () => { hud.ShowNextNight(false); hud.Toast("Enter · 다음 밤  /  N · 다시 표시"); };
             hud.MotifPicked += OnMotifPicked;
             hud.MotifHovered += PreviewMotif;
             hud.RewardLineShown += () => { sfx.PlayCoinTick(); sfx.PlayLink(0f, 3 + reactCount % 5); };
             hud.PickContinue += () => { if (nightPickOpen) { nightPickOpen = false; BeginNight(); } };
             if (Mouse.current != null) lastMouse = Mouse.current.position.ReadValue();
             hud.SetCornersVisible(0, 0);
-            hud.Toast("NIGHT 01  ·  " + NightDefs.NameKo[1]);
+            if (!saveEnabled && !DemoDirector.Requested()) hud.Toast("저장 파일 확인 필요 · 덮어쓰기가 중지되었습니다");
+            else hud.Toast(offlineGold > 0 ? "자리 비운 동안 +" + UiKit.Num(offlineGold) + "금" : NightDefs.NameKo[Sim.Night]);
+            if (Sim.GoalReached) hud.ShowNextNight(true);
+            if (Sim.FinalCleared && saveEnabled) hud.ShowLegacy(Sim.Eco, StartFestival);
+        }
+
+        bool saveEnabled;
+        float saveAt;
+        long offlineGold;
+        void SaveNow()
+        {
+            if (!saveEnabled || hud.PickOpen) return;
+            try
+            {
+                var snapshot = FestivalSave.Capture(Sim);
+                snapshot.pendingForms = tierPicks.ToArray();
+                snapshot.Write();
+            }
+            catch (System.Exception ex) { Debug.LogWarning(ex); hud.Toast("저장 실패 · 디스크를 확인하세요"); }
+            saveAt = Time.unscaledTime + 15f;
+        }
+
+        void OnApplicationQuit() => SaveNow();
+
+        void StartFestival(Legacy reward)
+        {
+            if (!saveEnabled || !Sim.FinalCleared || !hud.LegacyOpen) return;
+            try
+            {
+                FestivalSave.Capture(Sim).Write();
+                System.IO.File.Copy(FestivalSave.FileName, FestivalSave.FileName + "." + System.DateTime.UtcNow.Ticks);
+                FestivalSave.Capture(FestivalSave.Next(Sim, reward)).Write();
+            }
+            catch (System.Exception ex) { Debug.LogWarning(ex); hud.Toast("저장 실패 · 현재 공연을 유지합니다"); return; }
+            saveEnabled = false;
+            Time.timeScale = 1f;
+            UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name);
         }
 
         // ---------- 매 프레임 ----------
@@ -85,6 +150,8 @@ namespace Fireworks
             Perf.FitCamera();
             HandleInput();
 
+            if (hud.LegacyOpen) return;
+            if (Time.unscaledTime >= saveAt && saveEnabled && !hud.PickOpen) SaveNow();
             if (!paused && !hud.PickOpen)
             {
                 acc += Time.deltaTime;
@@ -107,6 +174,23 @@ namespace Fireworks
             var mouse = Mouse.current;
             var pad = Gamepad.current;
 
+            if (kb != null && kb.mKey.wasPressedThisFrame)
+                hud.Toast("소리  ·  " + sfx.CycleVolume());
+            if (hud.LegacyOpen)
+            {
+                if (kb == null) return;
+                if (kb.escapeKey.wasPressedThisFrame) hud.CloseLegacy();
+                else if (kb.digit1Key.wasPressedThisFrame) StartFestival(Legacy.Engineer);
+                else if (kb.digit2Key.wasPressedThisFrame) StartFestival(Legacy.Echo);
+                else if (kb.digit3Key.wasPressedThisFrame) StartFestival(Legacy.Patron);
+                return;
+            }
+            if (kb != null && kb.nKey.wasPressedThisFrame && !paused && !hud.PickOpen)
+            {
+                if (Sim.FinalCleared && saveEnabled) hud.ShowLegacy(Sim.Eco, StartFestival);
+                else if (Sim.GoalReached) hud.ShowNextNight(true);
+                return;
+            }
             bool esc = kb != null && kb.escapeKey.wasPressedThisFrame || pad != null && pad.startButton.wasPressedThisFrame;
             if (esc)
             {
@@ -139,7 +223,7 @@ namespace Fireworks
             if (upgradeKey) ToggleDrawer();
             if (hud.DrawerOpen && pad != null && pad.buttonEast.wasPressedThisFrame) hud.OpenDrawer(false);
 
-            if (hud.NextNightVisible && (kb != null && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)))
+            if (!hud.DrawerOpen && Sim.GoalReached && (kb != null && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)))
                 NextNight();
 
             // 조준
@@ -247,9 +331,18 @@ namespace Fireworks
 
         public void Buy(UpgradeId id)
         {
+            if (Sim.Eco.Equip(id))
+            {
+                SaveNow();
+                previewPending = true;
+                hud.RefreshDrawer(Sim.Eco, Sim.Night);
+                sfx.PlayBuy();
+                return;
+            }
             float oldPx = PredictPx();
             int oldForm = Skills.Form(Sim.Eco.Levels);
             if (!Sim.Eco.TryBuy(id)) return;
+            if (UpgradeDefs.Get(id).Branch == Branch.Bloom) previewPending = true;
             int newForm = Skills.Form(Sim.Eco.Levels);
             if (newForm > oldForm)
             {
@@ -272,7 +365,7 @@ namespace Fireworks
                 if (System.Array.IndexOf(AutoRules.Milestones, n) < 0)
                 {
                     int next = AutoRules.NextMilestone(n);
-                    string ms = next > 0 ? "  ·  " + next + "대에서 자동 수입 ×2" : "";
+                    string ms = next > 0 ? "  ·  " + next + "대에서 합동 공연" : "";
                     hud.Toast("자동 발사대 " + n + "대  ·  초당 약 " + UiKit.Num((long)Sim.AutoBasePerSecond(n)) + " 환호" + ms);
                 }
             }
@@ -286,6 +379,7 @@ namespace Fireworks
                 if (id != UpgradeId.Cyan)
                     hud.Toast(d.Name + (d.Max > 1 ? "  Lv " + Sim.Eco.Levels[(int)id] : "") + (d.Branch == Branch.Bloom ? "  ·  다음 발에서 확인하세요" : ""));
             }
+            SaveNow();
             hud.RefreshDrawer(Sim.Eco, Sim.Night);
         }
 
@@ -306,7 +400,7 @@ namespace Fireworks
 
         void OnAutoMilestone(int n, double mult)
         {
-            hud.Banner("자동 발사대 " + n + "대!", "자동 수입 ×" + UiKit.Num((long)mult) + (AutoRules.NextMilestone(n) > 0 ? "  ·  다음 " + AutoRules.NextMilestone(n) + "대" : ""), UiKit.Mint, 1.8f);
+            hud.Banner("자동 발사대 " + n + "대!", "합동 공연  ·  초당 " + Sim.AutoBasePerSecond(n).ToString("0.0") + " 환호" + (AutoRules.NextMilestone(n) > 0 ? "  ·  다음 " + AutoRules.NextMilestone(n) + "대" : ""), UiKit.Mint, 1.8f);
             sfx.PlayUnlock();
             sfx.PlayCheer(-0.4f, 0.45f);
             sfx.PlayCheer(0.4f, 0.45f);
@@ -315,20 +409,27 @@ namespace Fireworks
 
         static string M(double m) => m < 100 ? m.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) : UiKit.Num((long)m);
 
-        /// <summary>다음 밤: 정산 → 보상 화면(영구 배율 + 새 모양 고르기) → 새 밤.</summary>
+        /// <summary>다음 밤: 정산 → 보상 화면(밤 배율 + 새 모양 고르기) → 새 밤.</summary>
         public void NextNight()
         {
             if (!Sim.GoalReached || hud.PickOpen) return;
             hud.ShowNextNight(false);
             hud.OpenDrawer(false);
+            SaveNow();
             var r = Sim.AdvanceNight();
+            if (r.Final && saveEnabled)
+            {
+                SaveNow();
+                hud.ShowLegacy(Sim.Eco, StartFestival);
+                return;
+            }
             double ratio = (double)r.Cheers / System.Math.Max(1, r.Target);
             var lines = new List<string>
             {
                 "환호  " + UiKit.Num(r.Cheers) + "  /  " + UiKit.Num(r.Target) + (ratio >= 2 ? "   (목표의 " + (ratio < 100 ? ratio.ToString("0.#") : UiKit.Num((long)ratio)) + "배)" : ""),
                 "밤 완주  ×" + M(NightRules.ClearMult),
                 r.Dust > 0 ? "별가루 +" + r.Dust + "   (하나당 +" + Mathf.RoundToInt((float)(NightRules.DustValue * 100)) + "%)" : "별가루 +0   ·   목표의 10배를 넘기면 별가루 3개",
-                "영구 배율  ×" + M(r.OldMult) + "  →  ×" + M(r.NewMult),
+                "밤 배율  ×" + M(r.OldMult) + "  →  ×" + M(r.NewMult),
             };
             var choices = Sim.MotifChoices();
             string title = r.Final ? "마지막 밤 완주!" : "NIGHT " + r.Night.ToString("00") + " 완주";
@@ -350,6 +451,7 @@ namespace Fireworks
         void OnMotifPicked(Motif m)
         {
             var made = Sim.AddMotif(m);
+            SaveNow();
             if (made.Count > 0) StartCoroutine(RevealCombos(made));
             sfx.PlayUnlock();
             sfx.PlayJackpot(0f);
@@ -382,6 +484,7 @@ namespace Fireworks
 
         void BeginNight()
         {
+            SaveNow();
             if (Sim.FinalCleared)
             {
                 hud.Toast("자유 공연  ·  마음껏 쏘세요");
@@ -394,7 +497,7 @@ namespace Fireworks
         System.Collections.IEnumerator NightTitle()
         {
             yield return new WaitForSecondsRealtime(1.2f);
-            hud.Banner("NIGHT " + Sim.Night.ToString("00"), NightDefs.NameKo[Sim.Night] + "  ·  목표 " + UiKit.Num(Sim.NightTarget) + "  ·  영구 ×" + M(Sim.PermMult), UiKit.Cream, 2.6f);
+            hud.Banner("NIGHT " + Sim.Night.ToString("00"), NightDefs.NameKo[Sim.Night] + "  ·  목표 " + UiKit.Num(Sim.NightTarget) + "  ·  밤 배율 ×" + M(Sim.PermMult), UiKit.Cream, 2.6f);
             sfx.PlayCheer(0f, 0.4f);
         }
 
@@ -459,7 +562,7 @@ namespace Fireworks
             if (s.Manual)
             {
                 launcher.Fire();
-                fx.SpawnMuzzle(launcher.Mouth, launcher.MouthDir);
+                if (Skills.Rays(s.Snap.L) > 1) fx.SpawnMuzzle(launcher.Mouth, launcher.MouthDir);
                 fx.SpawnRocket(s.Id, launcher.Mouth, target, flight, col, s.Id * 31);
                 // 몰아 쏘는 발은 짧고 높은 '퍽' 소리로 (파파파팍)
                 bool rapid = s.Rapid;
@@ -515,7 +618,7 @@ namespace Fireworks
                     fx.SpawnBurst(s.Shell, w + SideOffset(s, k, R), R * 0.5f, sideLook, s.Id * 7919 + 101 * (k + 1), 0.32f, 0.15f);
                 }
             }
-            fx.SpawnConnectMarker(w, ShellDefs.MainColor(s.Shell), r.WindowTicks * Rules.TickDt, R);
+            if (look.Rays > 1) fx.SpawnConnectMarker(w, ShellDefs.MainColor(s.Shell), r.WindowTicks * Rules.TickDt, R);
 
             bloomWorld[s.Id] = w;
             bloomShell[s.Id] = s.Shell;
@@ -534,7 +637,8 @@ namespace Fireworks
                 sfx.PlayLink(pan, r.ChainN);
             }
             if (r.Jackpot) sfx.PlayJackpot(pan);
-            else sfx.PlayBoom(pan, (w - cam.transform.position).magnitude, s.Snap.RadiusLevel / 5f, s.Manual);
+            else sfx.PlayBoom(pan, (w - cam.transform.position).magnitude, look.Growth, s.Manual);
+            crowd.Watch(w, s.Manual, r.ChainN);
             RecordCheers(r.Cheers);
 
             // 하늘의 보상: 점수와 실제 득점 배율, 연쇄 수
@@ -666,7 +770,7 @@ namespace Fireworks
         void ShowTierPick(int form)
         {
             var choices = Sim.MotifChoices();
-            if (choices.Count == 0) return;
+            if (choices.Count == 0) { tierPicks.Clear(); return; }
             OpenPick("불꽃 진화 · " + Skills.FormName[form], Skills.FormDesc[form],
                 new List<string> { Skills.FormName[form - 1] + "  →  " + Skills.FormName[form] },
                 choices, "진화 보상  ·  새 불꽃 모양을 하나 고르세요  ·  1 2 3");
@@ -721,6 +825,14 @@ namespace Fireworks
             // HUD
             cornerFade = Mathf.MoveTowards(cornerFade, firstBloomSeen ? 1f : 0f, Time.unscaledDeltaTime * 1.5f);
             hud.SetCornersVisible(cornerFade, Sim.Eco.Gold > 0 || Sim.Eco.TotalCheers > 0 ? cornerFade : 0f);
+            if (lastGuests != Sim.Eco.Guests)
+            {
+                if (lastGuests > 0 && Sim.Eco.Guests <= 10 && !hud.DrawerOpen)
+                    hud.Toast($"관객 +{Sim.Eco.Guests-lastGuests}명   ·   초당 {Sim.Eco.Income:0.00}금");
+                lastGuests = Sim.Eco.Guests;
+                crowd.Sync(lastGuests);
+            }
+            hud.SetAudience(Sim.Eco);
             hud.SetNight(Sim.Night, Sim.Eco.NightCheers, Sim.NightTarget);
             var cheapest = CheapestAffordable();
             hud.SetGold(Sim.Eco.Gold, cheapest.HasValue);
@@ -735,7 +847,7 @@ namespace Fireworks
                 var pPos = Perf.SkyToWorld(0.5, 0.62, pDepth);
                 float pR = Perf.VToWorld(PerfSpace.VisualRadiusV(pSnap.RadiusLevel), pDepth);
                 fx.SpawnBurst(ShellType.Red, pPos, pR, BurstLook.From(pSnap), previewId++);
-                sfx.PlayBoom(0f, (pPos - cam.transform.position).magnitude, 1f, true);
+
                 foreach (var k in kids) { k.LookAt(pPos); k.React(1, false); }
                 if (tierPicks.Count > 0) pickDelay = 1.4f;
             }

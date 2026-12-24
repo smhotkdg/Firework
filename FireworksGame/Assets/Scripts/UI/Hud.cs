@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -56,6 +56,14 @@ namespace Fireworks
         float toastTime = 99f;
         float goldPulse;
         float cheersPulse;
+        Text audience;
+        public void SetAudience(Economy e)
+        {
+            string next = e.Guests == e.Capacity ? "만석 · 대기 " + UiKit.Num(e.Waiting) :
+                "다음 손님 " + e.UntilGuest + " 환호";
+            audience.text = $"관객 {e.Guests}/{e.Capacity}    +{e.Income:0.00} 금/초    {next}" +
+                (e.Night == 1 ? "\n첫밤   25명 + 겹꽃 / 반짝임 / 버드나무 중 하나" + (e.Special ? "  획득" : "") : "");
+        }
         long shownGold = -1;
 
         public event Action<UpgradeId> BuyRequested;
@@ -103,6 +111,8 @@ namespace Fireworks
         {
             // 왼쪽 위: 밤 번호, 환호/목표, 5px 진행선 (330×58)
             var tl = UiKit.Rect("TopLeft", root, new Vector2(0, 1), new Vector2(0, 1), new Vector2(26, -20), new Vector2(330, 58));
+            audience = UiKit.Label("Audience", tl, new Vector2(0,1), new Vector2(0,1),
+                new Vector2(0,-48), new Vector2(560,64), 18, TextAnchor.UpperLeft, UiKit.Mint, true);
             topLeftGroup = tl.gameObject.AddComponent<CanvasGroup>();
             nightText = UiKit.Label("Night", tl, new Vector2(0, 1), new Vector2(0, 1), Vector2.zero, new Vector2(120, 28), 22, TextAnchor.MiddleLeft, UiKit.Cream, true);
             cheersText = UiKit.Label("Cheers", tl, new Vector2(0, 1), new Vector2(0, 1), new Vector2(124, 0), new Vector2(206, 28), 22, TextAnchor.MiddleLeft, UiKit.Cream, true);
@@ -166,6 +176,35 @@ namespace Fireworks
             tagButton.gameObject.SetActive(false);
         }
 
+        RectTransform legacyPanel;
+        public bool LegacyOpen => legacyPanel != null && legacyPanel.gameObject.activeSelf;
+        public void ShowLegacy(Economy eco, Action<Legacy> choose)
+        {
+            SetHidden(false);
+            OpenDrawer(false);
+            if (legacyPanel != null) { legacyPanel.gameObject.SetActive(true); return; }
+            Vector2 mid = Vector2.one * 0.5f;
+            legacyPanel = UiKit.Img("Legacy", root, UiKit.Round, mid, mid, Vector2.zero,
+                new Vector2(1110, 464), new Color(0.035f,0.05f,0.10f,0.98f), true).rectTransform;
+            UiKit.Label("Title", legacyPanel, mid, mid, new Vector2(0,160), new Vector2(960,60),
+                34, TextAnchor.MiddleCenter, UiKit.Cream).text = "축제 완주   /   다음 축제에 남길 능력";
+            UiKit.Label("Note", legacyPanel, mid, mid, new Vector2(0,94), new Vector2(1060,56),
+                18, TextAnchor.MiddleCenter, UiKit.Mint).text =
+                "선택하면 완주 기록을 보관하고 첫밤으로 돌아갑니다. 도감과 모든 영구 능력은 유지됩니다.\n금화 · 장비 · 관객은 초기화됩니다.";
+            string[] names = { "불꽃 기술자", "메아리", "단골손님" };
+            string[] effects = { "시작 자동 발사대 +1", "수동 4발마다 추가 꽃과 위력 +50%", "1인 기본 소비 +0.05금/초" };
+            for (int i = 0; i < names.Length; i++)
+            {
+                int k = i;
+                var button = UiKit.Btn("Gift"+i, legacyPanel, mid, mid, new Vector2((i-1)*350,-30),
+                    new Vector2(330,132), $"{i+1}   {names[i]}   Lv.{eco.Gifts[i]} → {eco.Gifts[i]+1}\n\n{effects[i]}", 17, out _);
+                button.onClick.AddListener(() => choose((Legacy)k));
+            }
+            UiKit.Btn("Stay", legacyPanel, mid, mid, new Vector2(0,-160), new Vector2(420,52),
+                "자유 공연 계속하기   ·   N으로 다시 열기", 18, out _).onClick.AddListener(CloseLegacy);
+        }
+        public void CloseLegacy() => legacyPanel.gameObject.SetActive(false);
+
         void BuildNextPanel()
         {
             nextPanel = UiKit.Rect("NextNight", root, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -24), new Vector2(460, 46));
@@ -191,7 +230,7 @@ namespace Fireworks
                 "발사  좌클릭 · Space · A/RT   (누르고 있으면 반복)\n" +
                 "탄종  휠 · 1~2 · LB/RB\n" +
                 "불꽃 나무  U · Tab · X\n" +
-                "감상 모드  H\n\n" +
+                "감상 H  ·  소리 M  ·  완주 보상 N\n\n" +
                 "불씨가 사라지기 전에 근처에 다른 색을 겹치면\n연쇄가 이어지고 환호가 커집니다.\n\n" +
                 "Esc 계속   ·   Q 종료";
             var disp = UiKit.Btn("Display", pausePanel, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 22), new Vector2(300, 38), "", 17, out var dispText);
@@ -348,24 +387,23 @@ namespace Fireworks
                 case UpgradeId.AutoLauncher:
                 {
                     double now = AutoRateFn != null ? AutoRateFn(lv) : 0, next = AutoRateFn != null ? AutoRateFn(lv + 1) : 0;
-                    int ms = AutoRules.NextMilestone(lv);
-                    string tail = ms > 0 ? (ms == lv + 1 ? "\n다음 대가 이정표! 자동 수입 ×2" : "\n" + ms + "대 달성 시 자동 수입 ×2") : "";
-                    return "손을 떼도 하늘이 이어집니다\n초당 약 " + UiKit.Num((long)now) + " → " + UiKit.Num((long)next) + tail + "\n손으로 쏘는 발도 자동 공연과 함께 세집니다";
+                    return $"초당 환호 {now:0.0} → {next:0.0}\n손을 떼도 관객을 모읍니다";
                 }
-                case UpgradeId.Petals:
-                    return "꽃잎 " + (36 + 22 * lv) + " → " + (36 + 22 * (lv + 1)) + "개, 더 굵고 밝게\n기본점 ×" + (1 + 0.1 * lv).ToString("0.0") + " → ×" + (1 + 0.1 * (lv + 1)).ToString("0.0");
-                case UpgradeId.Radius:
-                    return "꽃 반경 " + Pct(1 + 0.17 * lv) + " → " + Pct(1 + 0.17 * (lv + 1)) + "\n연결 거리 +0.025";
-                case UpgradeId.Trail:
-                    return "꼬리와 잔불이 더 길게 남습니다\n떨어지는 불씨가 늘어납니다";
-                case UpgradeId.Layer2:
-                    return "꽃 안쪽에 호박색 꽃잎 한 겹\n기본점 ×1.25";
-                case UpgradeId.Split:
-                    return "꽃잎 끝에서 잔불이 다시 갈라집니다\n기본점 ×1.3";
-                case UpgradeId.Glitter:
-                    return "꽃잎 끝이 반짝이며 사라집니다\n기본점 ×1.2";
-                case UpgradeId.Crown:
-                    return "꽃을 감싸는 흰 반짝이 왕관\n기본점 ×1.5";
+                case UpgradeId.Petals: return "불씨 한 점이 세 갈래로 갈라집니다";
+                case UpgradeId.Six: return "세 점이 여섯 갈래 꽃으로 피어납니다";
+                case UpgradeId.Halo: return "별의 궤도 · 푸른 타원이 회전합니다";
+                case UpgradeId.Tip: return "사라지기 직전 끝이 금빛으로 물듭니다";
+                case UpgradeId.LongTrail: return "꼬리 0.12초 → 0.30초";
+                case UpgradeId.Willow: return "비단 폭포 · 보랏빛 긴 선이 쏟아집니다";
+                case UpgradeId.Mat: return "강변 돗자리 · 5석 → 10석";
+                case UpgradeId.Market: return "25석으로 확장 · 1인당 매출 증가";
+                case UpgradeId.Boat: return "관람선 증설 · 관객 수용 인원 두 배";
+                case UpgradeId.Radius: return lv == 0 ? "꽃 반경 +35% · 연결 거리 증가" : "반경 +17%p · 연결 거리 증가";
+                case UpgradeId.Trail: return "점마다 0.12초 빛의 꼬리가 생깁니다";
+                case UpgradeId.Layer2: return "0.18초 후 안쪽에 한 겹 더 핍니다";
+                case UpgradeId.Split: return "꽃잎 끝에서 작은 잔불이 갈라집니다";
+                case UpgradeId.Glitter: return "황금 화원 · 작은 꽃이 차례로 핍니다";
+                case UpgradeId.Crown: return "꽃을 감싸는 흰 반짝이 왕관";
                 case UpgradeId.Value:
                 {
                     double now = Math.Pow(1.18, lv), next = Math.Pow(1.18, lv + 1);
@@ -373,7 +411,7 @@ namespace Fireworks
                     return "모든 꽃의 기본점 ×1.18\n×" + now.ToString("0.00") + " → ×" + next.ToString("0.00") + extra;
                 }
                 case UpgradeId.Gold:
-                    return "같은 환호에서 금화가 더 나옵니다\n금화 " + Pct(1 + 0.2 * lv) + " → " + Pct(1 + 0.2 * (lv + 1));
+                    return "좌판을 늘려 관객 한 명당 소비를 높입니다";
                 case UpgradeId.Jackpot:
                     return lv == 0 ? "가끔 ×10 황금 대박이 터집니다\n사고 나서 두 번째 발에 첫 대박" : "대박 확률 " + Pct(0.03 + 0.015 * (lv - 1)) + " → " + Pct(0.03 + 0.015 * lv) + "\n대박 배율 ×" + (10 + 2 * (lv - 1)) + " → ×" + (10 + 2 * lv);
                 case UpgradeId.Ignite:
@@ -400,7 +438,7 @@ namespace Fireworks
                 case UpgradeId.Reload:
                     return "자동 발사 간격 " + (210 * Math.Pow(0.88, lv) / 60.0).ToString("0.00") + "초 → " + (210 * Math.Pow(0.88, lv + 1) / 60.0).ToString("0.00") + "초";
                 case UpgradeId.Tuning:
-                    return "자동 꽃의 점수 비율\n" + Pct(0.32 + 0.04 * lv) + " → " + Pct(0.32 + 0.04 * (lv + 1));
+                    return "자동 꽃의 점수 비율\n" + Pct(Rules.AutoFactor + 0.04 * lv) + " → " + Pct(Rules.AutoFactor + 0.04 * (lv + 1));
             }
             return "";
         }

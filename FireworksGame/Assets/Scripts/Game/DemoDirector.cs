@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.IO;
 using UnityEngine;
@@ -48,7 +48,31 @@ namespace Fireworks
 
         void Shot(string name)
         {
-            ScreenCapture.CaptureScreenshot(Path.Combine(dir, name + ".png"));
+            string path = Path.Combine(dir, name + ".png");
+            if (Application.isBatchMode)
+            {
+                var camera = Camera.main;
+                var canvas = hud.GetComponentInChildren<Canvas>();
+                var oldMode = canvas.renderMode;
+                var target = RenderTexture.GetTemporary(1600, 900, 24);
+                var oldTarget = RenderTexture.active;
+                camera.targetTexture = target;
+                canvas.renderMode = RenderMode.ScreenSpaceCamera;
+                canvas.worldCamera = camera;
+                canvas.planeDistance = camera.nearClipPlane + 0.1f;
+                Canvas.ForceUpdateCanvases();
+                camera.Render();
+                RenderTexture.active = target;
+                var frame = new Texture2D(target.width, target.height, TextureFormat.RGB24, false);
+                frame.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0);
+                File.WriteAllBytes(path, frame.EncodeToPNG());
+                Destroy(frame);
+                canvas.renderMode = oldMode;
+                camera.targetTexture = null;
+                RenderTexture.active = oldTarget;
+                RenderTexture.ReleaseTemporary(target);
+            }
+            else ScreenCapture.CaptureScreenshot(path);
             var fx = FireworkRenderer.I;
             log.WriteLine($"{name}: t={Time.time:0.00} cheers={gc.Sim.Eco.NightCheers} gold={gc.Sim.Eco.Gold} rem={gc.Sim.Eco.Remainder} stars={fx.ActiveStars} quads={fx.QuadsDrawn}");
             log.Flush();
@@ -64,6 +88,8 @@ namespace Fireworks
         /// <summary>불꽃 갈래 단계 합계를 n으로 맞춘다 (꽃잎 → 크기 → 꼬리 → 한 번 사는 칸 순).</summary>
         void SetBloomScore(int n)
         {
+            foreach (var id in new[] { UpgradeId.Six, UpgradeId.Halo, UpgradeId.Tip, UpgradeId.LongTrail, UpgradeId.Willow })
+                SetLv(id, 0);
             int p = Math.Min(n, 10); n -= p;
             int r = Math.Min(n, 8); n -= r;
             int t = Math.Min(n, 6); n -= t;
@@ -143,6 +169,36 @@ namespace Fireworks
             Shot("02_bloom");
             yield return new WaitForSeconds(0.45f);
             Shot("03_open");
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-fwfestival") >= 0)
+            {
+                var eco = gc.Sim.Eco;
+                eco.Gold = 800;
+                eco.AddCheers(690);
+                foreach (var id in new[] { UpgradeId.Petals, UpgradeId.Six, UpgradeId.Trail, UpgradeId.Halo,
+                    UpgradeId.Tip, UpgradeId.LongTrail, UpgradeId.Willow, UpgradeId.Glitter,
+                    UpgradeId.Radius, UpgradeId.Mat, UpgradeId.Market, UpgradeId.Ignite, UpgradeId.Cyan })
+                    eco.TryBuy(id);
+                hud.OpenDrawer(true);
+                yield return new WaitForSeconds(1.5f);
+                Shot("festival_tree");
+                yield return new WaitForSeconds(0.3f);
+                hud.OpenDrawer(false);
+                foreach (var id in new[] { UpgradeId.Halo, UpgradeId.Willow, UpgradeId.Glitter })
+                {
+                    eco.Equip(id);
+                    yield return Fire(ShellType.Red, 0.5, 0.48);
+                    yield return new WaitForSeconds(1.5f);
+                    Shot("festival_" + eco.Style);
+                    yield return new WaitForSeconds(1.5f);
+                }
+                hud.ShowLegacy(eco, _ => { });
+                yield return new WaitForSeconds(0.5f);
+                Shot("festival_legacy");
+                yield return new WaitForSeconds(0.6f);
+                log.Close();
+                Application.Quit();
+                yield break;
+            }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-fwshort") >= 0)
             {
                 // 화면비 확인용: 큰 꽃 한 발과 나무 화면만 찍고 끝낸다

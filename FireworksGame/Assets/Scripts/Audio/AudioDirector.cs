@@ -1,10 +1,10 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Fireworks
 {
     /// <summary>
-    /// 코드로 합성한 효과음 (사용 권리 문제가 없는 자체 제작 음원).
+    /// 작은 개화는 SoftBloom 리소스, 큰 개화와 UI는 기존 효과음을 사용한다.
     /// 근경은 짧고 선명하게, 강 건너 꽃은 조금 늦고 부드럽게 (§11). 동시 발음 수를 제한한다.
     /// </summary>
     public sealed class AudioDirector : MonoBehaviour
@@ -12,17 +12,33 @@ namespace Fireworks
         public static AudioDirector I { get; private set; }
 
         const int Rate = 44100;
-        AudioClip launch, whistle, boomA, boomB, crackle, coin, buy, unlock, link, ambience, cheer;
+        AudioClip softBloom, launch, whistle, boomA, boomB, crackle, coin, buy, unlock, link, ambience, cheer;
         readonly List<AudioSource> pool = new List<AudioSource>();
         AudioSource amb;
         int next;
 
-        public float Master = 1f;
+        const string VolumeKey = "Fireworks.Volume";
+        int volume;
+        static readonly float[] Mix = { 0f, 0.22f, 0.42f, 0.72f };
+        static readonly string[] Names = { "음소거", "조용히", "부드럽게", "선명하게" };
+        public string CycleVolume()
+        {
+            volume = (volume + 1) % Mix.Length;
+            AudioListener.volume = Mix[volume];
+            PlayerPrefs.SetInt(VolumeKey, volume);
+            PlayerPrefs.Save();
+            return Names[volume];
+        }
+
+        readonly Dictionary<AudioClip, float> nextAllowed = new Dictionary<AudioClip, float>();
 
         void Awake()
         {
             I = this;
+            volume = Mathf.Clamp(PlayerPrefs.GetInt(VolumeKey, 2), 0, Mix.Length - 1);
+            AudioListener.volume = Mix[volume];
             var r = new System.Random(99);
+            softBloom = Resources.Load<AudioClip>("Audio/SoftBloom");
             launch = Make("launch", 0.55f, t => Launch(t, r));
             whistle = Make("rise", 0.8f, t => Rise(t, r));
             boomA = Make("boomA", 3.2f, t => Boom(t, r, 1f));
@@ -43,9 +59,12 @@ namespace Fireworks
                 pool.Add(s);
             }
             amb = gameObject.AddComponent<AudioSource>();
+            var filter = gameObject.AddComponent<AudioLowPassFilter>();
+            filter.cutoffFrequency = 4200f;
+            filter.lowpassResonanceQ = 1f;
             amb.clip = ambience;
             amb.loop = true;
-            amb.volume = 0.32f;
+            amb.volume = 0.22f;
             amb.Play();
         }
 
@@ -64,12 +83,18 @@ namespace Fireworks
 
         void Play(AudioClip c, float vol, float pan, float pitch = 1f, float delay = 0f)
         {
+            float now = Time.unscaledTime;
+            if (nextAllowed.TryGetValue(c, out float until) && now < until) return;
+            nextAllowed[c] = now + (c == cheer ? 1.4f : c == coin ? 0.45f : c == launch ? 0.18f : 0.32f);
+            int active = 0;
+            foreach (var source in pool) if (source.isPlaying) active++;
+            if (active >= 10 && c != buy && c != unlock) return;
             var s = Src();
             s.Stop();
             s.clip = c;
-            s.volume = vol * Master;
+            s.volume = vol / Mathf.Sqrt(1f + active * 0.55f);
             s.panStereo = Mathf.Clamp(pan, -1f, 1f);
-            s.pitch = pitch;
+            s.pitch = Mathf.Min(1.05f, pitch * 0.93f);
             if (delay > 0f) s.PlayDelayed(delay); else s.Play();
         }
 
@@ -79,41 +104,47 @@ namespace Fireworks
         /// <summary>연사용 짧은 발사음: 휘파람 없이 퍽 소리만, 빠를수록 살짝 높게.</summary>
         public void PlayLaunchRapid(float pan, float heat)
         {
-            Play(launch, 0.5f, pan * 0.3f, Random.Range(1.02f, 1.12f) + heat * 0.12f);
+            Play(launch, 0.19f, pan * 0.3f, Random.Range(1.02f, 1.12f) + heat * 0.12f);
         }
 
         public void PlayLaunch(float pan)
         {
-            Play(launch, 0.75f, pan * 0.3f, Random.Range(0.94f, 1.06f));
-            Play(whistle, 0.3f, pan * 0.4f, Random.Range(0.95f, 1.08f), 0.03f);
+            Play(launch, 0.36f, pan * 0.3f, Random.Range(0.94f, 1.06f));
+            Play(whistle, 0.045f, pan * 0.4f, Random.Range(0.95f, 1.08f), 0.03f);
         }
 
         /// <summary>개화음. 거리만큼 늦게 들린다 (약 0.15~0.2초).</summary>
         public void PlayBoom(float pan, float distance, float size, bool manual)
         {
-            // 동시 폭발은 한 덩어리로: 최근 0.12초 안에 3번까지만 (연사는 0.1초 간격이라 모두 들린다)
+            // 짧은 시간에 겹친 폭발음은 하나만 재생한다.
             float now = Time.unscaledTime;
             int recent = 0;
-            for (int i = 0; i < boomTimes.Length; i++) if (now - boomTimes[i] < 0.12f) recent++;
-            if (recent >= 3) return;
+            for (int i = 0; i < boomTimes.Length; i++) if (now - boomTimes[i] < 0.28f) recent++;
+            if (recent >= 1) return;
             boomTimes[boomSlot] = now;
             boomSlot = (boomSlot + 1) % boomTimes.Length;
             float delay = Mathf.Clamp(distance / 343f * 0.95f, 0.05f, 0.3f);
-            float vol = (manual ? 0.85f : 0.6f) * Mathf.Lerp(0.85f, 1.1f, size);
+            float vol = (manual ? 0.55f : 0.24f) * Mathf.Lerp(0.38f, 1f, size);
+            // SoftBloom has a short lead-in. Do not add a second distance delay.
+            if (softBloom != null && (size < 0.55f || !manual))
+            {
+                Play(softBloom, (manual ? 0.68f : 0.30f) + 0.15f * size, pan * 0.45f, Random.Range(0.96f, 1.06f));
+                return;
+            }
             Play(Random.value < 0.5f ? boomA : boomB, vol, pan * 0.6f, Random.Range(0.9f, 1.04f) - size * 0.06f, delay);
-            Play(crackle, 0.22f * vol, pan * 0.7f, Random.Range(0.95f, 1.1f), delay + 0.55f);
+            if (manual && size > 0.35f) Play(crackle, 0.1f * vol, pan * 0.7f, Random.Range(0.95f, 1.1f), delay + 0.55f);
         }
 
         public void PlayCoin() => Play(coin, 0.18f, -0.6f, Random.Range(0.98f, 1.04f));
-        public void PlayBuy() => Play(buy, 0.5f, -0.5f);
-        public void PlayUnlock() => Play(unlock, 0.45f, 0f);
+        public void PlayBuy() => Play(buy, 0.23f, -0.5f);
+        public void PlayUnlock() => Play(unlock, 0.22f, 0f);
         public void PlayLink(float pan) => Play(link, 0.28f, pan * 0.5f, Random.Range(0.97f, 1.05f), 0.05f);
 
         /// <summary>연쇄가 길어질수록 연결음이 한 음씩 올라간다 (반음 단위, 최대 한 옥타브).</summary>
         public void PlayLink(float pan, int chainN)
         {
             int step = Mathf.Clamp(chainN - 2, 0, 12);
-            Play(link, 0.26f + 0.015f * step, pan * 0.5f, Mathf.Pow(2f, step / 12f), 0.05f);
+            Play(link, 0.12f + 0.003f * step, pan * 0.5f, Mathf.Pow(2f, step / 12f), 0.05f);
         }
 
         float lastTick;
@@ -123,21 +154,17 @@ namespace Fireworks
             float now = Time.unscaledTime;
             if (now - lastTick < 0.045f) return;
             lastTick = now;
-            Play(coin, 0.09f, -0.7f, Random.Range(1.15f, 1.45f));
+            Play(coin, 0.04f, -0.7f, Random.Range(1.15f, 1.45f));
         }
 
-        /// <summary>황금 대박: 큰 개화음 두 겹, 환호, 금화가 쏟아지는 소리.</summary>
+        /// <summary>황금 대박은 큰 개화 한 번에 해금음과 환호를 더한다.</summary>
         public void PlayJackpot(float pan)
         {
-            Play(boomA, 1f, pan * 0.5f, 0.82f, 0.05f);
-            Play(boomB, 0.7f, pan * 0.5f, 0.7f, 0.12f);
-            Play(unlock, 0.5f, 0f, 1.12f, 0.1f);
-            Play(cheer, 0.6f, -0.5f, 1.02f, 0.3f);
-            Play(cheer, 0.6f, 0.5f, 0.96f, 0.4f);
-            for (int i = 0; i < 6; i++) Play(coin, 0.14f, Random.Range(-0.8f, 0.2f), 1f + i * 0.06f, 0.35f + i * 0.07f);
-            Play(crackle, 0.5f, pan * 0.7f, 0.9f, 1.1f);
+            PlayBoom(pan, 40f, 1f, true);
+            Play(unlock, 0.22f, 0f, 0.9f, 0.2f);
+            PlayCheer(pan, 0.5f);
         }
-        public void PlayCheer(float pan, float vol) => Play(cheer, vol, pan, Random.Range(0.95f, 1.08f), 0.15f);
+        public void PlayCheer(float pan, float vol) => Play(cheer, vol * 0.4f, pan, Random.Range(0.95f, 1.08f), 0.15f);
 
         // ---------- 합성 ----------
         delegate float Gen(float t);

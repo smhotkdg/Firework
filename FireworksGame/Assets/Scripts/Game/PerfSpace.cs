@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 
 namespace Fireworks
 {
@@ -84,6 +84,6 @@ namespace Fireworks
 
         /// <summary>시각 반경(v 단위). 반경 강화 레벨당 +25%. 안전 영역 절반 이내.</summary>
         /// <summary>첫 불씨는 작게(하늘 높이의 11%), 꽃 크기 8단계에서 약 2.4배.</summary>
-        public static float VisualRadiusV(int radiusLevel) => Mathf.Min(0.11f * (1f + 0.17f * radiusLevel), 0.5f);
+        public static float VisualRadiusV(int radiusLevel) => Mathf.Min(0.11f * (1f + (radiusLevel > 0 ? 0.18f : 0f) + 0.17f * radiusLevel), 0.5f);
     }
 }

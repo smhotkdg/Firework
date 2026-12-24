@@ -1,8 +1,12 @@
-﻿namespace Fireworks
+namespace Fireworks
 {
     /// <summary>나무 레벨에서 뽑아낸 꽃의 생김새. 성장은 크기·꽃잎·꼬리·겹으로 보인다.</summary>
     public struct BurstLook
     {
+        public PathStyle Style;
+        public bool Echo;
+        public int Rays;
+        public bool GoldTip, Willow;
         public int Petals, Radius, Trail, Value;
         public bool Layer2, Split, Glitter, Crown;
         /// <summary>모양 진화 단계 (Skills.FormName).</summary>
@@ -17,9 +21,13 @@
         {
             var b = new BurstLook
             {
-                Petals = s.Get(UpgradeId.Petals),
+                Style = s.Style, Echo = s.Echo,
+                Rays = Skills.Rays(s.L),
+                GoldTip = s.Get(UpgradeId.Tip) > 0,
+                Willow = s.Style == PathStyle.Rain,
+                Petals = Skills.Rays(s.L) / 2,
                 Radius = s.Get(UpgradeId.Radius),
-                Trail = s.Get(UpgradeId.Trail),
+                Trail = s.Get(UpgradeId.Trail) + s.Get(UpgradeId.LongTrail),
                 Value = s.Get(UpgradeId.Value),
                 Layer2 = s.Get(UpgradeId.Layer2) > 0,
                 Split = s.Get(UpgradeId.Split) > 0,

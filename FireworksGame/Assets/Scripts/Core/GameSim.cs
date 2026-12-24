@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace Fireworks
@@ -6,6 +6,8 @@ namespace Fireworks
     /// <summary>발사 순간의 나무 레벨 사본. 비행 중에 산 칸은 다음 발부터 적용된다.</summary>
     public struct ShotSnapshot
     {
+        public PathStyle Style;
+        public bool Echo;
         public int[] L;
         /// <summary>이 발이 피울 도감 모양 (없으면 None). 만개 등급이면 두 번째 모양도 함께.</summary>
         public Motif M1, M2;
@@ -215,6 +217,12 @@ namespace Fireworks
             snap.Perm = PermMult;
             snap.MotifCount = Motifs.Count;
             snap.ComboCount = Combos.Count;
+            if ((snap.Style != PathStyle.None || Eco.Gifts[(int)Legacy.Engineer] + Eco.Gifts[(int)Legacy.Echo] + Eco.Gifts[(int)Legacy.Patron] > 0) &&
+                (Skills.Rays(snap.L) == 1 || (manual ? manualShapeIndex : id) % 4 != 3))
+            {
+                snap.M1 = snap.M2 = Motif.None;
+                return;
+            }
             var show = ShowList();
             int n = show.Count;
             if (n == 0) { snap.M1 = snap.M2 = Motif.None; return; }
@@ -314,7 +322,7 @@ namespace Fireworks
         public static int WindowTicksFor(ShellType shell) => Rules.BaseWindowTicks + ShellDefs.WindowBonusTicks(shell);
         public static int WindowTicksFor(ShellType shell, ShotSnapshot snap) => WindowTicksFor(shell) + Skills.WindowBonusTicks(snap.L);
 
-        public ShotSnapshot CurrentSnapshot() => new ShotSnapshot { L = (int[])Eco.Levels.Clone() };
+        public ShotSnapshot CurrentSnapshot() => new ShotSnapshot { Style = Eco.Style, L = (int[])Eco.Levels.Clone() };
 
         /// <summary>손 발사 (버튼 하나): 색은 저절로 번갈아 바뀐다.</summary>
         public PendingShot TryFireManual(double u, double v) => TryFireManual(NextManualShell(), u, v);
@@ -383,6 +391,9 @@ namespace Fireworks
                 ManualPower = power, VolleyIndex = index, Frenzy = frenzy,
                 Rapid = rapid,
             };
+            int echoes = Eco.Gifts[(int)Legacy.Echo];
+            s.Snap.Echo = echoes > 0 && (manualShapeIndex + 1) % 4 == 0;
+            if (s.Snap.Echo) s.ManualPower *= 1 + 0.5 * echoes;
             ChooseMotifs(ref s.Snap, s.Id, true);
             manualShapeIndex++;
             pending.Add(s);
@@ -407,6 +418,7 @@ namespace Fireworks
         public void Step()
         {
             Tick++;
+            Eco.StepIncome();
             due.Clear();
             for (int i = pending.Count - 1; i >= 0; i--)
             {
@@ -524,6 +536,7 @@ namespace Fireworks
 
         public void OnPurchased(UpgradeId id)
         {
+            CheckProgress();
             if (id == UpgradeId.Cyan && !CyanUnlocked)
             {
                 CyanUnlocked = true;
@@ -559,9 +572,10 @@ namespace Fireworks
             if (n <= 0) return 1.0;
             double autoPerTick = Skills.AutoFactor(Eco.Levels) * n * AutoRules.MilestoneMult(n) / AutoPeriodTicks;
             // 기준은 처음 장전 시간: 점화·연발로 더 빨리 쏠수록 손 수입이 그만큼 늘어난다
-            return Math.Max(1.0, ManualShare * autoPerTick * Rules.ManualCooldownTicks);
+            return 1.0 + ManualShare * autoPerTick * Rules.ManualCooldownTicks;
         }
 
+        long pendingMilliCheers;
         void ResolveBloom(PendingShot s)
         {
             int window = WindowTicksFor(s.Shell, s.Snap);
@@ -577,7 +591,9 @@ namespace Fireworks
             bool jackpot = RollJackpot(s);
             double J = jackpot ? Skills.JackpotMult(s.Snap.L) : 1.0;
             double mult = C * D * G * F * R * J;
-            long cheers = (long)Math.Floor(B * A * mult + 1e-9);
+            long units = (long)Math.Round(B * A * mult * 1000) + pendingMilliCheers;
+            long cheers = units / 1000;
+            pendingMilliCheers = units % 1000;
 
             var br = new BloomResult
             {
@@ -592,7 +608,7 @@ namespace Fireworks
                 WindowTicks = window,
                 Jackpot = jackpot,
             };
-            br.GoldGained = Eco.AddCheers(cheers, Skills.GoldMult(s.Snap.L));
+            br.GoldGained = Eco.AddCheers(cheers, s.Manual && s.VolleyIndex == 0);
             if (s.Manual) ManualPrimaryCount++;
 
             Bloomed?.Invoke(br);
@@ -624,9 +640,10 @@ namespace Fireworks
             return hit;
         }
 
-        void CheckProgress()
+        public void CheckProgress()
         {
-            if (!GoalReached && Eco.NightCheers >= NightTarget)
+            if (!FinalCleared && !GoalReached && Eco.NightCheers >= NightTarget &&
+                (Night != 1 || (Eco.Guests >= 25 && Eco.Special)))
             {
                 GoalReached = true;
                 if (!FirstCompletionGranted)

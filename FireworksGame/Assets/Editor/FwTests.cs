@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
@@ -36,14 +36,34 @@ namespace Fireworks.EditorTools
         {
             log.Clear();
             fails = 0;
+            FestivalTuning.Load();
+            Check("AUDIO", Resources.Load<AudioClip>("Audio/SoftBloom") != null, "soft bloom");
+            var tuning = Resources.Load<TextAsset>("FestivalTuning");
+            Check("TUNING", tuning && JsonUtility.FromJson<FestivalTuning>(tuning.text).Valid(), "v1");
+            {
+                var sim = new GameSim { Jackpots = false };
+                var e = sim.Eco;
+                bool valid = true;
+                for (int i = 0; i < 6; i++)
+                {
+                    if (i > 0) Run(sim, 120 - Rules.FlightTicks);
+                    sim.TryFireManual(0.5, 0.45);
+                    Run(sim, Rules.FlightTicks);
+                    if (i == 1) valid &= e.TryBuy(UpgradeId.Petals);
+                    if (i == 3) valid &= e.TryBuy(UpgradeId.Trail);
+                    if (i == 5) valid &= e.TryBuy(UpgradeId.Six);
+                }
+                Check("INTRO", valid && e.TotalCheers == 90 && e.Gold == 0 && e.Guests == 5 && e.Income == 1.25,
+                    $"cheers={e.TotalCheers}, gold={e.Gold}, guests={e.Guests}");
+            }
 
-            // T01: 새 슬롯, 기본 수동 빨강 첫 발
+            // T01
             {
                 var s = new GameSim { Jackpots = false };
                 var b = Capture(s);
                 s.TryFireManual(ShellType.Red, 0.5, 0.32);
                 Run(s, Rules.FlightTicks);
-                Check("T01", b.Count == 1 && b[0].Cheers == 100 && s.Eco.Gold == 10 && s.Eco.Remainder == 0,
+                Check("T01", b.Count == 1 && b[0].Cheers == 10 && s.Eco.Gold == 2 && s.Eco.Remainder == 0,
                     $"cheers={Sum(b)} gold={s.Eco.Gold} rem={s.Eco.Remainder}");
             }
 
@@ -55,7 +75,7 @@ namespace Fireworks.EditorTools
                 Run(s, Rules.ManualCooldownTicks);
                 var second = s.TryFireManual(ShellType.Cyan, 0.5, 0.52); // D = 0.2
                 Run(s, Rules.FlightTicks);
-                Check("T02", second != null && b.Count == 2 && b[1].Cheers == 187 && Sum(b) == 287 && s.Eco.Gold == 28 && s.Eco.Remainder == 7,
+                Check("T02", second != null && b.Count == 2 && b[1].Cheers == 18 && Sum(b) == 28 && s.Eco.Gold == 4 && s.Eco.Remainder == 3450,
                     $"second={b.ElementAtOrDefault(1)?.Cheers} total={Sum(b)} gold={s.Eco.Gold} rem={s.Eco.Remainder}");
             }
 
@@ -70,7 +90,7 @@ namespace Fireworks.EditorTools
                 }
                 Run(s, Rules.FlightTicks);
                 bool ok = b.Count == 3;
-                foreach (var r in b) ok &= r.Cheers == 100 && r.ChainN == 1 && r.ParentId < 0;
+                foreach (var r in b) ok &= r.Cheers == 10 && r.ChainN == 1 && r.ParentId < 0;
                 Check("T03", ok, $"blooms={b.Count} cheers=[{string.Join(",", b.ConvertAll(r => r.Cheers))}]");
             }
 
@@ -105,47 +125,48 @@ namespace Fireworks.EditorTools
                 Check("T08-chain", last.N == 13 && Math.Abs(C * 1.5 - 6.0) < 1e-9, $"N={last.N} C×D={C * 1.5}");
             }
 
-            // T09: 15금화로 꽃잎 구매 더블클릭
+            // T09: 5금화로 꽃잎 구매 더블클릭
             {
-                var e = new Economy { Gold = 15 };
+                var e = new Economy { Gold = 5 };
                 bool a = e.TryBuy(UpgradeId.Petals);
                 bool b2 = e.TryBuy(UpgradeId.Petals);
                 int lv = e.Levels[(int)UpgradeId.Petals];
                 Check("T09", a && !b2 && e.Gold == 0 && lv == 1, $"first={a} second={b2} gold={e.Gold} lvl={lv}");
             }
 
-            // TREE-LOCK: 부모 칸 없이 자식 칸은 살 수 없다 (꽃 크기 ← 꽃잎, 두 겹 ← 꽃 크기 Lv2)
+            // TREE-LOCK
             {
                 var e = new Economy { Gold = 100000 };
                 bool early = e.TryBuy(UpgradeId.Radius);
                 e.TryBuy(UpgradeId.Petals);
+                e.TryBuy(UpgradeId.Six);
                 bool radius = e.TryBuy(UpgradeId.Radius);
                 bool layerAt1 = e.TryBuy(UpgradeId.Layer2);
-                e.TryBuy(UpgradeId.Radius);
+                e.TryBuy(UpgradeId.Halo);
                 bool layerAt2 = e.TryBuy(UpgradeId.Layer2);
                 bool crownEarly = e.TryBuy(UpgradeId.Crown);
                 Check("TREE-LOCK", !early && radius && !layerAt1 && layerAt2 && !crownEarly, $"early={early} radius={radius} l1={layerAt1} l2={layerAt2} crown={crownEarly}");
             }
 
-            // TREE-VALUE: 꽃잎 10 (×2) · 두 겹 (×1.25) · 갈래 (×1.3) → 첫 발 325
+            // TREE-VALUE
             {
                 var s = new GameSim { Jackpots = false };
                 var b = Capture(s);
-                s.Eco.Levels[(int)UpgradeId.Petals] = 10;
+                s.Eco.Levels[(int)UpgradeId.Petals] = 1;
                 s.Eco.Levels[(int)UpgradeId.Layer2] = 1;
                 s.Eco.Levels[(int)UpgradeId.Split] = 1;
                 s.TryFireManual(ShellType.Red, 0.5, 0.3);
                 Run(s, Rules.FlightTicks);
-                Check("TREE-VALUE", b.Count == 1 && b[0].Cheers == 325, $"cheers={b.ElementAtOrDefault(0)?.Cheers}");
+                Check("TREE-VALUE", b.Count == 1 && b[0].Cheers == 69, $"cheers={b.ElementAtOrDefault(0)?.Cheers}");
             }
 
-            // GOLDMULT: 금화 주머니 5단계 (×2) → 환호 100에 금화 20, 환호는 그대로
+            // GOLDMULT
             {
                 var s = new GameSim { Jackpots = false };
                 s.Eco.Levels[(int)UpgradeId.Gold] = 5;
                 s.TryFireManual(ShellType.Red, 0.5, 0.3);
                 Run(s, Rules.FlightTicks);
-                Check("GOLDMULT", s.Eco.TotalCheers == 100 && s.Eco.Gold == 20, $"cheers={s.Eco.TotalCheers} gold={s.Eco.Gold}");
+                Check("GOLDMULT", s.Eco.TotalCheers == 10 && s.Eco.Gold == 2 && s.Eco.Income == 1, $"cheers={s.Eco.TotalCheers} gold={s.Eco.Gold}");
             }
 
             // IGNITE: 빠른 점화 5단계 → 장전 69×0.87^5 = 34틱
@@ -168,14 +189,15 @@ namespace Fireworks.EditorTools
                 long[] pc = { pe.Cost(0), pe.Cost(1), pe.Cost(2) };
                 long[] rc = { r.Cost(0), r.Cost(1), r.Cost(2) };
                 long[] vc = { v.Cost(0), v.Cost(1), v.Cost(2) };
-                Check("COST", pc[0] == 15 && pc[1] == 29 && pc[2] == 55 && rc[0] == 40 && rc[1] == 88 && rc[2] == 194 && vc[0] == 30 && vc[1] == 53 && vc[2] == 92,
+                Check("COST", pc[0] == 5 && rc[0] == 18 && rc[1] == 36 && rc[2] == 72 && vc[0] == 80 && vc[1] == 124 && vc[2] == 193,
                     $"petals=[{string.Join(",", pc)}] radius=[{string.Join(",", rc)}] value=[{string.Join(",", vc)}]");
             }
 
             // T10: 목표 달성 후 5초 더 발사 → 추가 금화, 전환 없음
             {
                 var s = new GameSim { Jackpots = false };
-                s.Eco.NightCheers = s.NightTarget - 50;
+                s.Eco.Levels[(int)UpgradeId.Market] = s.Eco.Levels[(int)UpgradeId.Glitter] = 1;
+                s.Eco.TotalCheers = s.Eco.NightCheers = s.NightTarget - 10;
                 int goals = 0;
                 s.GoalReachedEvent += () => goals++;
                 s.TryFireManual(ShellType.Red, 0.5, 0.3);
@@ -190,19 +212,16 @@ namespace Fireworks.EditorTools
                 Check("T10", goals == 1 && s.GoalReached && s.Night == 1 && s.Eco.Gold > goldAtGoal, $"goals={goals} night={s.Night} gold {goldAtGoal}->{s.Eco.Gold}");
             }
 
-            // 첫 밤 완료 선물: 반경 미구매 → 무료 1단계 / 구매 → 30금화, 한 번만
             {
-                var s1 = new GameSim { Jackpots = false };
-                s1.Eco.NightCheers = s1.NightTarget - 50;
-                s1.TryFireManual(ShellType.Red, 0.5, 0.3);
-                Run(s1, Rules.FlightTicks);
-                var s2 = new GameSim { Jackpots = false };
-                s2.Eco.Levels[(int)UpgradeId.Petals] = 1;
-                s2.Eco.NightCheers = s2.NightTarget - 50;
-                s2.TryFireManual(ShellType.Red, 0.5, 0.3);
-                Run(s2, Rules.FlightTicks);
-                int p1 = s1.Eco.Levels[(int)UpgradeId.Petals], p2 = s2.Eco.Levels[(int)UpgradeId.Petals];
-                Check("GIFT", p1 == 1 && p2 == 1 && s2.Eco.Gold == 30 + 11, $"s1 petals={p1} s2 petals={p2} gold={s2.Eco.Gold}");
+                var s = new GameSim();
+                s.Eco.AddCheers(1140);
+                s.CheckProgress();
+                bool gated = !s.GoalReached;
+                s.Eco.Gold = 500;
+                foreach (var id in new[] { UpgradeId.Petals, UpgradeId.Trail, UpgradeId.LongTrail, UpgradeId.Willow, UpgradeId.Mat, UpgradeId.Market })
+                    if (s.Eco.TryBuy(id)) s.OnPurchased(id);
+                s.CheckProgress();
+                Check("GIFT", gated && s.GoalReached && s.Eco.Gold == 348, $"gold={s.Eco.Gold}");
             }
 
             // 청록 해금: 나무의 청록 칸 (60금화)
@@ -211,6 +230,7 @@ namespace Fireworks.EditorTools
                 int unlocked = 0;
                 s.ShellUnlocked += _ => unlocked++;
                 bool before = s.IsUnlocked(ShellType.Cyan);
+                s.Eco.Levels[(int)UpgradeId.Six] = 1;
                 s.Eco.Gold = 60;
                 bool bought = s.Eco.TryBuy(UpgradeId.Cyan);
                 s.OnPurchased(UpgradeId.Cyan);
@@ -231,9 +251,9 @@ namespace Fireworks.EditorTools
                 var b = Capture(s);
                 s.Eco.Gold = 1000;
                 s.TryFireManual(ShellType.Red, 0.5, 0.3);
-                s.Eco.TryBuy(UpgradeId.Value);
+                s.Eco.TryBuy(UpgradeId.Petals);
                 Run(s, Rules.FlightTicks);
-                Check("SNAPSHOT", b.Count == 1 && b[0].Cheers == 100, $"cheers={b.ElementAtOrDefault(0)?.Cheers}");
+                Check("SNAPSHOT", b.Count == 1 && b[0].Cheers == 10, $"cheers={b.ElementAtOrDefault(0)?.Cheers}");
             }
 
             // T15 일부: 프레임 속도와 무관 — 논리는 틱 수에만 의존 (같은 입력 열 → 같은 결과)
@@ -266,18 +286,13 @@ namespace Fireworks.EditorTools
                 Check("AUTO-LANES", ok && AutoRules.LaneWeight(10, 0) == 3 && AutoRules.LaneWeight(10, 3) == 2, bad);
             }
 
-            // AUTO-MILESTONE: 5·10·25·50대마다 자동 수입 ×2
-            Check("AUTO-MILESTONE", AutoRules.MilestoneMult(4) == 1 && AutoRules.MilestoneMult(5) == 2 && AutoRules.MilestoneMult(10) == 4
-                && AutoRules.MilestoneMult(25) == 8 && AutoRules.MilestoneMult(50) == 16 && AutoRules.NextMilestone(5) == 10,
-                $"m4={AutoRules.MilestoneMult(4)} m5={AutoRules.MilestoneMult(5)} m25={AutoRules.MilestoneMult(25)}");
-
-            // AUTO-COST: 50 × 1.15^L 올림
+            Check("AUTO-MILESTONE", AutoRules.MilestoneMult(25) == 1 && AutoRules.NextMilestone(5) == 10, "no double pay");
             {
                 var d = UpgradeDefs.Get(UpgradeId.AutoLauncher);
-                Check("AUTO-COST", d.Cost(0) == 50 && d.Cost(1) == 66 && d.Cost(2) == 88, $"{d.Cost(0)}/{d.Cost(1)}/{d.Cost(2)}");
+                Check("AUTO-COST", d.Cost(0) == 20 && d.Cost(1) == 29 && d.Cost(2) == 43, $"{d.Cost(0)}/{d.Cost(1)}/{d.Cost(2)}");
             }
 
-            // AUTO-SCORE: 1대의 첫 자동 주꽃(연결 없음) = 내림(100 × 0.32) = 32. 10대: 레인0 가중 3 × 이정표 ×4 → 384
+            // AUTO-SCORE
             {
                 var s = new GameSim { Jackpots = false };
                 var b = Capture(s);
@@ -292,7 +307,7 @@ namespace Fireworks.EditorTools
                 Run(s2, 120);
                 long first10 = b2.Count > 0 ? b2[0].Cheers : -1;
                 int w = b2.Count > 0 ? b2[0].Shot.Weight : -1;
-                Check("AUTO-SCORE", auto1 && first1 == 32 && first10 == 384 && w == 3, $"one={first1} ten={first10} weight={w}");
+                Check("AUTO-SCORE", auto1 && first1 == 5 && first10 == 15 && w == 3, $"one={first1} ten={first10} weight={w}");
             }
 
             // AUTO-CHAIN: 자동 공연은 스스로 연쇄를 잇는다 (4대, 30초 동안 2연쇄 이상이 나온다)
@@ -340,22 +355,18 @@ namespace Fireworks.EditorTools
                     s.TryFireManual(ShellType.Red, us[i % 6], i % 2 == 0 ? 0.2 : 0.8);
                     Run(s, 200); // 연결 시간이 지나도록 띄운다 → 연쇄 없음
                 }
-                bool second = b.Count >= 2 && b[1].Jackpot && b[1].Cheers == 1000 && !b[0].Jackpot;
+                bool second = b.Count >= 2 && b[1].Jackpot && b[1].Cheers == 100 && !b[0].Jackpot;
                 int later = 0;
                 for (int i = 2; i < b.Count; i++) if (b[i].Jackpot) later++;
                 Check("JACKPOT", none && second && later >= 1 && s.JackpotCount == 1 + later, $"none={none} second={b.ElementAtOrDefault(1)?.Cheers} later={later}");
             }
 
-            // FORM: 불꽃 갈래 합계 0/3/7/11/16/21/27에서 모양이 한 단계씩 진화한다
+            // FORM
             {
                 var lv = new int[UpgradeDefs.All.Length];
                 int f0 = Skills.Form(lv);
-                lv[(int)UpgradeId.Petals] = 2; int f2 = Skills.Form(lv);
-                lv[(int)UpgradeId.Petals] = 3; int f3 = Skills.Form(lv);
-                lv[(int)UpgradeId.Petals] = 10; lv[(int)UpgradeId.Radius] = 8; lv[(int)UpgradeId.Trail] = 6;
-                int f24 = Skills.Form(lv);
-                lv[(int)UpgradeId.Layer2] = lv[(int)UpgradeId.Split] = lv[(int)UpgradeId.Glitter] = 1; int f27 = Skills.Form(lv);
-                Check("FORM", f0 == 0 && f2 == 0 && f3 == 1 && f24 == 5 && f27 == 6, $"{f0},{f2},{f3},{f24},{f27}");
+                foreach (var d in UpgradeDefs.All) lv[(int)d.Id] = d.Max;
+                Check("FORM", f0 == 0 && Skills.Form(lv) == 6, $"max={Skills.BloomScore(lv)}");
             }
 
             // NIGHT: 다음 밤은 환호·연쇄만 0으로, 금화·강화는 유지. 완주 ×1.5, 목표의 100배면 별가루 6
@@ -384,25 +395,43 @@ namespace Fireworks.EditorTools
                 s.TryFireManual(ShellType.Red, 0.5, 0.5);
                 long before = s.Eco.TotalCheers;
                 var r = s.AdvanceNight();
-                Check("SETTLE", r.Cheers == 100 && s.Eco.NightCheers == 0 && s.Eco.TotalCheers == before + 100 && s.Pending.Count == 0, $"settled={r.Cheers} pending={s.Pending.Count}");
+                Check("SETTLE", r.Cheers == 10 && s.Eco.NightCheers == 0 && s.Eco.TotalCheers == before + 10 && s.Pending.Count == 0, $"settled={r.Cheers} pending={s.Pending.Count}");
             }
 
-            // CAPS: 첫 밤 꽃의 가치 상한 6, 둘째 밤 11. 상한 뒤 단계는 그 밤 규모만큼 비싸다
             {
-                var e = new Economy { Gold = long.MaxValue / 4 };
-                e.Levels[(int)UpgradeId.Value] = 6;
-                bool c1 = !e.CanBuy(UpgradeId.Value) && e.IsMaxed(UpgradeId.Value);
-                e.Night = 2;
-                bool c2 = e.CanBuy(UpgradeId.Value) && e.CapOf(UpgradeId.Value) == 11;
-                var d = UpgradeDefs.Get(UpgradeId.Value);
-                bool scaled = d.Cost(6) > d.Cost(5) * d.Rate * 5;
-
-                var e3 = new Economy();
-                e3.Levels[(int)UpgradeId.Petals] = 1; e3.Levels[(int)UpgradeId.Trail] = 2;
-                bool glitterLocked = !e3.IsOpen(UpgradeId.Glitter);
-                e3.Night = 2;
-                bool glitterOpen = e3.IsOpen(UpgradeId.Glitter);
-                Check("CAPS", c1 && c2 && scaled && glitterLocked && glitterOpen, $"n1max={c1} n2={c2} cost5={d.Cost(5)} cost6={d.Cost(6)} glitter {glitterLocked}/{glitterOpen}");
+                var s = new GameSim();
+                var e = s.Eco;
+                e.Gold = 10000;
+                foreach (var d in UpgradeDefs.All)
+                    Check("INDEX-" + d.Id, UpgradeDefs.Get(d.Id) == d, d.Name);
+                foreach (var id in new[] { UpgradeId.Petals, UpgradeId.Six, UpgradeId.Halo, UpgradeId.Trail, UpgradeId.Tip, UpgradeId.Glitter })
+                    Check("UNLOCK-" + id, e.TryBuy(id), id.ToString());
+                var snap = s.CurrentSnapshot();
+                long gold = e.Gold;
+                Check("ROUTE", snap.Style == PathStyle.Orbit && e.Equip(UpgradeId.Glitter) && e.Style == PathStyle.Gold &&
+                    snap.Style == PathStyle.Orbit && !e.Equip(UpgradeId.Willow) && gold == e.Gold, "free selection");
+                e.AddCheers(180);
+                Check("QUEUE", e.Guests == 5 && e.Waiting == 3 && e.TryBuy(UpgradeId.Mat) && e.Guests == 8, "5+3");
+                gold = e.Gold;
+                Run(s, 60);
+                Check("INCOME", e.Gold == gold + 2 && e.Income == 2, "8 guests");
+                Check("CAPS", e.TryBuy(UpgradeId.Market) && !e.CanBuy(UpgradeId.Boat), "night 1");
+                s.Night = 2;
+                Check("BOAT", e.TryBuy(UpgradeId.Boat) && e.Capacity == 50, "night 2");
+                s.FinalCleared = true;
+                s.AddMotif(Motif.Star);
+                var saved = JsonUtility.FromJson<FestivalSave>(JsonUtility.ToJson(FestivalSave.Capture(s))).Restore();
+                Check("SAVE", saved.Eco.Gold == e.Gold && saved.FinalCleared && saved.Eco.Style == PathStyle.Gold, "roundtrip");
+                var fresh = FestivalSave.Next(saved, Legacy.Engineer);
+                Check("LEGACY", fresh.AutoCount == 1 && fresh.Eco.Guests == 2 && fresh.Eco.Gold == 0 &&
+                    fresh.HasMotif(Motif.Star) && !fresh.FinalCleared && fresh.Night == 1, "new festival");
+                var echo = FestivalSave.Next(saved, Legacy.Echo);
+                var list = Capture(echo);
+                for (int i = 0; i < 4; i++) { echo.TryFireManual(0.5, 0.5); Run(echo, 120); }
+                Check("ECHO", list.Count == 4 && list[3].Shot.Snap.Echo && list[3].Shot.ManualPower == 1.5, "fourth");
+                var patron = FestivalSave.Next(saved, Legacy.Patron);
+                patron.Eco.AddCheers(1);
+                Check("PATRON", patron.Eco.Income == 0.6, "income");
             }
 
             // MOTIF: 후보 셋은 가진 모양을 빼고 결정적으로 뽑히고, 손 발사는 도감을 차례로 돈다. 도감 한 칸 +8%
@@ -424,7 +453,7 @@ namespace Fireworks.EditorTools
                     Run(s, Rules.FlightTicks + 30);
                 }
                 bool rot = m[0] == c0[0] && m[1] == c0[2] && m[2] == c0[0];
-                Check("MOTIF", c0.Count == 3 && string.Join(",", c0) == string.Join(",", c0b) && excl && rot && b[0].Cheers == 116,
+                Check("MOTIF", c0.Count == 3 && string.Join(",", c0) == string.Join(",", c0b) && excl && rot && b[0].Cheers == 11,
                     $"first={string.Join(",", c0)} next={string.Join(",", c1)} rot={string.Join(",", m)} cheers={b[0].Cheers}");
             }
 
@@ -434,7 +463,7 @@ namespace Fireworks.EditorTools
                 double p0 = s.ManualPowerNow();
                 s.Eco.Levels[(int)UpgradeId.AutoLauncher] = 25;
                 double p1 = s.ManualPowerNow();
-                Check("MANUALPOWER", p0 == 1.0 && p1 > 2, $"none={p0} auto25={p1:0.0}");
+                Check("MANUALPOWER", p0 == 1.0 && p1 > 1.4, $"none={p0} auto25={p1:0.0}");
             }
 
             // MAGAZINE: 탄창 2단계 → 3발을 연사 간격(16틱)으로 몰아 쏘고, 넷째 발은 장전을 기다린다
@@ -486,7 +515,7 @@ namespace Fireworks.EditorTools
                 for (int t = 0; t < 60; t++) { if (s.TryFireManual(0.2 + 0.06 * (fired % 10), 0.5) != null) fired++; Run(s, 1); }
                 Run(s, Rules.FlightTicks + 5);
                 bool ended = !s.InFrenzy || s.Tick < s.FrenzyUntil;
-                Check("FRENZY", started && fired == 10 && b.Count == 10 && b[0].Cheers == 150 && ended, $"started={started} fired={fired} cheers0={b.ElementAtOrDefault(0)?.Cheers}");
+                Check("FRENZY", started && fired == 10 && b.Count == 10 && b[0].Cheers == 15 && ended, $"started={started} fired={fired} cheers0={b.ElementAtOrDefault(0)?.Cheers}");
             }
 
             // COMBO: 하트 + 토성 → 행성 하트. 재료 둘은 합쳐진 모양으로 피고, 조합 하나 +20%
@@ -500,7 +529,7 @@ namespace Fireworks.EditorTools
                 var shot = s.TryFireManual(0.5, 0.5);
                 Run(s, Rules.FlightTicks);
                 // 100 × (1 + 0.08×2 + 0.2×1) = 136
-                Check("COMBO", none.Count == 0 && hint && made.Count == 1 && made[0] == Motif.RingHeart && show.Count == 1 && shot.Snap.M1 == Motif.RingHeart && b[0].Cheers == 136,
+                Check("COMBO", none.Count == 0 && hint && made.Count == 1 && made[0] == Motif.RingHeart && show.Count == 1 && shot.Snap.M1 == Motif.RingHeart && b[0].Cheers == 13,
                     $"made={string.Join(",", made)} show={string.Join(",", show)} m1={shot.Snap.M1} cheers={b.ElementAtOrDefault(0)?.Cheers}");
             }
 

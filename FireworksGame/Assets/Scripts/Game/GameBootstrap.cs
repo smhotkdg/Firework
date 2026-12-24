@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
@@ -9,6 +9,7 @@ namespace Fireworks
     {
         void Awake()
         {
+            FestivalTuning.Load();
             Application.targetFrameRate = -1;
             QualitySettings.vSyncCount = 1;
             if (!DemoDirector.Requested() && !Application.isEditor) DisplayMode.ApplySaved();

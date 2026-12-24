@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -37,9 +37,9 @@ namespace Fireworks
         void BuildJuice()
         {
             var tl = topLeftGroup.transform;
-            cpsText = UiKit.Label("Cps", tl, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, -48), new Vector2(300, 20), 16, TextAnchor.MiddleLeft, new Color(1f, 0.9f, 0.7f, 0.7f), true);
+            cpsText = UiKit.Label("Cps", tl, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, -106), new Vector2(300, 20), 16, TextAnchor.MiddleLeft, new Color(1f, 0.9f, 0.7f, 0.7f), true);
             cpsText.text = "";
-            permText = UiKit.Label("Perm", tl, new Vector2(0, 1), new Vector2(0, 1), new Vector2(150, -48), new Vector2(300, 20), 16, TextAnchor.MiddleLeft, new Color(1f, 0.82f, 0.5f, 0.8f), true);
+            permText = UiKit.Label("Perm", tl, new Vector2(0, 1), new Vector2(0, 1), new Vector2(175, -106), new Vector2(450, 20), 16, TextAnchor.MiddleLeft, new Color(1f, 0.82f, 0.5f, 0.8f), true);
             permText.text = "";
 
             for (int i = 0; i < coins.Length; i++)
@@ -100,11 +100,11 @@ namespace Fireworks
 
         Text permText;
 
-        /// <summary>영구 배율과 도감 칸 수 ("영구 ×2.25 · 도감 3").</summary>
+        /// <summary>영구 배율과 도감 칸 수 ("밤 배율 ×2.25 · 도감 3").</summary>
         public void SetPerm(double mult, int motifs, int combos = 0)
         {
             string s = "";
-            if (mult > 1.0001) s = "영구 ×" + (mult < 100 ? mult.ToString("0.##") : UiKit.Num((long)mult));
+            if (mult > 1.0001) s = "밤 배율 ×" + (mult < 100 ? mult.ToString("0.##") : UiKit.Num((long)mult));
             if (motifs > 0) s += (s.Length > 0 ? "  ·  " : "") + "도감 " + motifs;
             if (combos > 0) s += "  ·  조합 " + combos;
             permText.text = s;
@@ -112,7 +112,7 @@ namespace Fireworks
 
         public void SetCheersPerSecond(double cps)
         {
-            cpsText.text = cps >= 1 ? "초당 " + UiKit.Num((long)cps) : "";
+            cpsText.text = cps >= 1 ? "환호/초 " + UiKit.Num((long)cps) : "";
         }
 
         static double Roll(double shown, long target, float dt)
