@@ -1,0 +1,34 @@
+# FIREWORKS · 불꽃이 머무는 밤
+
+강가에서 두 아이를 위해 쏜 한 발이 관객을 모으고, 관객이 쓴 돈으로 다음 공연을 키우는 Windows용 Unity 게임입니다. Steam 유료 출시를 준비하고 있습니다.
+
+**이어서 작업하려면 [진행 현황과 다음 작업](Docs/TASKS.md)을 먼저 확인하세요.** 현재 구현은 [강변 축제 가이드](FESTIVAL.md), 출시 방향은 [게임 기획서](Docs/GAME_DESIGN.md)에서 확인할 수 있습니다. [초기 기획](FIREWORKS.md)과 [개발 노트](FireworksGame/DEV_NOTES.md)에는 이전 버전의 수치가 남아 있습니다.
+
+## 다른 PC에서 실행하기
+
+1. Git과 Unity Hub를 설치하고 Hub에서 로그인합니다. [프로젝트 버전](FireworksGame/ProjectSettings/ProjectVersion.txt)과 같은 Unity **6000.6.12f1**을 설치합니다. 대상은 Windows x64입니다.
+2. 새 작업 폴더에서 아래 명령을 실행합니다. 이미 복제한 곳에서는 작업 상태를 확인한 뒤 `git pull --ff-only origin main`으로 갱신합니다.
+
+```powershell
+git clone https://github.com/smhotkdg/Firework.git
+Set-Location Firework
+git status -sb
+```
+
+3. Unity Hub에서 **Add → Add project from disk**로 저장소 안의 `FireworksGame` 폴더를 선택합니다. 첫 실행은 패키지 다운로드와 임포트가 끝날 때까지 기다립니다.
+4. `Assets/Scenes/Main.unity`를 열고 Play를 누릅니다. 마우스로 조준하고 클릭 또는 Space로 발사합니다. U 또는 Tab으로 강화하고 Enter로 밤을 정산합니다.
+5. 에디터의 **FIREWORKS → Run Logic Tests**로 확인하고 **Build Windows**로 빌드합니다. 실행 파일은 `FireworksGame/Builds/Win64/FIREWORKS.exe`입니다. 빌드 시 Setup이 메인 장면을 다시 만드므로 수동으로 편집한 장면은 먼저 보존하세요. [빌드 코드](FireworksGame/Assets/Editor/ProjectSetup.cs)
+
+Git에는 소스와 패키지 설정, 문서가 들어 있습니다. 빌드 출력, Library, 개인 저장 파일은 PC별로 관리합니다. 작업을 마칠 때 `git diff`로 자동 생성 변경을 구분하고, 자산 추가 시 대응하는 .meta 파일도 함께 관리하세요.
+
+## 문서 지도
+
+| 궁금한 내용 | 문서 |
+|---|---|
+| 현재 어디까지 왔나 | [작업 현황](Docs/TASKS.md) |
+| 지금 게임의 강점과 결함 후보는 무엇인가 | [게임 분석](Docs/GAME_ANALYSIS.md) |
+| 어떤 게임을 판매할 것인가 | [게임 기획](Docs/GAME_DESIGN.md) |
+| 어떤 순서로 개발할 것인가 | [로드맵](Docs/ROADMAP.md) |
+| 무엇이 화면에서 달라져야 하나 | [아트 방향](Docs/ART_DIRECTION.md) |
+| 성장 속도를 어떻게 검증하나 | [경제와 밸런스](Docs/BALANCE.md) |
+| 유료 출시 전에 무엇을 준비하나 | [Steam 출시](Docs/STEAM_RELEASE.md) |
