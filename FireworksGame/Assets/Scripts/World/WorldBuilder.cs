@@ -10,6 +10,40 @@ namespace Fireworks
     {
         public Transform Root;
         public Stall FirstStall;
+        readonly Stall[] market = new Stall[3];
+        SceneLighting.StaticLight bargeLight;
+        GameObject barge;
+
+        public void SyncGuests(int guests)
+        {
+            if (guests >= 5 && !FirstStall.IsLit) FirstStall.LightUp();
+            for (int i = 0; i < market.Length; i++)
+                if (guests >= (i == 0 ? 10 : 25) && !market[i].IsLit) market[i].LightUp();
+            barge.SetActive(guests >= 25);
+            bargeLight.intensity = guests >= 25 ? 1.3f : 0f;
+        }
+
+        void BuildBarge()
+        {
+            var mesh = new MeshBuilder();
+            var wood = Mats.Hex("#87442B");
+            mesh.Box(Vector3.up * 0.23f, new Vector3(5.6f,0.44f,1.55f), wood);
+            mesh.Box(Vector3.up * 0.5f, new Vector3(6.2f,0.14f,1.72f), Mats.Hex("#D78742"));
+            foreach (float x in new[] {-2.25f, 2.25f})
+                mesh.Box(new Vector3(x,1.38f,0), new Vector3(0.11f,1.72f,0.11f), wood);
+            mesh.Box(new Vector3(0,2.2f,0), new Vector3(5.3f,0.12f,0.12f), wood);
+            mesh.Emit = 1f;
+            for (int i = -3; i <= 3; i++)
+                mesh.Sphere(new Vector3(i * 0.62f,1.86f,0), new Vector3(0.2f,0.29f,0.2f), 10,
+                    Mats.Hex(i % 2 == 0 ? "#FFA94C" : "#FF5941"));
+            barge = mesh.Build("Lantern boat", Root, Mats.NewProp(2.1f, 0.8f, 0.7f));
+            barge.transform.position = new Vector3(12f,0,29f);
+            barge.transform.rotation = Quaternion.Euler(0,-14,0);
+            barge.SetActive(false);
+            bargeLight = new SceneLighting.StaticLight { pos = barge.transform.position + Vector3.up * 1.86f,
+                col = Mats.Hex("#FF973E"), intensity = 0, reflRadius = 2.1f, reflStretch = 12f, flicker = 0.08f };
+            Lighting.ReflectOnly.Insert(0, bargeLight);
+        }
         public SceneLighting Lighting;
 
         readonly System.Random rng = new System.Random(20260724);
@@ -251,8 +285,10 @@ namespace Fireworks
                 float z = 22f + i * 7.5f;
                 g.transform.position = new Vector3(LeftShoreX(z) - 2.6f, 0.32f, z);
                 g.transform.rotation = Quaternion.Euler(0, -68f, 0);
-                g.AddComponent<Stall>().Build(Lighting, false);
+                market[i] = g.AddComponent<Stall>();
+                market[i].Build(Lighting, true);
             }
+            BuildBarge();
         }
 
         void BuildDock()

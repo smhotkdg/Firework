@@ -48,7 +48,8 @@ namespace Fireworks
             bool orbit = look.Style == PathStyle.Orbit, rain = look.Style == PathStyle.Rain;
             Color32 tint = Lin(orbit ? new Color(0.22f, 0.84f, 1f) :
                 rain ? new Color(0.72f, 0.48f, 1f) : new Color(1f, 0.68f, 0.12f));
-            int n = orbit ? 36 : rain ? 24 : 30;
+            // Keep the silhouette readable even when the main shell is still small.
+            int n = orbit ? 72 : rain ? 30 : 60;
             for (int i = 0; i < n; i++)
             {
                 float a = 2 * Mathf.PI * i / n;
@@ -56,23 +57,27 @@ namespace Fireworks
                 float delay = 0;
                 if (orbit)
                 {
-                    float t = Now * 0.8f;
+                    float t = 0.42f;
                     velocity = Quaternion.AngleAxis(t * Mathf.Rad2Deg, Vector3.forward) *
-                        new Vector3(Mathf.Cos(a), 0.42f * Mathf.Sin(a), 0) * radius * 3.5f;
-                    delay = i * 0.009f;
+                        new Vector3(Mathf.Cos(a), 0.32f * Mathf.Sin(a), 0) * radius * 4.7f;
+                    delay = 0.055f * (1f + Mathf.Sin(a));
                 }
                 else if (rain)
-                    velocity = new Vector3(Mathf.Cos(a), 0.8f + 0.5f * Mathf.Sin(a), 0) * radius * 2;
+                {
+                    float x = 2f * i / (n - 1) - 1f;
+                    velocity = new Vector3(3.2f * x, 2.9f - x*x + BR(-0.3f, 0.3f), 0) * radius;
+                    delay = 0.16f * Mathf.Abs(x) + BR(0, 0.07f);
+                }
                 else
                 {
-                    float petal = i / 6 * Mathf.PI * 0.4f;
-                    origin += new Vector3(Mathf.Cos(petal), Mathf.Sin(petal), 0) * radius * 0.72f;
-                    velocity = new Vector3(Mathf.Cos(5*a), Mathf.Sin(5*a), 0) * radius * 0.52f;
-                    delay = 0.28f + (i / 6) * 0.075f;
+                    float petal = i / 12 * Mathf.PI * 0.4f + 0.31f;
+                    origin += new Vector3(Mathf.Cos(petal), Mathf.Sin(petal), 0) * radius * 1.18f;
+                    velocity = new Vector3(Mathf.Cos(5*a), Mathf.Sin(5*a), 0) * radius * 1.05f;
+                    delay = 0.14f + (i / 12) * 0.075f;
                 }
-                AddStar(new Star { p0 = origin, v0 = velocity, vt = rain ? Vector3.down * radius * 1.3f : Vector3.zero,
-                    k = 2.5f, birth = Now + delay, life = rain ? 2f : 1.05f, trail = rain ? 0.46f : 0.11f,
-                    w = 2.4f, inten = 3.6f * flash, c0 = tint, c1 = Lin(Color.white), seed = BR() * 100,
+                AddStar(new Star { p0 = origin, v0 = velocity, vt = rain ? Vector3.down * radius * (1.45f + 0.4f * Mathf.Sin(5*a)) : Vector3.zero,
+                    k = 2.5f, birth = Now + delay, life = rain ? 2f : 1.05f, trail = rain ? 0.65f : orbit ? 0.045f : 0.22f,
+                    w = 2.4f, inten = 3.6f * flash, c0 = tint, c1 = tint, seed = BR() * 100,
                     flags = (byte)(orbit || rain ? FHot : FGlitterEnd) });
             }
         }

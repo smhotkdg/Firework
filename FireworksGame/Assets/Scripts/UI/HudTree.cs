@@ -168,9 +168,9 @@ namespace Fireworks
                 nv.icon = UiKit.Img("Symbol", nv.rt, TreeIcon(d), Vector2.one * 0.5f, Vector2.one * 0.5f,
                     new Vector2(0, 10), new Vector2(36, 36), col);
                 nv.icon.raycastTarget = false;
-                nv.label = UiKit.Label("Label", nv.rt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -17), new Vector2(84, 24), 16, TextAnchor.MiddleCenter, UiKit.Cream);
-                nv.badge = UiKit.Label("Badge", nv.rt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 48), new Vector2(110, 20), 14, TextAnchor.MiddleCenter, UiKit.Cream, true);
-                nv.cost = UiKit.Label("Cost", nv.rt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -50), new Vector2(130, 22), 16, TextAnchor.MiddleCenter, UiKit.Cream, true);
+                nv.label = UiKit.Label("Label", nv.rt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -17), new Vector2(84, 24), 19, TextAnchor.MiddleCenter, UiKit.Cream);
+                nv.badge = UiKit.Label("Badge", nv.rt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 48), new Vector2(110, 22), 18, TextAnchor.MiddleCenter, UiKit.Cream, true);
+                nv.cost = UiKit.Label("Cost", nv.rt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -50), new Vector2(130, 24), 21, TextAnchor.MiddleCenter, UiKit.Cream, true);
                 nv.glow.raycastTarget = nv.burst.raycastTarget = nv.ring.raycastTarget = false;
                 nv.fill.raycastTarget = true;
 
@@ -251,6 +251,15 @@ namespace Fireworks
             return lv + "/" + cap;
         }
 
+        // Highlight the selected branch, including prerequisites already purchased.
+        static bool OnPath(UpgradeId id, UpgradeId goal)
+        {
+            if (id == goal) return true;
+            foreach (var parent in UpgradeDefs.Get(goal).Parents)
+                if (OnPath(id, parent)) return true;
+            return false;
+        }
+
         public void RefreshDrawer(Economy eco, int night)
         {
             lastEco = eco;
@@ -292,7 +301,7 @@ namespace Fireworks
                 if (!nv.visible) continue;
 
                 if (nv.lastLevel >= 0 && lv > nv.lastLevel) { nv.punch = 1f; nv.burstT = 0f; }
-                if (nv.lastLevel >= 0 && nv.lastLevel == 0 && lv == 0 && nv.open && nv.label.text == "?") { nv.punch = 0.6f; }
+                if (nv.lastLevel >= 0 && nv.lastLevel == 0 && lv == 0 && nv.open && nv.label.text == "잠김") { nv.punch = 0.6f; }
                 nv.lastLevel = lv;
 
                 var col = BranchCol[(int)d.Branch];
@@ -307,8 +316,8 @@ namespace Fireworks
                 nv.label.rectTransform.anchoredPosition = new Vector2(0, nv.open ? -17 : 0);
                 if (!nv.open)
                 {
-                    nv.label.text = "?";
-                    nv.label.color = new Color(1f, 1f, 1f, 0.35f);
+                    nv.label.text = "잠김";
+                    nv.label.color = new Color(1f, 1f, 1f, 0.64f);
                     nv.fill.color = new Color(0.05f, 0.06f, 0.1f, 0.7f);
                     nv.ring.color = new Color(col.r, col.g, col.b, 0.18f);
                     nv.glow.color = new Color(col.r, col.g, col.b, 0f);
@@ -328,15 +337,16 @@ namespace Fireworks
                         nv.fill.color = new Color(0.07f, 0.08f, 0.15f, 1f);
                         nv.label.color = UiKit.Cream;
                     }
-                    float pulse = afford ? 0.5f + 0.5f * Mathf.Sin(t * 4f + d.X * 0.01f) : 0f;
+                    bool focus = nv == hovered || d.Id == step || d.Id == seat;
+                    float pulse = afford && focus ? 0.5f + 0.5f * Mathf.Sin(t * 4f + d.X * 0.01f) : 0f;
                     nv.ring.color = new Color(col.r, col.g, col.b, afford ? 0.80f + 0.2f * pulse : (lv > 0 ? 0.9f : 0.4f));
-                    if (afford) nv.ring.color = new Color(0.74f, 1f, 0.49f);
-                    nv.glow.color = new Color(col.r, col.g, col.b, afford ? 0.18f + 0.22f * pulse : (lv > 0 ? 0.12f : 0f));
+                    if (afford && focus) nv.ring.color = new Color(0.74f, 1f, 0.49f);
+                    nv.glow.color = new Color(col.r, col.g, col.b, afford && focus ? 0.18f + 0.22f * pulse : (lv > 0 ? 0.12f : 0f));
                     nv.badge.text = LevelText(d, lv, cap);
                     nv.badge.color = new Color(col.r, col.g, col.b, 0.95f);
                     if (full) { nv.cost.text = d.Max > 1 ? "최대" : ""; nv.cost.color = new Color(1f, 0.9f, 0.7f, 0.5f); }
                     else if (maxed) { nv.cost.text = "다음 밤"; nv.cost.color = new Color(0.7f, 0.85f, 1f, 0.55f); }
-                    else { nv.cost.text = "● " + UiKit.Num(cost); nv.cost.color = afford ? UiKit.Cream : new Color(1f, 0.9f, 0.7f, 0.4f); }
+                    else { nv.cost.text = "● " + UiKit.Num(cost); nv.cost.color = afford ? UiKit.Cream : new Color(1f, 0.9f, 0.7f, 0.76f); }
                 }
 
                 if (lv > 0 && Economy.StyleFor(d.Id) != PathStyle.None)
@@ -371,8 +381,10 @@ namespace Fireworks
                 if (!vis) continue;
                 var col = BranchCol[(int)l.b.def.Branch];
                 bool lit = eco.Levels[(int)l.b.def.Id] > 0;
-                l.img.color = lit ? new Color(col.r, col.g, col.b, 0.85f) : new Color(col.r, col.g, col.b, l.b.open ? 0.35f : 0.12f);
-                l.img.rectTransform.sizeDelta = new Vector2(l.img.rectTransform.sizeDelta.x, lit ? 6f : 3f);
+                bool active = hovered != null ? OnPath(l.b.def.Id, hovered.def.Id) :
+                    step.HasValue && OnPath(l.b.def.Id, goal);
+                l.img.color = active ? UiKit.Mint : lit ? new Color(col.r, col.g, col.b, 0.52f) : new Color(col.r, col.g, col.b, l.b.open ? 0.35f : 0.12f);
+                l.img.rectTransform.sizeDelta = new Vector2(l.img.rectTransform.sizeDelta.x, active ? 8f : lit ? 4f : 2f);
             }
 
             // 설명 창

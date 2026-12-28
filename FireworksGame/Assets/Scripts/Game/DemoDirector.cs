@@ -22,7 +22,39 @@ namespace Fireworks
 
         public static bool Requested() => Array.IndexOf(Environment.GetCommandLineArgs(), "-fwdemo") >= 0;
 
+        public static bool ResetCheck => Application.isBatchMode && FestivalSave.Playtest && !Requested() &&
+            Array.IndexOf(Environment.GetCommandLineArgs(), "-fwresetcheck") >= 0;
+        static bool restarting;
         Hud hud;
+
+        IEnumerator CheckReset()
+        {
+            yield return null;
+            if (restarting)
+            {
+                bool clean = gc.Sim.Night == 1 && gc.Sim.Eco.Gold == 0 && gc.Sim.Eco.TotalCheers == 0 &&
+                    !AudioListener.pause && Time.timeScale == 1f && !hud.ConfirmingReset;
+                log.WriteLine(clean ? "RESET PASS" : "RESET FAIL");
+                log.Close();
+                Application.Quit(clean ? 0 : 1);
+                yield break;
+            }
+            gc.Sim.Eco.Gold = 456;
+            gc.Sim.Eco.AddCheers(120);
+            gc.SetPaused(true);
+            yield return null;
+            Shot("pause");
+            bool ok = ClickButton("Reset") && hud.ConfirmingReset;
+            yield return null;
+            Shot("confirm");
+            ok &= ClickButton("CancelReset") && !hud.ConfirmingReset && gc.Sim.Eco.TotalCheers == 120;
+            ok &= ClickButton("Reset") && hud.ConfirmingReset;
+            restarting = ok;
+            log.Close();
+            if (!ok || !ClickButton("ConfirmReset")) Application.Quit(1);
+            yield return new WaitForSecondsRealtime(4);
+            Application.Quit(1);
+        }
 
         void SetLv(UpgradeId id, int lv) => gc.Sim.Eco.Levels[(int)id] = lv;
 
@@ -38,7 +70,7 @@ namespace Fireworks
             gc.InputLocked = true;
             gc.AutoPick = true;
             Application.runInBackground = true;
-            StartCoroutine(Run());
+            StartCoroutine(ResetCheck ? CheckReset() : Run());
         }
 
         void Update()
@@ -56,7 +88,8 @@ namespace Fireworks
                 var camera = Camera.main;
                 var canvas = hud.GetComponentInChildren<Canvas>();
                 var oldMode = canvas.renderMode;
-                var target = RenderTexture.GetTemporary(1600, 900, 24);
+                bool small = Array.IndexOf(Environment.GetCommandLineArgs(), "-fw720") >= 0;
+                var target = RenderTexture.GetTemporary(small ? 1280 : 1600, small ? 720 : 900, 24);
                 var oldTarget = RenderTexture.active;
                 camera.targetTexture = target;
                 canvas.renderMode = RenderMode.ScreenSpaceCamera;
@@ -245,7 +278,16 @@ namespace Fireworks
             {
                 var eco = gc.Sim.Eco;
                 eco.Gold = 800;
-                eco.AddCheers(690);
+                hud.SetHidden(true);
+                foreach (int guests in new[] { 5, 10, 25 })
+                {
+                    if (guests == 10) SetLv(UpgradeId.Mat, 1);
+                    if (guests == 25) SetLv(UpgradeId.Market, 1);
+                    eco.TotalCheers = guests == 5 ? 90 : guests == 10 ? 240 : 1140;
+                    yield return new WaitForSeconds(2.3f);
+                    Shot("river_" + eco.Guests);
+                }
+                hud.SetHidden(false);
                 foreach (var id in new[] { UpgradeId.Petals, UpgradeId.Six, UpgradeId.Trail, UpgradeId.Halo,
                     UpgradeId.Tip, UpgradeId.LongTrail, UpgradeId.Willow, UpgradeId.Glitter,
                     UpgradeId.Radius, UpgradeId.Mat, UpgradeId.Market, UpgradeId.Ignite, UpgradeId.Cyan })
@@ -255,14 +297,34 @@ namespace Fireworks
                 Shot("festival_tree");
                 yield return new WaitForSeconds(0.3f);
                 hud.OpenDrawer(false);
+                bool reel = Application.isBatchMode && Array.IndexOf(Environment.GetCommandLineArgs(), "-fwreel") >= 0;
+                if (reel) Time.captureFramerate = 30;
+                int frame = 0;
+                hud.SetHidden(true);
+                SetLv(UpgradeId.Radius, 4);
                 foreach (var id in new[] { UpgradeId.Halo, UpgradeId.Willow, UpgradeId.Glitter })
                 {
                     eco.Equip(id);
-                    yield return Fire(ShellType.Red, 0.5, 0.48);
-                    yield return new WaitForSeconds(1.5f);
-                    Shot("festival_" + eco.Style);
-                    yield return new WaitForSeconds(1.5f);
+                    yield return Fire(ShellType.Red, 0.5, 0.58);
+                    int moment = eco.Style == PathStyle.Rain ? 57 : 45;
+                    if (reel)
+                    {
+                        for (int i = 0; i < 90; i++)
+                        {
+                            yield return null;
+                            Shot("frame_" + (frame++).ToString("0000"));
+                            if (i + 1 == moment) Shot("festival_" + eco.Style);
+                        }
+                    }
+                    else
+                    {
+                        yield return new WaitForSeconds(moment / 30f);
+                        Shot("festival_" + eco.Style);
+                        yield return new WaitForSeconds((90 - moment) / 30f);
+                    }
                 }
+                if (reel) Time.captureFramerate = 0;
+                hud.SetHidden(false);
                 hud.ShowLegacy(eco, _ => { });
                 yield return new WaitForSeconds(0.5f);
                 Shot("festival_legacy");

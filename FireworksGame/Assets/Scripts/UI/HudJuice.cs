@@ -51,12 +51,12 @@ namespace Fireworks
                 coins[i] = new Coin { rt = img.rectTransform, img = img };
             }
 
-            banner = UiKit.Rect("Banner", root, new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0, -230), new Vector2(1000, 120));
+            banner = UiKit.Rect("Banner", root, new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0, -103), new Vector2(1000, 120));
             bannerGlow = UiKit.Img("Glow", banner, UiKit.SoftDot, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900, 170), new Color(1f, 0.75f, 0.3f, 0.25f));
             bannerGlow.raycastTarget = false;
-            bannerTitle = UiKit.Label("Title", banner, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 14), new Vector2(1000, 70), 58, TextAnchor.MiddleCenter, UiKit.Cream);
+            bannerTitle = UiKit.Label("Title", banner, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 14), new Vector2(1000, 60), 41, TextAnchor.MiddleCenter, UiKit.Cream);
             bannerTitle.fontStyle = FontStyle.Bold;
-            bannerSub = UiKit.Label("Sub", banner, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -36), new Vector2(1000, 32), 24, TextAnchor.MiddleCenter, UiKit.Cream);
+            bannerSub = UiKit.Label("Sub", banner, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -36), new Vector2(1000, 32), 20, TextAnchor.MiddleCenter, UiKit.Cream);
             var shadow = bannerTitle.gameObject.AddComponent<Shadow>();
             shadow.effectColor = new Color(0.05f, 0.02f, 0f, 0.6f);
             shadow.effectDistance = new Vector2(2, -3);

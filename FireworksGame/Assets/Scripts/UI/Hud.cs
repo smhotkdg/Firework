@@ -164,6 +164,9 @@ namespace Fireworks
             reticle = UiKit.Rect("Reticle", root, Vector2.zero, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(30, 30));
             predictRing = UiKit.Img("Predict", reticle, UiKit.Ring, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(200, 200), new Color(1f, 0.9f, 0.7f, 0.12f));
             reticleRing = UiKit.Img("Ring", reticle, UiKit.Ring, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(26, 26), new Color(1f, 0.9f, 0.7f, 0.85f));
+            var outline = reticleRing.gameObject.AddComponent<Outline>();
+            outline.effectDistance = new Vector2(1.6f, -1.6f);
+            outline.effectColor = new Color(0.02f, 0.04f, 0.12f, 0.92f);
             reticleDot = UiKit.Img("Dot", reticle, UiKit.Circle, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(4, 4), UiKit.Cream);
         }
 
@@ -234,9 +237,24 @@ namespace Fireworks
             ShowNextNight(false);
         }
 
+        public event Action ResetRequested;
+        RectTransform pauseShade, confirmPanel;
+        Button resetButton;
+        Text confirmText;
+        public bool ConfirmingReset => confirmPanel.gameObject.activeInHierarchy;
+        public void CancelReset() => confirmPanel.gameObject.SetActive(false);
+        public void ResetFailed() => confirmText.text = "저장에 실패해 초기화를 중단했습니다.\n현재 진행은 유지됩니다. 디스크를 확인하세요.";
+        void RefreshDisp() => dispText.text = (DisplayMode.Windowed ? "화면: 창 모드" : "화면: 전체화면") + "   ·   F11";
+        Text dispText;
+        void OnDestroy() => DisplayMode.Changed -= RefreshDisp;
+
         void BuildPause()
         {
-            pausePanel = UiKit.Img("Pause", root, UiKit.Round, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(560, 380), new Color(0.03f, 0.04f, 0.1f, 0.88f), true).rectTransform;
+            var shade = UiKit.Img("PauseShade", root, null, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero, new Color(0,0,0,0.56f));
+            shade.raycastTarget = true;
+            pauseShade = shade.rectTransform;
+            pauseShade.anchorMax = Vector2.one;
+            pausePanel = UiKit.Img("Pause", pauseShade, UiKit.Round, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(560, 434), new Color(0.03f, 0.04f, 0.1f, 0.88f), true).rectTransform;
             pausePanel.GetComponent<Image>().raycastTarget = true;
             var t = UiKit.Label("Title", pausePanel, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -26), new Vector2(500, 34), 26, TextAnchor.MiddleCenter, UiKit.Cream);
             t.text = "일시정지";
@@ -250,12 +268,34 @@ namespace Fireworks
                 "감상 H  ·  소리 M  ·  완주 보상 N\n\n" +
                 "불씨가 사라지기 전에 근처에 다른 색을 겹치면\n연쇄가 이어지고 환호가 커집니다.\n\n" +
                 "Esc 계속   ·   Q 종료";
-            var disp = UiKit.Btn("Display", pausePanel, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 22), new Vector2(300, 38), "", 17, out var dispText);
-            void RefreshDisp() => dispText.text = (DisplayMode.Windowed ? "화면: 창 모드" : "화면: 전체화면") + "   ·   F11";
+            var disp = UiKit.Btn("Display", pausePanel, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(-112, 24), new Vector2(278, 48), "", 17, out dispText);
+
             RefreshDisp();
             disp.onClick.AddListener(DisplayMode.Toggle);
             DisplayMode.Changed += RefreshDisp;
-            pausePanel.gameObject.SetActive(false);
+            resetButton = UiKit.Btn("Reset", pausePanel, Vector2.right * 0.5f, Vector2.right * 0.5f,
+                new Vector2(147, 24), new Vector2(208, 48), "진행 초기화 · 테스트", 17, out _);
+            Vector2 mid = Vector2.one * 0.5f;
+            var panel = UiKit.Img("ConfirmPanel", pausePanel, UiKit.Round, mid, mid, Vector2.zero,
+                pausePanel.sizeDelta, Mats.Hex("#13182D"), true);
+            panel.raycastTarget = true;
+            confirmPanel = panel.rectTransform;
+            UiKit.Label("Question", confirmPanel, mid, mid, new Vector2(0,115), new Vector2(510,50), 27,
+                TextAnchor.MiddleCenter, UiKit.Cream).text = "첫날부터 다시 시작할까요?";
+            confirmText = UiKit.Label("Warning", confirmPanel, mid, mid, new Vector2(0,18),
+                new Vector2(520,130), 19, TextAnchor.MiddleCenter, UiKit.Cream);
+            resetButton.onClick.AddListener(() => {
+                confirmText.text = (FestivalSave.Playtest ? "이번 체험의 진행만 초기화합니다." : "현재 진행을 별도 파일에 백업합니다.") +
+                    "\n밤, 강화, 보상과 영구 특전이 모두 초기화됩니다.\n화면과 소리 설정은 유지됩니다.";
+                confirmPanel.gameObject.SetActive(true);
+                EventSystem.current.SetSelectedGameObject(null);
+            });
+            UiKit.Btn("CancelReset", confirmPanel, mid, mid, new Vector2(-117,-112), new Vector2(214,54),
+                "취소    Esc", 19, out _).onClick.AddListener(CancelReset);
+            UiKit.Btn("ConfirmReset", confirmPanel, mid, mid, new Vector2(117,-112), new Vector2(214,54),
+                "초기화하고 시작", 19, out var warning).onClick.AddListener(() => ResetRequested?.Invoke());
+            warning.color = Mats.Hex("#FFAD88");
+            ShowPause(false, false);
         }
 
         // ---------- 공개 API ----------
@@ -483,7 +523,13 @@ namespace Fireworks
         }
         public bool NextNightVisible => nextPanel.gameObject.activeSelf;
 
-        public void ShowPause(bool show) => pausePanel.gameObject.SetActive(show);
+        public void ShowPause(bool show, bool allowReset)
+        {
+            CancelReset();
+            resetButton.interactable = allowReset;
+            pauseShade.gameObject.SetActive(show);
+            if (show) pauseShade.SetAsLastSibling();
+        }
 
         void Update()
         {

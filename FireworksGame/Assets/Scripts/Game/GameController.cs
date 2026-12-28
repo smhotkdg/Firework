@@ -19,7 +19,7 @@ namespace Fireworks
         int lastGuests;
         CrowdView crowd;
         Kid[] kids;
-        Stall stall;
+        WorldBuilder world;
         Hud hud;
         AudioDirector sfx;
         AutoLauncherRack rack;
@@ -54,9 +54,9 @@ namespace Fireworks
         readonly Dictionary<int, ShellType> bloomShell = new Dictionary<int, ShellType>();
         readonly Queue<int> bloomOrder = new Queue<int>();
 
-        public void Init(Camera c, FireworkRenderer f, Launcher l, Kid[] k, Stall s, Hud h, AudioDirector a, AutoLauncherRack r)
+        public void Init(Camera c, FireworkRenderer f, Launcher l, Kid[] k, WorldBuilder river, Hud h, AudioDirector a, AutoLauncherRack r)
         {
-            cam = c; fx = f; launcher = l; kids = k; stall = s; hud = h; sfx = a; rack = r;
+            cam = c; fx = f; launcher = l; kids = k; world = river; hud = h; sfx = a; rack = r;
             crowd = gameObject.AddComponent<CrowdView>();
             Sim = new GameSim();
             saveEnabled = !DemoDirector.Requested();
@@ -98,6 +98,7 @@ namespace Fireworks
             Hud.AutoRateFn = n => Sim.AutoBasePerSecond(n);
             hud.BuyRequested += Buy;
             hud.TagClicked += ToggleDrawer;
+            hud.ResetRequested += ResetProgress;
             hud.NextNightRequested += NextNight;
             hud.CoinArrived += () => sfx.PlayCoinTick();
             hud.KeepPlayingRequested += () => { hud.ShowNextNight(false, true); hud.Toast("Enter · 다음 밤  /  N · 정산 보기"); };
@@ -131,6 +132,24 @@ namespace Fireworks
         }
 
         void OnApplicationQuit() => SaveNow();
+
+        void ResetProgress()
+        {
+            if (!paused || !saveEnabled || !hud.ConfirmingReset) return;
+            try
+            {
+                FestivalSave.Capture(Sim, pendingNight, tierPicks.ToArray()).ResetWithBackup(FestivalSave.FileName);
+            }
+            catch (System.Exception ex)
+            {
+                Debug.LogWarning(ex);
+                hud.ResetFailed();
+                return;
+            }
+            saveEnabled = false;
+            SetPaused(false);
+            UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name);
+        }
 
         void StartFestival(Legacy reward)
         {
@@ -197,6 +216,7 @@ namespace Fireworks
             bool esc = kb != null && kb.escapeKey.wasPressedThisFrame || pad != null && pad.startButton.wasPressedThisFrame;
             if (esc)
             {
+                if (hud.ConfirmingReset) { hud.CancelReset(); return; }
                 if (hud.DrawerOpen) hud.OpenDrawer(false);
                 else SetPaused(!paused);
             }
@@ -280,11 +300,12 @@ namespace Fireworks
             }
         }
 
-        void SetPaused(bool p)
+        internal void SetPaused(bool p)
         {
             paused = p;
             Time.timeScale = p ? 0f : 1f;
-            hud.ShowPause(p);
+            if (p && hud.Hidden) hud.SetHidden(false);
+            hud.ShowPause(p, saveEnabled);
             AudioListener.pause = p;
         }
 
@@ -625,7 +646,7 @@ namespace Fireworks
                 fx.SpawnBurst(s.Shell, w, R * k, look, s.Id * 7919 + 17, s.Frenzy ? 0.4f : 0.45f, 0.3f);
             }
             else if (s.Manual) fx.SpawnBurst(s.Shell, w, R, look, s.Id * 7919 + 17);
-            else fx.SpawnBurst(s.Shell, w, R * 0.9f, look, s.Id * 7919 + 17, 0.6f, 0.6f);
+            else fx.SpawnBurst(s.Shell, w, R * 0.9f, look, s.Id * 7919 + 17, 0.48f, 0.38f);
             if (!s.Manual)
             {
                 for (int k = 0, n = SideCount(s); k < n; k++)
@@ -633,10 +654,11 @@ namespace Fireworks
                     fx.RemoveRocket(-(s.Id * 8 + k + 1));
                     var sideLook = look;
                     sideLook.Value = 0;
+                    sideLook.Style = PathStyle.None;
                     fx.SpawnBurst(s.Shell, w + SideOffset(s, k, R), R * 0.5f, sideLook, s.Id * 7919 + 101 * (k + 1), 0.32f, 0.15f);
                 }
             }
-            if (look.Rays > 1) fx.SpawnConnectMarker(w, ShellDefs.MainColor(s.Shell), r.WindowTicks * Rules.TickDt, R);
+            if (!hud.Hidden && look.Rays > 1) fx.SpawnConnectMarker(w, ShellDefs.MainColor(s.Shell), r.WindowTicks * Rules.TickDt, R);
 
             bloomWorld[s.Id] = w;
             bloomShell[s.Id] = s.Shell;
@@ -802,7 +824,6 @@ namespace Fireworks
         void OnGoal()
         {
             foreach (var k in kids) { k.StandUp(); k.Cheering = true; }
-            stall.LightUp();
             hud.ShowNextNight(true);
             hud.Banner(Sim.Night == 1 ? "첫 밤 완성!" : "NIGHT " + Sim.Night.ToString("00") + " 완성!", "계속 쏘면 별가루가 쌓여요  ·  준비되면 다음 밤으로 (Enter)", UiKit.Cream, 2.4f);
             sfx.PlayCheer(-0.6f, 0.5f);
@@ -843,7 +864,7 @@ namespace Fireworks
                 float ph = (Time.time * 1.4f) % 1f;
                 fx.DrawRingNow(pw, Mathf.Lerp(R * 0.42f, R * 0.08f, ph), pc, 0.9f * (1f - ph * 0.6f), 1f);
             }
-            hud.SetReticle(screen, PredictPx(), cand, !hud.Hidden && !hud.PickOpen);
+            hud.SetReticle(screen, PredictPx(), cand, !paused && !hud.Hidden && !hud.PickOpen);
 
             // HUD
             cornerFade = Mathf.MoveTowards(cornerFade, firstBloomSeen ? 1f : 0f, Time.unscaledDeltaTime * 1.5f);
@@ -854,6 +875,7 @@ namespace Fireworks
                     hud.Toast($"관객 +{Sim.Eco.Guests-lastGuests}명   ·   초당 {Sim.Eco.Income:0.00}금");
                 lastGuests = Sim.Eco.Guests;
                 crowd.Sync(lastGuests);
+                world.SyncGuests(lastGuests);
             }
             hud.SetAudience(Sim.Eco);
             hud.SetNight(Sim.Night, Sim.Eco.NightCheers, Sim.NightTarget);

@@ -96,9 +96,9 @@ namespace Fireworks
             rack.Init(world, new Vector3(0f, 26f, 62f));
 
             var gc = gameObject.AddComponent<GameController>();
-            gc.Init(cam, fx, launcher, kids, world.FirstStall, hud, sfx, rack);
+            gc.Init(cam, fx, launcher, kids, world, hud, sfx, rack);
 
-            if (DemoDirector.Requested())
+            if (DemoDirector.Requested() || DemoDirector.ResetCheck)
                 gameObject.AddComponent<DemoDirector>().Init(gc, hud);
         }
 

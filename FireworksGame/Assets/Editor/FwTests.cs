@@ -592,10 +592,18 @@ namespace Fireworks.EditorTools
                 Check("PICK-ONCE", chosen.pendingNight.Night == 0 && done.Motifs.Count == 1 &&
                     done.NightsCleared == 1 && done.Eco.Gold == gold, "no duplicate");
                 Check("BACKUP", JsonUtility.FromJson<FestivalSave>(File.ReadAllText(path + ".bak")).pendingNight.Night == 1, "previous snapshot");
+                snap.ResetWithBackup(path);
+                var fresh = JsonUtility.FromJson<FestivalSave>(File.ReadAllText(path));
+                var backups = Directory.GetFiles(Path.GetDirectoryName(path), Path.GetFileName(path) + ".reset-*");
+                Check("RESET", fresh.Restore().Night == 1 && fresh.total == 0 && fresh.gold == 0 &&
+                    fresh.pendingNight.Night == 0 && fresh.dust == 0, "clean start");
+                fresh.WriteTo(path);
+                Check("RESET-BACKUP", backups.Length == 1 && File.ReadAllText(backups[0]) == JsonUtility.ToJson(snap),
+                    "pending reward snapshot survives autosave");
                 bool failed = false;
                 string original = File.ReadAllText(path);
                 Directory.CreateDirectory(path + ".tmp");
-                try { snap.WriteTo(path); }
+                try { snap.ResetWithBackup(path); }
                 catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { failed = true; }
                 Check("WRITE-FAIL", failed && File.ReadAllText(path) == original, "original preserved");
                 read.levels[0] = -1;
@@ -614,6 +622,8 @@ namespace Fireworks.EditorTools
                 if (Directory.Exists(path + ".tmp")) Directory.Delete(path + ".tmp");
                 File.Delete(path);
                 File.Delete(path + ".bak");
+                foreach (var file in Directory.GetFiles(Path.GetDirectoryName(path), Path.GetFileName(path) + ".reset-*"))
+                    File.Delete(file);
             }
         }
 

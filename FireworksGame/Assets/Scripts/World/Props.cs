@@ -45,7 +45,7 @@ namespace Fireworks
         }
     }
 
-    /// <summary>야시장 좌판. 첫 좌판은 환호 1,200에서 등 네 개가 차례로 켜진다.</summary>
+    /// <summary>야시장 좌판. 관객이 모이면 등 네 개가 차례로 켜진다.</summary>
     public sealed class Stall : MonoBehaviour
     {
         readonly List<Material> lanternMats = new List<Material>();

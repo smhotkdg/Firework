@@ -81,6 +81,14 @@ namespace Fireworks
             return sim;
         }
 
+        public void ResetWithBackup(string path)
+        {
+            // Keep this snapshot separate from the rotating autosave backup.
+            string backup = path + ".reset-" + DateTime.UtcNow.Ticks;
+            WriteTo(backup);
+            Capture(new GameSim()).WriteTo(path);
+        }
+
         public void Write() => WriteTo(FileName);
 
         public void WriteTo(string path)
