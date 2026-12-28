@@ -101,6 +101,8 @@ namespace Fireworks
         public readonly List<Motif> Combos = new List<Motif>();
         public int MotifPicks;
         public bool FinalCleared;
+        public NightReward FinaleReward;
+        public PathStyle FinaleStyle;
         public bool IsFinalNight => Night >= NightDefs.Target.Length - 1;
 
         public bool HasMotif(Motif m) => Motifs.Contains(m);
@@ -176,6 +178,7 @@ namespace Fireworks
         /// </summary>
         public NightReward AdvanceNight()
         {
+            if (FinalCleared) return FinaleReward;
             volleyQ.Clear();
             FrenzyUntil = 0;
             Heat = 0;
@@ -189,6 +192,8 @@ namespace Fireworks
             {
                 FinalCleared = true;
                 r.Final = true;
+                FinaleReward = r;
+                FinaleStyle = Eco.Style;
             }
             else Night++;
             Eco.NightCheers = 0;

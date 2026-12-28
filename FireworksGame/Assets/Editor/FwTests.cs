@@ -435,6 +435,25 @@ namespace Fireworks.EditorTools
                 Check("PATRON", patron.Eco.Income == 0.6, "income");
             }
 
+            foreach (PathStyle style in Enum.GetValues(typeof(PathStyle)))
+            {
+                var festival = new GameSim { Night = NightDefs.Target.Length - 1 };
+                festival.NightsCleared = festival.Night - 1;
+                festival.Eco.Style = style;
+                festival.Eco.AddCheers(festival.NightTarget * 3);
+                festival.CheckProgress();
+                var result = festival.AdvanceNight();
+                festival.Eco.Style = PathStyle.None;
+                var copy = JsonUtility.FromJson<FestivalSave>(JsonUtility.ToJson(FestivalSave.Capture(festival))).Restore();
+                var repeated = copy.AdvanceNight();
+                Check("FINALE-" + style, result.Final && copy.FinalCleared && copy.FinaleStyle == style &&
+                    copy.NightsCleared == copy.Night && copy.Stardust == result.Dust && result.Dust > 0 &&
+                    repeated.Cheers == result.Cheers, "save and repeat");
+                var next = FestivalSave.Next(copy, Legacy.Patron);
+                Check("NEW-" + style, !next.FinaleReward.Final && next.Night == 1 &&
+                    next.Stardust == 0 && next.Eco.Gifts[(int)Legacy.Patron] == 1, "fresh run");
+            }
+
             // MOTIF: 후보 셋은 가진 모양을 빼고 결정적으로 뽑히고, 손 발사는 도감을 차례로 돈다. 도감 한 칸 +8%
             {
                 var s = new GameSim { Jackpots = false };

@@ -8,7 +8,7 @@ namespace Fireworks
     /// <summary>
     /// 입력 → 논리 → 연출을 잇는다. 논리는 60Hz 틱으로만 진행하고 연출은 그 결과를 받아 그린다.
     /// </summary>
-    public sealed class GameController : MonoBehaviour
+    public sealed partial class GameController : MonoBehaviour
     {
         public GameSim Sim { get; private set; }
         public PerfSpace Perf { get; private set; }
@@ -98,10 +98,16 @@ namespace Fireworks
             Hud.AutoRateFn = n => Sim.AutoBasePerSecond(n);
             hud.BuyRequested += Buy;
             hud.TagClicked += ToggleDrawer;
+            hud.ReplayFinale += BeginFinale;
+            hud.SkipFinale += EndFinale;
+            hud.ReopenLegacy += ShowCompletion;
             hud.ResetRequested += ResetProgress;
             hud.NextNightRequested += NextNight;
             hud.CoinArrived += () => sfx.PlayCoinTick();
-            hud.KeepPlayingRequested += () => { hud.ShowNextNight(false, true); hud.Toast("Enter · 다음 밤  /  N · 정산 보기"); };
+            hud.KeepPlayingRequested += () => {
+                hud.ShowNextNight(false, true);
+                hud.Toast(Sim.IsFinalNight ? "Enter · 피날레  /  N · 정산 보기" : "Enter · 다음 밤  /  N · 정산 보기");
+            };
             hud.MotifPicked += OnMotifPicked;
             hud.MotifHovered += PreviewMotif;
             hud.RewardLineShown += () => { sfx.PlayCoinTick(); sfx.PlayLink(0f, 3 + reactCount % 5); };
@@ -112,7 +118,7 @@ namespace Fireworks
             else if (FestivalSave.Playtest) hud.Toast("첫날 체험  ·  다시 실행하면 처음부터 시작합니다");
             else hud.Toast(offlineGold > 0 ? "자리 비운 동안 +" + UiKit.Num(offlineGold) + "금" : NightDefs.NameKo[Sim.Night]);
             if (Sim.GoalReached) hud.ShowNextNight(true);
-            if (Sim.FinalCleared && saveEnabled) hud.ShowLegacy(Sim.Eco, StartFestival);
+            if (Sim.FinalCleared && saveEnabled) ShowCompletion();
             else if (pendingNight.Night != 0) ShowSettlement(pendingNight);
         }
 
@@ -170,7 +176,9 @@ namespace Fireworks
         void Update()
         {
             Perf.FitCamera();
+            if (FinalePlaying) { UpdateFinale(); return; }
             HandleInput();
+            if (FinalePlaying) return;
 
             if (hud.LegacyOpen) return;
             if (Time.unscaledTime >= saveAt && saveEnabled && !hud.PickOpen) SaveNow();
@@ -202,6 +210,7 @@ namespace Fireworks
             {
                 if (kb == null) return;
                 if (kb.escapeKey.wasPressedThisFrame) hud.CloseLegacy();
+                else if (kb.rKey.wasPressedThisFrame) BeginFinale();
                 else if (kb.digit1Key.wasPressedThisFrame) StartFestival(Legacy.Engineer);
                 else if (kb.digit2Key.wasPressedThisFrame) StartFestival(Legacy.Echo);
                 else if (kb.digit3Key.wasPressedThisFrame) StartFestival(Legacy.Patron);
@@ -209,7 +218,7 @@ namespace Fireworks
             }
             if (kb != null && kb.nKey.wasPressedThisFrame && !paused && !hud.PickOpen)
             {
-                if (Sim.FinalCleared && saveEnabled) hud.ShowLegacy(Sim.Eco, StartFestival);
+                if (Sim.FinalCleared && saveEnabled) ShowCompletion();
                 else if (Sim.GoalReached) hud.ShowNextNight(true);
                 return;
             }
@@ -440,7 +449,7 @@ namespace Fireworks
         /// <summary>다음 밤: 정산 → 보상 화면(밤 배율 + 새 모양 고르기) → 새 밤.</summary>
         public void NextNight()
         {
-            if (!Sim.GoalReached || hud.PickOpen || paused) return;
+            if (!Sim.GoalReached || Sim.FinalCleared || hud.PickOpen || paused || FinalePlaying) return;
             hud.ShowNextNight(false);
             hud.OpenDrawer(false);
             SaveNow();
@@ -448,7 +457,7 @@ namespace Fireworks
             if (r.Final && saveEnabled)
             {
                 SaveNow();
-                hud.ShowLegacy(Sim.Eco, StartFestival);
+                BeginFinale();
                 return;
             }
             // 선택 전에 정산과 남은 진화 보상을 한 번에 기록한다.
@@ -824,7 +833,9 @@ namespace Fireworks
         {
             foreach (var k in kids) { k.StandUp(); k.Cheering = true; }
             hud.ShowNextNight(true);
-            hud.Banner(Sim.Night == 1 ? "첫 밤 완성!" : "NIGHT " + Sim.Night.ToString("00") + " 완성!", "계속 쏘면 별가루가 쌓여요  ·  준비되면 다음 밤으로 (Enter)", UiKit.Cream, 2.4f);
+            hud.Banner(Sim.Night == 1 ? "첫 밤 완성!" : "NIGHT " + Sim.Night.ToString("00") + " 완성!",
+                Sim.IsFinalNight ? "불꽃 나무에서 주력을 고르고 피날레를 시작하세요  ·  Enter" :
+                "계속 쏘면 별가루가 쌓여요  ·  준비되면 다음 밤으로 (Enter)", UiKit.Cream, 2.4f);
             sfx.PlayCheer(-0.6f, 0.5f);
             sfx.PlayCheer(0.6f, 0.5f);
             sfx.PlayUnlock();
@@ -877,7 +888,7 @@ namespace Fireworks
                 world.SyncGuests(lastGuests);
             }
             hud.SetAudience(Sim.Eco);
-            hud.SetNight(Sim.Night, Sim.Eco.NightCheers, Sim.NightTarget);
+            hud.SetNight(Sim.Night, Sim.Eco.NightCheers, Sim.NightTarget, Sim.IsFinalNight, Sim.FinalCleared);
             var cheapest = CheapestAffordable();
             hud.SetGold(Sim.Eco.Gold, cheapest.HasValue);
             hud.SetCheersPerSecond(CheersPerSecond());

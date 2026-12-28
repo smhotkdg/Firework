@@ -15,7 +15,8 @@ namespace Fireworks
         public PathStyle style;
         public bool final, firstGift;
         // Night == 0이면 대기 중인 정산 없음. 이전 v1 파일도 기본값으로 읽힌다.
-        public NightReward pendingNight;
+        public NightReward pendingNight, finaleReward;
+        public PathStyle finaleStyle;
         // 첫날 관찰용으로만 별도 임시 저장을 사용한다. 장면을 다시 열어도 같은 회차를 유지한다.
         public static readonly bool Playtest = Array.IndexOf(Environment.GetCommandLineArgs(), "-fwplaytest") >= 0;
         static readonly string trialName = "festival-test-" + Guid.NewGuid().ToString("N") + ".json";
@@ -31,6 +32,7 @@ namespace Fireworks
                 total = e.TotalCheers, cheers = e.NightCheers, gold = e.Gold, remainder = e.Remainder,
                 levels = (int[])e.Levels.Clone(), gifts = (int[])e.Gifts.Clone(), motifs = sim.Motifs.ToArray(),
                 style = e.Style, final = sim.FinalCleared, firstGift = sim.FirstCompletionGranted,
+                finaleReward = sim.FinaleReward, finaleStyle = sim.FinaleStyle,
                 pendingNight = pending, pendingForms = forms, utc = DateTime.UtcNow.Ticks
             };
         }
@@ -41,6 +43,10 @@ namespace Fireworks
                 night < 1 || night >= NightDefs.Target.Length || levels.Length > UpgradeDefs.All.Length ||
                 gifts.Length > Enum.GetValues(typeof(Legacy)).Length || gold < 0 || total < 0)
                 throw new InvalidDataException("지원하지 않는 저장 형식");
+            if (!Enum.IsDefined(typeof(PathStyle), finaleStyle) ||
+                (finaleReward.Night != 0 && (!final || !finaleReward.Final || finaleReward.Night != night ||
+                 finaleReward.Target <= 0 || finaleReward.Cheers < finaleReward.Target || finaleReward.Dust < 0)))
+                throw new InvalidDataException("잘못된 피날레 기록");
             if (cheers < 0 || cheers > total || dust < 0 || cleared < 0 || jackpots < 0 ||
                 !Enum.IsDefined(typeof(PathStyle), style) || utc < 0 || utc > DateTime.MaxValue.Ticks ||
                 (pendingNight.Night != 0 && (final || pendingNight.Night != night - 1 ||
@@ -54,7 +60,8 @@ namespace Fireworks
             foreach (var m in motifs)
                 if ((int)m < 1 || (int)m > MotifDefs.Count) throw new InvalidDataException("잘못된 도감 번호");
             var sim = new GameSim { Night = night, NightsCleared = cleared, Stardust = dust,
-                JackpotCount = jackpots, FirstCompletionGranted = firstGift, FinalCleared = final };
+                JackpotCount = jackpots, FirstCompletionGranted = firstGift, FinalCleared = final,
+                FinaleReward = finaleReward, FinaleStyle = finaleReward.Final ? finaleStyle : style };
             var e = sim.Eco;
             Array.Copy(levels, e.Levels, levels.Length);
             Array.Copy(gifts, e.Gifts, gifts.Length);

@@ -24,8 +24,85 @@ namespace Fireworks
 
         public static bool ResetCheck => Application.isBatchMode && FestivalSave.Playtest && !Requested() &&
             Array.IndexOf(Environment.GetCommandLineArgs(), "-fwresetcheck") >= 0;
+        public static bool FinaleTrial => FestivalSave.Playtest && !Requested() &&
+            Array.IndexOf(Environment.GetCommandLineArgs(), "-fwfinale") >= 0;
+        static bool trialStarted;
         static bool restarting;
         Hud hud;
+
+        IEnumerator PreviewFinale()
+        {
+            yield return null;
+            var sim = gc.Sim;
+            if (restarting)
+            {
+                bool fresh = sim.Night == 1 && !sim.FinalCleared && !hud.LegacyOpen &&
+                    sim.AutoCount == 1 && sim.Eco.Gifts[(int)Legacy.Engineer] == 1 && sim.HasMotif(Motif.Heart);
+                log.WriteLine(fresh ? "FINALE PASS" : "FINALE FAIL");
+                log.Close();
+                Application.Quit(fresh ? 0 : 1);
+                yield break;
+            }
+            trialStarted = true;
+            var args = Environment.GetCommandLineArgs();
+            int index = Array.IndexOf(args, "-fwfinale") + 1;
+            PathStyle style = index < args.Length && args[index] == "Rain" ? PathStyle.Rain :
+                index < args.Length && args[index] == "Gold" ? PathStyle.Gold : PathStyle.Orbit;
+            sim.Night = NightDefs.Target.Length - 1;
+            sim.NightsCleared = sim.Night - 1;
+            sim.FirstCompletionGranted = true;
+            foreach (var id in new[] { UpgradeId.Petals, UpgradeId.Six, UpgradeId.Halo, UpgradeId.Glitter,
+                UpgradeId.Willow, UpgradeId.Mat, UpgradeId.Market }) SetLv(id, 1);
+            sim.Eco.Style = style;
+            sim.AddMotif(Motif.Heart);
+            sim.AddMotif(Motif.Saturn);
+            sim.Eco.AddCheers(sim.NightTarget * 3);
+            sim.CheckProgress();
+            yield return new WaitForSeconds(2.4f);
+            if (!Application.isBatchMode)
+            {
+                if (sim.GoalReached && !hud.DrawerOpen && !hud.PickOpen && !gc.FinalePlaying) gc.NextNight();
+                yield break;
+            }
+            bool film = Array.IndexOf(args, "-fwreel") >= 0;
+            if (film) Time.captureFramerate = 30;
+            bool ok = ClickButton("Next") && gc.FinalePlaying;
+            long gold = sim.Eco.Gold, total = sim.Eco.TotalCheers;
+            int dust = sim.Stardust;
+            int frame = 0;
+            float start = Time.time;
+            var snapshot = JsonUtility.FromJson<FestivalSave>(File.ReadAllText(FestivalSave.FileName)).Restore();
+            ok &= snapshot.FinalCleared && snapshot.FinaleStyle == style && snapshot.Stardust == dust;
+            bool middle = false, last = false;
+            while (gc.FinalePlaying && Time.time - start < 13f)
+            {
+                if (film) Shot("frame_" + frame.ToString("0000"));
+                if (!middle && Time.time - start >= 5.2f) { Shot("dance"); middle = true; }
+                if (!last && Time.time - start >= 8.25f) { Shot("final"); last = true; }
+                frame++;
+                yield return null;
+            }
+            Time.captureFramerate = 0;
+            yield return null;
+            Shot("choice");
+            ok &= middle && last && hud.LegacyOpen && ClickButton("Replay") && gc.FinalePlaying;
+            yield return new WaitForSeconds(0.6f);
+            ok &= ClickButton("SkipFinale") && hud.LegacyOpen && sim.Eco.Gold == gold &&
+                sim.Eco.TotalCheers == total && sim.Stardust == dust && sim.NightsCleared == sim.Night;
+            yield return null;
+            ok &= ClickButton("Stay") && !hud.LegacyOpen;
+            yield return new WaitForSeconds(0.4f);
+            ok &= ClickButton("Settlement") && hud.LegacyOpen;
+            yield return new WaitForSecondsRealtime(0.2f);
+            Shot("reopened");
+            yield return null;
+            log.WriteLine($"style={style} frames={frame} replayAndSkip={ok} dust={dust}");
+            log.Close();
+            restarting = ok;
+            if (!ok || !ClickButton("Gift0")) { Debug.LogWarning("Gift selection failed"); Application.Quit(1); }
+            yield return new WaitForSecondsRealtime(4);
+            Application.Quit(1);
+        }
 
         IEnumerator CheckReset()
         {
@@ -63,14 +140,19 @@ namespace Fireworks
             gc = g;
             hud = h;
             var args = Environment.GetCommandLineArgs();
+            if (FinaleTrial && !Application.isBatchMode)
+            {
+                if (!trialStarted) StartCoroutine(PreviewFinale());
+                return;
+            }
             int i = Array.IndexOf(args, "-fwshots");
             dir = i >= 0 && i + 1 < args.Length ? args[i + 1] : Path.Combine(Application.persistentDataPath, "shots");
             Directory.CreateDirectory(dir);
-            log = new StreamWriter(Path.Combine(dir, "demo_log.txt"), false);
+            log = new StreamWriter(Path.Combine(dir, "demo_log.txt"), FinaleTrial && restarting);
             gc.InputLocked = true;
             gc.AutoPick = true;
             Application.runInBackground = true;
-            StartCoroutine(ResetCheck ? CheckReset() : Run());
+            StartCoroutine(FinaleTrial ? PreviewFinale() : ResetCheck ? CheckReset() : Run());
         }
 
         void Update()
@@ -206,7 +288,11 @@ namespace Fireworks
                 };
                 var hits = new System.Collections.Generic.List<RaycastResult>();
                 EventSystem.current.RaycastAll(pointer, hits);
-                if (hits.Count == 0 || hits[0].gameObject != b.gameObject) return false;
+                if (hits.Count == 0 || hits[0].gameObject != b.gameObject)
+                {
+                    Debug.LogWarning("Click blocked: " + name + " by " + (hits.Count == 0 ? "nothing" : hits[0].gameObject.name));
+                    return false;
+                }
                 return ExecuteEvents.Execute(b.gameObject, pointer, ExecuteEvents.pointerClickHandler);
             }
             return false;

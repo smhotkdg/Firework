@@ -207,31 +207,87 @@ namespace Fireworks
             tagButton.gameObject.SetActive(false);
         }
 
-        RectTransform legacyPanel;
-        public bool LegacyOpen => legacyPanel != null && legacyPanel.gameObject.activeSelf;
-        public void ShowLegacy(Economy eco, Action<Legacy> choose)
+        public event Action ReplayFinale, SkipFinale, ReopenLegacy;
+        readonly List<GameObject> beforeFinale = new List<GameObject>();
+        RectTransform finalePanel;
+        Text nextText, resumeText;
+        bool completed;
+        public void StartFinale(string style)
         {
             SetHidden(false);
             OpenDrawer(false);
-            if (legacyPanel != null) { legacyPanel.gameObject.SetActive(true); return; }
+            if (LegacyOpen) legacyPanel.gameObject.SetActive(false);
+            banner.gameObject.SetActive(false);
+            bannerT = toastTime = 99f;
+            foreach (var p in popups) p.t = 99f;
+            foreach (Transform child in root)
+            {
+                if (!child.gameObject.activeSelf) continue;
+                beforeFinale.Add(child.gameObject);
+                child.gameObject.SetActive(false);
+            }
+            Vector2 bottom = new Vector2(0.5f,0);
+            finalePanel = UiKit.Rect("Finale", root, bottom, bottom, Vector2.zero, new Vector2(900,100));
+            UiKit.Img("Band", finalePanel, UiKit.Round, bottom, bottom, new Vector2(0,22),
+                new Vector2(448,56), new Color(0.02f,0.03f,0.08f,0.83f), true);
+            UiKit.Label("Caption", finalePanel, bottom, bottom, new Vector2(0,28), new Vector2(880,44), 24,
+                TextAnchor.MiddleCenter, UiKit.Cream).text = "강변 피날레     ·     " + style;
+            UiKit.Btn("SkipFinale", finalePanel, bottom, bottom, new Vector2(510,26), new Vector2(190,48),
+                "건너뛰기    Esc", 17, out _).onClick.AddListener(() => SkipFinale?.Invoke());
+        }
+
+        public void EndFinale()
+        {
+            finalePanel.gameObject.SetActive(false);
+            Destroy(finalePanel.gameObject);
+            finalePanel = null;
+            foreach (var child in beforeFinale) child.SetActive(true);
+            beforeFinale.Clear();
+            toastText.color = Color.clear;
+            reticle.gameObject.SetActive(false);
+            tagButton.gameObject.SetActive(false);
+        }
+
+        RectTransform legacyPanel;
+        public bool LegacyOpen => legacyPanel != null && legacyPanel.gameObject.activeSelf;
+        public void ShowLegacy(Economy eco, Action<Legacy> choose, NightReward result = default, PathStyle style = PathStyle.None)
+        {
+            SetHidden(false);
+            OpenDrawer(false);
+            completed = true;
+            resumeText.text = "완주 보상    N";
+            ShowNextNight(false, true);
+            if (legacyPanel != null) { legacyPanel.gameObject.SetActive(true); legacyPanel.SetAsLastSibling(); return; }
             Vector2 mid = Vector2.one * 0.5f;
-            legacyPanel = UiKit.Img("Legacy", root, UiKit.Round, mid, mid, Vector2.zero,
-                new Vector2(1110, 464), new Color(0.035f,0.05f,0.10f,0.98f), true).rectTransform;
-            UiKit.Label("Title", legacyPanel, mid, mid, new Vector2(0,160), new Vector2(960,60),
-                34, TextAnchor.MiddleCenter, UiKit.Cream).text = "축제 완주   /   다음 축제에 남길 능력";
-            UiKit.Label("Note", legacyPanel, mid, mid, new Vector2(0,94), new Vector2(1060,56),
+            var blocker = UiKit.Img("LegacyShade", root, null, mid, mid, Vector2.zero,
+                Vector2.zero, new Color(0.01f,0.02f,0.06f,0.36f));
+            blocker.raycastTarget = true;
+            legacyPanel = blocker.rectTransform;
+            legacyPanel.anchorMin = Vector2.zero;
+            legacyPanel.anchorMax = Vector2.one;
+            var content = UiKit.Img("Legacy", legacyPanel, UiKit.Round, mid, mid, Vector2.zero,
+                new Vector2(1110, 530), new Color(0.035f,0.05f,0.10f,0.98f), true).rectTransform;
+            UiKit.Label("Title", content, mid, mid, new Vector2(0,201), new Vector2(960,60),
+                34, TextAnchor.MiddleCenter, UiKit.Cream).text = "강변 축제 완주   ·   " + Economy.StyleName(style);
+            UiKit.Label("Result", content, mid, mid, new Vector2(0,150), new Vector2(1040,40),
+                21, TextAnchor.MiddleCenter, UiKit.Mint).text = result.Final ?
+                $"마지막 밤   {UiKit.Num(result.Cheers)} 환호     ·     별가루 +{result.Dust}     ·     관객 {eco.Guests}명" :
+                "다음 축제에 남길 능력을 선택하세요";
+            UiKit.Label("Note", content, mid, mid, new Vector2(0,94), new Vector2(1060,56),
                 18, TextAnchor.MiddleCenter, UiKit.Mint).text =
-                "선택하면 완주 기록을 보관하고 첫밤으로 돌아갑니다. 도감과 모든 영구 능력은 유지됩니다.\n금화 · 장비 · 관객은 초기화됩니다.";
+                "능력을 선택하면 완주 기록을 보관하고 첫밤으로 돌아갑니다. 도감과 모든 영구 능력은 유지됩니다.\n금화 · 장비 · 관객 · 별가루는 초기화됩니다.";
             string[] names = { "불꽃 기술자", "메아리", "단골손님" };
             string[] effects = { "시작 자동 발사대 +1", "수동 4발마다 추가 꽃과 위력 +50%", "1인 기본 소비 +0.05금/초" };
             for (int i = 0; i < names.Length; i++)
             {
                 int k = i;
-                var button = UiKit.Btn("Gift"+i, legacyPanel, mid, mid, new Vector2((i-1)*350,-30),
+                var button = UiKit.Btn("Gift"+i, content, mid, mid, new Vector2((i-1)*350,-30),
                     new Vector2(330,132), $"{i+1}   {names[i]}   Lv.{eco.Gifts[i]} → {eco.Gifts[i]+1}\n\n{effects[i]}", 17, out _);
                 button.onClick.AddListener(() => choose((Legacy)k));
             }
-            UiKit.Btn("Stay", legacyPanel, mid, mid, new Vector2(0,-160), new Vector2(420,52),
+            UiKit.Btn("Replay", content, mid, mid, new Vector2(-219,-171), new Vector2(388,54),
+                "피날레 다시 보기    R", 18, out _).onClick.AddListener(() => ReplayFinale?.Invoke());
+            UiKit.Btn("Stay", content, mid, mid, new Vector2(211,-171), new Vector2(430,54),
                 "자유 공연 계속하기   ·   N으로 다시 열기", 18, out _).onClick.AddListener(CloseLegacy);
         }
         public void CloseLegacy() => legacyPanel.gameObject.SetActive(false);
@@ -239,18 +295,21 @@ namespace Fireworks
         void BuildNextPanel()
         {
             nextPanel = UiKit.Rect("NextNight", root, Vector2.one, Vector2.one, new Vector2(-26, -4), new Vector2(460, 46));
-            var b1 = UiKit.Btn("Next", nextPanel, new Vector2(0, 0.5f), new Vector2(0, 0.5f), Vector2.zero, new Vector2(220, 44), "다음 밤  ·  Enter", 18, out var t1);
+            var b1 = UiKit.Btn("Next", nextPanel, new Vector2(0, 0.5f), new Vector2(0, 0.5f), Vector2.zero, new Vector2(220, 44), "다음 밤  ·  Enter", 18, out nextText);
             var lantern = UiKit.Img("Lantern", b1.transform, UiKit.SoftDot, new Vector2(0, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(18, 0), new Vector2(26, 26), Mats.Hex("#FFAE56"));
-            t1.rectTransform.anchoredPosition = new Vector2(12, 0);
+            nextText.rectTransform.anchoredPosition = new Vector2(12, 0);
             b1.onClick.AddListener(() => NextNightRequested?.Invoke());
             var b2 = UiKit.Btn("More", nextPanel, new Vector2(1, 0.5f), new Vector2(1, 0.5f), Vector2.zero, new Vector2(220, 44), "조금 더 쏘기", 18, out _);
             b2.onClick.AddListener(() => KeepPlayingRequested?.Invoke());
             dustHint = UiKit.Label("Dust", nextPanel, new Vector2(0.5f, 0), new Vector2(0.5f, 1), new Vector2(0, -1), new Vector2(480, 22), 16, TextAnchor.MiddleCenter, UiKit.Mint);
             resumeSettlement = UiKit.Btn("Settlement", root, Vector2.one, Vector2.one,
-                new Vector2(-26, -24), new Vector2(164, 44), "정산 보기    N", 18, out _);
+                new Vector2(-26, -24), new Vector2(164, 44), "정산 보기    N", 18, out resumeText);
             settlementGroup = nextPanel.gameObject.AddComponent<CanvasGroup>();
             resumeGroup = resumeSettlement.gameObject.AddComponent<CanvasGroup>();
-            resumeSettlement.onClick.AddListener(() => ShowNextNight(true));
+            resumeSettlement.onClick.AddListener(() => {
+                if (completed) ReopenLegacy?.Invoke();
+                else ShowNextNight(true);
+            });
             ShowNextNight(false);
         }
 
@@ -336,9 +395,10 @@ namespace Fireworks
             bottomLeftGroup.blocksRaycasts = bottomLeftGroup.alpha > 0f;
         }
 
-        public void SetNight(int night, long cheers, long target)
+        public void SetNight(int night, long cheers, long target, bool last, bool cleared)
         {
-            nightText.text = "NIGHT " + night.ToString("00");
+            nightText.text = cleared ? "자유 공연" : "NIGHT " + night.ToString("00");
+            nextText.text = last ? "피날레  ·  Enter" : "다음 밤  ·  Enter";
             targetCheers = cheers;
             targetNightGoal = target;
             if (NextNightVisible && (lastDustCheers != cheers || dustTarget != target))
@@ -578,6 +638,7 @@ namespace Fireworks
         void Update()
         {
             float dt = Time.unscaledDeltaTime;
+            if (finalePanel != null) return;
             bool covered = DrawerOpen || PickOpen || LegacyOpen;
             settlementGroup.alpha = resumeGroup.alpha = covered ? 0f : 1f;
             settlementGroup.blocksRaycasts = resumeGroup.blocksRaycasts = !covered;
