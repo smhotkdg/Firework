@@ -10,51 +10,41 @@ namespace Fireworks
     /// </summary>
     public sealed class DisplayMode : MonoBehaviour
     {
-        const string Key = "fw.display.windowed";
+        public static bool Windowed => GameOptions.Get(Option.Windowed) == 1;
+        public static void Toggle() => GameOptions.Step(Option.Windowed, 1, true);
 
-        static bool? wanted;
-        /// <summary>요청한 모드 (실제 전환은 다음 프레임에 일어난다).</summary>
-        public static bool Windowed => wanted ?? Screen.fullScreenMode == FullScreenMode.Windowed;
-        public static event System.Action Changed;
+        // Index zero preserves the previous automatic sizing policy.
+        public static Vector2Int Size(int index, bool windowed, int width, int height)
+        {
+            int w = windowed ? Mathf.FloorToInt(width * .92f) : width;
+            int h = windowed ? Mathf.Max(1, height - 48) : height;
+            int target = index switch { 1 => 720, 2 => 900, 3 => 1080, 4 => 1440, _ => 0 };
+            if (target == 0 && !windowed) return new Vector2Int(width,height);
+            if (target == 0) target = Mathf.RoundToInt(h * .86f);
+            // Preserve the monitor aspect for borderless ultrawide displays.
+            float aspect = windowed ? 16f / 9f : width / (float)height;
+            h = Mathf.Min(target, h, Mathf.FloorToInt(w / aspect + .001f));
+            return new Vector2Int(Mathf.RoundToInt(h * aspect),h);
+        }
+
+        public static Vector2Int RequestedSize()
+        {
+            var info = Screen.mainWindowDisplayInfo;
+            int w = info.width > 0 ? info.width : Screen.currentResolution.width;
+            int h = info.height > 0 ? info.height : Screen.currentResolution.height;
+            if (Windowed && info.workArea.width > 0 && info.workArea.height > 48)
+            {
+                w = info.workArea.width;
+                h = info.workArea.height;
+            }
+            return Size(GameOptions.Get(Option.Resolution), Windowed, Mathf.Max(320,w), Mathf.Max(180,h));
+        }
 
         public static void ApplySaved()
         {
-            Apply(PlayerPrefs.GetInt(Key, 0) == 1, false);
-        }
-
-        public static void Toggle() => Apply(!Windowed, true);
-
-        public static void Apply(bool windowed, bool save)
-        {
-            wanted = windowed;
-            var info = Screen.mainWindowDisplayInfo;
-            int dw = info.width > 0 ? info.width : Screen.currentResolution.width;
-            int dh = info.height > 0 ? info.height : Screen.currentResolution.height;
-            if (!windowed)
-            {
-                Screen.SetResolution(dw, dh, FullScreenMode.FullScreenWindow);
-            }
-            else
-            {
-                // 작업 영역(작업 표시줄 제외) 안에 제목 표시줄까지 들어오도록 여유를 둔다
-                var wa = info.workArea;
-                int aw = wa.width > 0 ? wa.width : dw;
-                int ah = wa.height > 0 ? wa.height : dh;
-                int h = Mathf.RoundToInt((ah - 48) * 0.86f);
-                int w = Mathf.RoundToInt(h * 16f / 9f);
-                if (w > aw * 0.92f)
-                {
-                    w = Mathf.RoundToInt(aw * 0.92f);
-                    h = Mathf.RoundToInt(w * 9f / 16f);
-                }
-                Screen.SetResolution(w, h, FullScreenMode.Windowed);
-            }
-            if (save)
-            {
-                PlayerPrefs.SetInt(Key, windowed ? 1 : 0);
-                PlayerPrefs.Save();
-            }
-            Changed?.Invoke();
+            if (Application.isEditor) return;
+            var size = RequestedSize();
+            Screen.SetResolution(size.x, size.y, Windowed ? FullScreenMode.Windowed : FullScreenMode.FullScreenWindow);
         }
 
         void Update()

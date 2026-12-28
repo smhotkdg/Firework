@@ -106,6 +106,7 @@ namespace Fireworks
             hud.SkipFinale += EndFinale;
             hud.ReopenLegacy += ShowCompletion;
             hud.ResetRequested += ResetProgress;
+            hud.ResumeRequested += () => SetPaused(false);
             hud.NextNightRequested += NextNight;
             hud.CoinArrived += () => sfx.PlayCoinTick();
             hud.KeepPlayingRequested += () => {
@@ -338,6 +339,11 @@ namespace Fireworks
 
         internal void SetPaused(bool p)
         {
+            if (!p)
+            {
+                sfx.EndPreview();
+                drawerChangedFrame = Time.frameCount;
+            }
             paused = p;
             Time.timeScale = p ? 0f : 1f;
             if (p && hud.Hidden) hud.SetHidden(false);

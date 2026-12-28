@@ -134,6 +134,15 @@ namespace Fireworks.EditorTools
                 Check("LAKE", !river.PetalHit && hit.PetalHit && hit.Cheers == 2 * river.Cheers && river.Cheers > 0, "direct double");
                 Check("LAKE", !late.PetalHit && late.Cheers == river.Cheers, "flight time matters");
             }
+            Check("OPTIONS", GameOptions.Limit(Option.Brightness,-5) == 3 && GameOptions.Limit(Option.Master,9) == 3 &&
+                GameOptions.Limit(Option.Effects,-1) == 0, "clamp");
+            Check("OPTIONS", DisplayMode.Size(0,false,2560,1080) == new Vector2Int(2560,1080) &&
+                DisplayMode.Size(1,false,2560,1080) == new Vector2Int(1707,720), "ultrawide aspect");
+            Check("OPTIONS", DisplayMode.Size(3,false,1920,1080) == new Vector2Int(1920,1080) &&
+                DisplayMode.Size(4,false,1920,1080) == new Vector2Int(1920,1080), "native bound");
+            var smallWindow = DisplayMode.Size(4,true,1366,728);
+            Check("OPTIONS", smallWindow.y <= 680 && smallWindow.x < 1366 &&
+                DisplayMode.Size(2,true,1920,1040) == new Vector2Int(1600,900), "work area");
             CheckRecovery();
             Check("AUDIO", Resources.Load<AudioClip>("Audio/SoftBloom") != null, "soft bloom");
             var tuning = Resources.Load<TextAsset>("FestivalTuning");

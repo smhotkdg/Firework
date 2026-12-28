@@ -10,6 +10,7 @@ namespace Fireworks
         void Awake()
         {
             FestivalTuning.Load();
+            GameOptions.Load();
             Application.targetFrameRate = -1;
             QualitySettings.vSyncCount = 1;
             if (!DemoDirector.Requested() && !Application.isEditor) DisplayMode.ApplySaved();
@@ -100,7 +101,7 @@ namespace Fireworks
             if (DemoDirector.RecoveryCheck) DemoDirector.PrepareRecovery();
             gc.Init(cam, fx, launcher, kids, world, hud, sfx, rack);
 
-            if (DemoDirector.Requested() || DemoDirector.RecoveryCheck || DemoDirector.ResetCheck || DemoDirector.FinaleTrial)
+            if (GameOptions.Checking || DemoDirector.Requested() || DemoDirector.RecoveryCheck || DemoDirector.ResetCheck || DemoDirector.FinaleTrial)
                 gameObject.AddComponent<DemoDirector>().Init(gc, hud);
         }
 

@@ -190,6 +190,51 @@ namespace Fireworks
             Application.Quit(1);
         }
 
+        IEnumerator CheckOptions()
+        {
+            yield return null;
+            GameOptions.RestoreDefaults();
+            gc.SetPaused(true);
+            yield return new WaitForSecondsRealtime(.35f);
+            Shot("defaults");
+            long tick = gc.Sim.Tick;
+            bool ok = ClickButton("MasterNext") && Mathf.Approximately(AudioListener.volume,.72f);
+            ok &= ClickButton("MasterNext") && AudioListener.volume == 0;
+            ok &= ClickButton("MasterPrev") && ClickButton("EffectsPrev") && ClickButton("AmbiencePrev");
+            ok &= ClickButton("BrightnessPrev") && ClickButton("BrightnessPrev") && ClickButton("ReduceFlashesNext");
+            ok &= ClickButton("WindowedNext");
+            yield return new WaitForSecondsRealtime(.4f);
+            ok &= ClickButton("ResolutionNext");
+            yield return new WaitForSecondsRealtime(.4f);
+            Shot("options");
+            yield return null;
+            GameOptions.Load();
+            ok &= gc.Sim.Tick == tick && GameOptions.Get(Option.Master) == 3 &&
+                GameOptions.Get(Option.Effects) == 9 && GameOptions.Get(Option.Ambience) == 9 &&
+                DisplayMode.Windowed && GameOptions.Get(Option.Resolution) == 1 &&
+                FireworkRenderer.I.Reduced && Mathf.Approximately(FireworkRenderer.I.Brightness,.8f);
+            log.WriteLine($"Settings read back ok={ok}, master={AudioListener.volume}, brightness={FireworkRenderer.I.Brightness}");
+            ok &= ClickButton("Resume") && !AudioListener.pause && Time.timeScale == 1;
+            yield return Fire(ShellType.Red,.5,.4);
+            yield return new WaitForSeconds(1);
+            Shot("reduced");
+            ok &= gc.Sim.Eco.TotalCheers == 10;
+            gc.SetPaused(true);
+            yield return null;
+            log.WriteLine($"Before defaults ok={ok} size={Screen.width}x{Screen.height} mode={Screen.fullScreenMode}");
+            ok &= ClickButton("DefaultOptions");
+            yield return new WaitForSecondsRealtime(.35f);
+            GameOptions.Load();
+            ok &= !DisplayMode.Windowed && GameOptions.Get(Option.Resolution) == 0 &&
+                !FireworkRenderer.I.Reduced && Mathf.Approximately(AudioListener.volume,.42f) &&
+                GameOptions.Get(Option.Effects) == 10 && GameOptions.Get(Option.Ambience) == 10;
+            if (!ok) GameOptions.RestoreDefaults();
+            gc.SetPaused(false);
+            log.WriteLine(ok ? "OPTIONS PASS" : "OPTIONS FAIL");
+            log.Close();
+            Application.Quit(ok ? 0 : 1);
+        }
+
         IEnumerator CheckReset()
         {
             yield return null;
@@ -238,7 +283,7 @@ namespace Fireworks
             gc.InputLocked = true;
             gc.AutoPick = !RecoveryCheck;
             Application.runInBackground = true;
-            StartCoroutine(RecoveryCheck ? CheckRecovery() : FinaleTrial ? PreviewFinale() : ResetCheck ? CheckReset() : Run());
+            StartCoroutine(GameOptions.Checking ? CheckOptions() : RecoveryCheck ? CheckRecovery() : FinaleTrial ? PreviewFinale() : ResetCheck ? CheckReset() : Run());
         }
 
         void Update()

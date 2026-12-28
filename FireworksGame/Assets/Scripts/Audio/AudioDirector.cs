@@ -17,17 +17,14 @@ namespace Fireworks
         AudioSource amb;
         int next;
 
-        const string VolumeKey = "Fireworks.Volume";
-        int volume;
+        AudioSource preview;
+        readonly Dictionary<AudioSource, float> baseLevels = new Dictionary<AudioSource, float>();
         static readonly float[] Mix = { 0f, 0.22f, 0.42f, 0.72f };
         static readonly string[] Names = { "음소거", "조용히", "부드럽게", "선명하게" };
         public string CycleVolume()
         {
-            volume = (volume + 1) % Mix.Length;
-            AudioListener.volume = Mix[volume];
-            PlayerPrefs.SetInt(VolumeKey, volume);
-            PlayerPrefs.Save();
-            return Names[volume];
+            GameOptions.Step(Option.Master, 1, true);
+            return MasterName;
         }
 
         readonly Dictionary<AudioClip, float> nextAllowed = new Dictionary<AudioClip, float>();
@@ -35,8 +32,7 @@ namespace Fireworks
         void Awake()
         {
             I = this;
-            volume = Mathf.Clamp(PlayerPrefs.GetInt(VolumeKey, 2), 0, Mix.Length - 1);
-            AudioListener.volume = Mix[volume];
+            GameOptions.Changed += ApplyMix;
             var r = new System.Random(99);
             softBloom = Resources.Load<AudioClip>("Audio/SoftBloom");
             launch = Make("launch", 0.55f, t => Launch(t, r));
@@ -64,9 +60,41 @@ namespace Fireworks
             filter.lowpassResonanceQ = 1f;
             amb.clip = ambience;
             amb.loop = true;
-            amb.volume = 0.22f;
+            preview = gameObject.AddComponent<AudioSource>();
+            preview.playOnAwake = false;
+            preview.ignoreListenerPause = true;
+            ApplyMix();
             amb.Play();
         }
+
+        public static string MasterName => Names[GameOptions.Get(Option.Master)];
+        void OnDestroy() => GameOptions.Changed -= ApplyMix;
+
+        void ApplyMix()
+        {
+            AudioListener.volume = Mix[GameOptions.Get(Option.Master)];
+            amb.volume = .22f * GameOptions.Gain(Option.Ambience);
+            foreach (var pair in baseLevels) pair.Key.volume = pair.Value * GameOptions.Gain(Option.Effects);
+            preview.Stop();
+        }
+
+        public void Preview(Option id)
+        {
+            preview.Stop();
+            bool background = id == Option.Ambience;
+            preview.clip = background ? ambience : coin;
+            preview.volume = background ? amb.volume : .4f * GameOptions.Gain(Option.Effects);
+            preview.Play();
+            previewUntil = Time.unscaledTime + 1.2f;
+        }
+
+        float previewUntil;
+        void Update()
+        {
+            if (preview.isPlaying && Time.unscaledTime >= previewUntil) preview.Stop();
+        }
+
+        public void EndPreview() => preview.Stop();
 
         // ---------- 재생 ----------
         AudioSource Src()
@@ -92,7 +120,8 @@ namespace Fireworks
             var s = Src();
             s.Stop();
             s.clip = c;
-            s.volume = vol / Mathf.Sqrt(1f + active * 0.55f);
+            baseLevels[s] = vol / Mathf.Sqrt(1f + active * 0.55f);
+            s.volume = baseLevels[s] * GameOptions.Gain(Option.Effects);
             s.panStereo = Mathf.Clamp(pan, -1f, 1f);
             s.pitch = Mathf.Min(1.05f, pitch * 0.93f);
             if (delay > 0f) s.PlayDelayed(delay); else s.Play();

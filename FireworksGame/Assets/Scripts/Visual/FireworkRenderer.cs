@@ -14,7 +14,9 @@ namespace Fireworks
         public float Now { get; private set; }
         public Vector3 Wind = new Vector3(0.55f, 0f, 0.1f);
         /// <summary>잔잔한 불꽃(§11) 대비용 섬광 배율.</summary>
-        public float FlashScale = 1f;
+        public bool Reduced => GameOptions.Get(Option.ReduceFlashes) != 0;
+        public float FlashScale => Reduced ? .2f : 1f;
+        public float Brightness => GameOptions.Gain(Option.Brightness);
 
         Camera cam;
         Vector3 camPos, camRight, camUp;
@@ -363,18 +365,18 @@ namespace Fireworks
 
                 float u = a / s.life;
                 float I = s.inten * (0.32f + 0.68f * Mathf.Exp(-a * 2.1f));
-                if (a < 0.07f) I *= Mathf.Lerp(2.4f, 1f, a / 0.07f);
+                if (!Reduced && a < 0.07f) I *= Mathf.Lerp(2.4f, 1f, a / 0.07f);
                 if (u > 0.62f)
                 {
                     float f = 1f - (u - 0.62f) / 0.38f;
                     I *= f * f;
                 }
-                if ((s.flags & FTwinkle) != 0)
+                if (!Reduced && (s.flags & FTwinkle) != 0)
                 {
                     float h = Hash(s.seed * 13.1f + Mathf.Floor(now * 24f));
                     I *= h > 0.4f ? 1.35f : 0.25f;
                 }
-                if ((s.flags & FGlitterEnd) != 0 && u > 0.5f)
+                if (!Reduced && (s.flags & FGlitterEnd) != 0 && u > 0.5f)
                 {
                     float h = Hash(s.seed * 7.3f + Mathf.Floor(now * 30f));
                     I *= h > 0.55f ? 2.2f : 0.08f;
@@ -576,7 +578,7 @@ namespace Fireworks
                 float a = now - f.birth;
                 float k = f.peak * ((1f - f.slow) * Mathf.Exp(-a * f.decay) + f.slow * Mathf.Exp(-a * 0.9f));
                 if (a > 0.05f && k < 0.01f) { flashLights.RemoveAt(i); continue; }
-                FrameLights.Add(new LightSrc { pos = f.pos, col = f.col * k, range = f.range, reflRadius = f.range * 0.09f, reflect = f.range > 20f });
+                FrameLights.Add(new LightSrc { pos = f.pos, col = f.col * (k * Brightness), range = f.range, reflRadius = f.range * 0.09f, reflect = f.range > 20f });
             }
         }
 
@@ -584,6 +586,8 @@ namespace Fireworks
         void Ribbon(Vector3 a, Vector3 b, float wa, float wb, float ia, float ib, Color32 c)
         {
             if (add.Quads >= add.Capacity) return;
+            ia *= Brightness;
+            ib *= Brightness;
             Vector3 d = b - a;
             Vector3 view = a - camPos;
             Vector3 side = Vector3.Cross(d, view);
@@ -599,6 +603,7 @@ namespace Fireworks
 
         void Sprite(QuadBatch qb, Vector3 c, float size, float inten, float shape, Color32 col)
         {
+            if (shape < 2f) inten *= Brightness;
             if (qb.Quads >= qb.Capacity || inten <= 0.0001f) return;
             Vector3 r = camRight * size, u = camUp * size;
             int q = qb.Quads++ * 4;

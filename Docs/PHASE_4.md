@@ -34,3 +34,24 @@ if ($run.ExitCode -ne 0 -or !(Select-String 'RECOVERY PASS' Logs/RestoreQA/demo_
 - Windows 빌드 오류 0건, 로직 검사 148개 통과. 손상, 누락, 잘못된 보상, 지원하지 않는 버전, 접근 오류, 복구 대기 중 파일 변경을 포함했다.
 - 1280×720에서 잘린 JSON을 감지하고 둘째 밤 375금 백업을 선택했다. 정산 선택 직후 쓰기 실패를 유도하고 재시도했다. 장면을 다시 열어 남은 진화 보상을 선택하고 다시 불러와 도감 2개, 밤 완주 1회, 중복 선택창 없음을 확인했다.
 - 별도 초기화 검사와 강변 첫날 검사가 통과했다. 일반 저장 파일의 해시는 유지됐다. 강제 전원 차단, 실제 디스크 용량 소진, 동시 실행 충돌은 시험하지 않았다. Unity 빌드 종료 시 기존 JobTempAlloc 경고가 남았다.
+
+## 4-2 음향과 화면 설정
+
+[일시정지 화면](Options.png) · [조작 안내](../README.md) · [다음 폴리싱 단계](POLISH.md)
+
+Esc 메뉴에서 조작 안내, 설정과 계속하기를 함께 제공한다. 전체 음량은 기존 M의 네 단계와 저장 키를 유지한다. 효과음과 환경음은 각각 0~100%이며 일시정지 중 예시 소리를 재생한다. 설정 기본값은 진행 초기화와 분리했다. 설정은 게임 저장 파일과 별개인 이 PC의 PlayerPrefs에 기록한다.
+
+창 모드는 작업 영역에 들어오는 16대 9, 전체화면은 모니터 비율을 유지한다. 해상도 선택값이 화면보다 크면 크기를 제한한다. 자동은 이전 창 크기 계산과 모니터 기본 해상도를 사용한다. 불꽃 밝기는 30~100%이며 섬광 감소는 순간광 계수를 20%로 낮추고 불씨의 급격한 밝기 증폭과 깜빡임을 줄인다. 기존 카메라는 고정이라 흔들림 조절은 넣지 않았다.
+
+### 검증 결과
+
+- Unity 로직 152개 통과, Windows 빌드 오류 0건. 해상도 계산은 1366픽셀 작업 영역, 1920×1080과 2560×1080을 포함했다.
+- 별도 설정 키로 전체 음량과 음소거, 효과음과 환경음 90%, 창 모드 1280×720, 불꽃 밝기 80%, 섬광 감소를 선택했다. 설정을 다시 읽고 일시정지 중 게임 시계 정지, 복귀 후 첫 발 10환호, 기본값 복원을 확인했다.
+- 첫날 진행, 초기화와 저장 복구 검사를 통과했다. 일반 저장 해시는 유지됐다. 실제 스피커 청취, 패드 실기와 여러 모니터 간 전환은 미검증이다. Unity 빌드 종료 시 기존 JobTempAlloc 경고가 남았다.
+
+```powershell
+Set-Location FireworksGame
+$flags = '-batchmode -fwplaytest -fwoptionscheck -fw720 -fwshots "{0}\Logs\Menu42" -logFile "{0}\Logs\Menu42.log"' -f $PWD
+$run = Start-Process .\Builds\Win64\FIREWORKS.exe -WindowStyle Hidden -ArgumentList $flags -Wait -PassThru
+if ($run.ExitCode -ne 0 -or !(Select-String 'OPTIONS PASS' Logs/Menu42/demo_log.txt -Quiet)) { throw '설정 검사 실패' }
+```
