@@ -8,7 +8,7 @@ namespace Fireworks
     public sealed class FestivalSave
     {
         public int version = 1;
-        public int night, cleared, dust, jackpots;
+        public int night, cleared, dust, jackpots, manualShots;
         public long total, cheers, gold, remainder, utc;
         public int[] levels, gifts, pendingForms;
         public Motif[] motifs;
@@ -28,7 +28,7 @@ namespace Fireworks
         {
             var e = sim.Eco;
             return new FestivalSave {
-                night = sim.Night, cleared = sim.NightsCleared, dust = sim.Stardust, jackpots = sim.JackpotCount,
+                night = sim.Night, cleared = sim.NightsCleared, dust = sim.Stardust, jackpots = sim.JackpotCount, manualShots = sim.ManualShots,
                 total = e.TotalCheers, cheers = e.NightCheers, gold = e.Gold, remainder = e.Remainder,
                 levels = (int[])e.Levels.Clone(), gifts = (int[])e.Gifts.Clone(), motifs = sim.Motifs.ToArray(),
                 style = e.Style, final = sim.FinalCleared, firstGift = sim.FirstCompletionGranted,
@@ -47,7 +47,7 @@ namespace Fireworks
                 (finaleReward.Night != 0 && (!final || !finaleReward.Final || finaleReward.Night != night ||
                  finaleReward.Target <= 0 || finaleReward.Cheers < finaleReward.Target || finaleReward.Dust < 0)))
                 throw new InvalidDataException("잘못된 피날레 기록");
-            if (cheers < 0 || cheers > total || dust < 0 || cleared < 0 || jackpots < 0 ||
+            if (manualShots < 0 || cheers < 0 || cheers > total || dust < 0 || cleared < 0 || jackpots < 0 ||
                 !Enum.IsDefined(typeof(PathStyle), style) || utc < 0 || utc > DateTime.MaxValue.Ticks ||
                 (pendingNight.Night != 0 && (final || pendingNight.Night != night - 1 ||
                  pendingNight.Target <= 0 || pendingNight.Cheers < pendingNight.Target || pendingNight.Final)))
@@ -60,7 +60,7 @@ namespace Fireworks
             foreach (var m in motifs)
                 if ((int)m < 1 || (int)m > MotifDefs.Count) throw new InvalidDataException("잘못된 도감 번호");
             var sim = new GameSim { Night = night, NightsCleared = cleared, Stardust = dust,
-                JackpotCount = jackpots, FirstCompletionGranted = firstGift, FinalCleared = final,
+                JackpotCount = jackpots, ManualShots = manualShots, FirstCompletionGranted = firstGift, FinalCleared = final,
                 FinaleReward = finaleReward, FinaleStyle = finaleReward.Final ? finaleStyle : style };
             var e = sim.Eco;
             Array.Copy(levels, e.Levels, levels.Length);

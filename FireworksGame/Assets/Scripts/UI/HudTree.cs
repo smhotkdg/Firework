@@ -39,7 +39,7 @@ namespace Fireworks
         }
 
         RectTransform treePanel, treeArea, tooltip;
-        Text treeGold, tipTitle, tipBody, tipCost, treeForm, treeGoal, routeText, treeNotice;
+        Text treeGuide, treeGold, tipTitle, tipBody, tipCost, treeForm, treeGoal, routeText, treeNotice;
         Button routeButton;
         static readonly UpgradeId[] Routes = { UpgradeId.Layer2, UpgradeId.Glitter, UpgradeId.Willow };
         int route;
@@ -124,8 +124,8 @@ namespace Fireworks
 
             var title = UiKit.Label("Title", treePanel, new Vector2(0, 1), new Vector2(0, 1), new Vector2(40, -30), new Vector2(400, 40), 30, TextAnchor.MiddleLeft, UiKit.Cream);
             title.text = "불꽃 나무";
-            var sub = UiKit.Label("Sub", treePanel, new Vector2(0, 1), new Vector2(0, 1), new Vector2(42, -72), new Vector2(700, 24), 16, TextAnchor.MiddleLeft, new Color(1f, 0.9f, 0.7f, 0.65f));
-            sub.text = "칸을 눌러 사세요  ·  산 칸 옆으로 새 가지가 열립니다";
+            treeGuide = UiKit.Label("Sub", treePanel, new Vector2(0, 1), new Vector2(0, 1), new Vector2(42, -72), new Vector2(700, 24), 16, TextAnchor.MiddleLeft, new Color(1f, 0.9f, 0.7f, 0.65f));
+
             treeForm = UiKit.Label("Form", treePanel, new Vector2(0, 1), new Vector2(0, 1), new Vector2(42, -104), new Vector2(900, 26), 19, TextAnchor.MiddleLeft, UiKit.Mint);
             var close = UiKit.Btn("Close", treePanel, Vector2.one, Vector2.one, new Vector2(-40, -26), new Vector2(208, 50), "닫기    U / Esc    ×", 20, out _);
             close.onClick.AddListener(() => { if (DrawerOpen) TagClicked?.Invoke(); });
@@ -267,6 +267,9 @@ namespace Fireworks
             if (!DrawerOpen) return;
             float dt = Time.unscaledDeltaTime;
             float t = Time.unscaledTime;
+            treeGuide.text = eco.HasLegacy ?
+                $"영구 능력    기술자 Lv.{eco.Gifts[(int)Legacy.Engineer]}    메아리 Lv.{eco.Gifts[(int)Legacy.Echo]}    단골손님 Lv.{eco.Gifts[(int)Legacy.Patron]}" :
+                "칸을 눌러 사세요  ·  산 칸 옆으로 새 가지가 열립니다";
             treeGold.text = $"{UiKit.Num(eco.Gold)}   +{eco.Income:0.00}/초";
             int form = Skills.Form(eco.Levels);
             treeForm.text = $"관객 {eco.Guests}/{eco.Capacity}  ·  대기 {UiKit.Num(eco.Waiting)}   /   주력  {Economy.StyleName(eco.Style)}   /   {Skills.FormName[form]}";

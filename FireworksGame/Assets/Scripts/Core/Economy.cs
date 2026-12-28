@@ -9,6 +9,7 @@ namespace Fireworks
     {
         public PathStyle Style;
         public int[] Gifts = new int[Enum.GetValues(typeof(Legacy)).Length];
+        public bool HasLegacy => Gifts[(int)Legacy.Engineer] > 0 || Gifts[(int)Legacy.Echo] > 0 || Gifts[(int)Legacy.Patron] > 0;
         public static PathStyle StyleFor(UpgradeId id) => id == UpgradeId.Halo ? PathStyle.Orbit :
             id == UpgradeId.Willow ? PathStyle.Rain : id == UpgradeId.Glitter ? PathStyle.Gold : PathStyle.None;
         public static string StyleName(PathStyle style) => style == PathStyle.Orbit ? "별의 궤도" :
@@ -65,13 +66,18 @@ namespace Fireworks
             return IsOpen(goal) ? goal : null;
         }
 
-        public void StepIncome()
+        public void StepIncome() => AddIncome(1);
+        public long EchoIncome() => AddIncome(Rules.TickRate / 4);
+
+        long AddIncome(int ticks)
         {
-            if (TotalCheers == 0) return;
+            if (TotalCheers == 0) return 0;
             const int unit = 100 * Rules.TickRate;
-            Remainder += Guests * Cents;
-            Gold += Remainder / unit;
+            Remainder += (long)Guests * Cents * ticks;
+            long earned = Remainder / unit;
+            Gold += earned;
             Remainder %= unit;
+            return earned;
         }
 
         public long AddCheers(long cheers, bool tip = false)
@@ -86,7 +92,13 @@ namespace Fireworks
         /// <summary>이번 밤의 상한에 닿았다.</summary>
         public bool IsMaxed(UpgradeId id) => Levels[(int)id] >= CapOf(id);
 
-        public long NextCost(UpgradeId id) => UpgradeDefs.Get(id).Cost(Levels[(int)id]);
+        public long NextCost(UpgradeId id)
+        {
+            // Gifted launchers count towards milestones but not the purchase price.
+            int paid = Level(id);
+            if (id == UpgradeId.AutoLauncher) paid = Math.Max(0, paid - Gifts[(int)Legacy.Engineer]);
+            return UpgradeDefs.Get(id).Cost(paid);
+        }
 
         public bool IsOpen(UpgradeId id) => UpgradeDefs.Get(id).UnlockNight <= Night && UpgradeDefs.ParentsMet(UpgradeDefs.Get(id), Levels);
 

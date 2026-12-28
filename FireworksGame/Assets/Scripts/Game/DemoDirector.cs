@@ -27,6 +27,7 @@ namespace Fireworks
         public static bool FinaleTrial => FestivalSave.Playtest && !Requested() &&
             Array.IndexOf(Environment.GetCommandLineArgs(), "-fwfinale") >= 0;
         static bool trialStarted;
+        static Legacy trialGift;
         static bool restarting;
         Hud hud;
 
@@ -37,7 +38,21 @@ namespace Fireworks
             if (restarting)
             {
                 bool fresh = sim.Night == 1 && !sim.FinalCleared && !hud.LegacyOpen &&
-                    sim.AutoCount == 1 && sim.Eco.Gifts[(int)Legacy.Engineer] == 1 && sim.HasMotif(Motif.Heart);
+                    sim.AutoCount == (trialGift == Legacy.Engineer ? 1 : 0) &&
+                    sim.Eco.Gifts[(int)trialGift] == 1 && sim.HasMotif(Motif.Heart) && sim.HasMotif(Motif.Saturn);
+                yield return new WaitForSeconds(0.35f);
+                if (trialGift == Legacy.Echo)
+                {
+                    for (int i = 0; i < 3; i++) yield return Fire(ShellType.Red, 0.5, 0.5);
+                    yield return new WaitForSeconds(0.85f);
+                    var echo = hud.GetComponentInChildren<Canvas>().transform.Find("BottomRight/Echo");
+                    fresh &= echo.GetComponent<Text>().text.Contains("다음 발");
+                }
+                Shot("restart");
+                hud.OpenDrawer(true);
+                yield return null;
+                Shot("legacy_tree");
+                log.WriteLine("gift=" + trialGift);
                 log.WriteLine(fresh ? "FINALE PASS" : "FINALE FAIL");
                 log.Close();
                 Application.Quit(fresh ? 0 : 1);
@@ -99,7 +114,8 @@ namespace Fireworks
             log.WriteLine($"style={style} frames={frame} replayAndSkip={ok} dust={dust}");
             log.Close();
             restarting = ok;
-            if (!ok || !ClickButton("Gift0")) { Debug.LogWarning("Gift selection failed"); Application.Quit(1); }
+            trialGift = style == PathStyle.Orbit ? Legacy.Engineer : style == PathStyle.Rain ? Legacy.Echo : Legacy.Patron;
+            if (!ok || !ClickButton("Gift" + (int)trialGift)) { Debug.LogWarning("Gift selection failed"); Application.Quit(1); }
             yield return new WaitForSecondsRealtime(4);
             Application.Quit(1);
         }

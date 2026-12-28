@@ -160,6 +160,7 @@ namespace Fireworks
         void StartFestival(Legacy reward)
         {
             if (!saveEnabled || !Sim.FinalCleared || !hud.LegacyOpen) return;
+            if (reward == Legacy.Engineer && Sim.Eco.Gifts[(int)reward] >= UpgradeDefs.Get(UpgradeId.AutoLauncher).Max) return;
             try
             {
                 FestivalSave.Capture(Sim).Write();
@@ -701,6 +702,7 @@ namespace Fireworks
             int chainStep = Mathf.Min(r.ChainN - 1, 8);
             float size = s.Manual ? 1f + 0.07f * chainStep : 0.72f + 0.04f * chainStep;
             var subCol = Color.Lerp(ShellDefs.MainColor(s.Shell), Color.white, 0.45f);
+            if (s.Manual && s.Snap.Echo) sub = "메아리  " + sub;
             if (lead) subCol = UiKit.Mint;
             if (s.Manual && s.Rapid) size *= 0.8f;
             if (s.Frenzy && !r.Jackpot) { subCol = new Color(1f, 0.6f, 0.85f); sub = "폭주  " + sub; }
@@ -916,6 +918,8 @@ namespace Fireworks
                 autoPickAt = -1f;
                 if (hud.PickOpen) { hud.PickKey(0); hud.PickEnter(); }
             }
+            hud.SetEcho(Sim.Eco.Gifts[(int)Legacy.Echo] > 0 && !hud.DrawerOpen && !hud.PickOpen
+                ? 4 - Sim.ManualShots % 4 : 0);
             hud.SetPerm(Sim.PermMult, Sim.Motifs.Count, Sim.Combos.Count);
             bool multi = Sim.MaxCharges > 1 || Sim.FrenzyUnlocked;
             string hint = Sim.InFrenzy ? "폭주!  꾹 누르세요" : usingPad ? (multi ? "A  꾹 눌러 연사" : "A  발사") : (firstBloomSeen && multi ? "꾹 눌러 연사" : "클릭 · Space  발사");

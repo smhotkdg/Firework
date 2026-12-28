@@ -454,6 +454,44 @@ namespace Fireworks.EditorTools
                     next.Stardust == 0 && next.Eco.Gifts[(int)Legacy.Patron] == 1, "fresh run");
             }
 
+            {
+                var completed = new GameSim { FinalCleared = true };
+                completed.AddMotif(Motif.Heart);
+                completed.AddMotif(Motif.Star);
+                var echo = FestivalSave.Next(completed, Legacy.Echo);
+                echo.Eco.GrantFreeLevel(UpgradeId.Petals);
+                for (int i = 0; i < 3; i++) { echo.TryFireManual(0.5, 0.5); Run(echo, 120); }
+                var resumed = JsonUtility.FromJson<FestivalSave>(JsonUtility.ToJson(FestivalSave.Capture(echo))).Restore();
+                var fourth = resumed.TryFireManual(0.5, 0.5);
+                Check("ECHO-RESUME", fourth.Snap.Echo && fourth.Snap.M1 == Motif.Heart && fourth.ManualPower == 1.5,
+                    "fourth shot after loading");
+                Run(resumed, 120);
+                for (int i = 0; i < 3; i++) { resumed.TryFireManual(0.5, 0.5); Run(resumed, 120); }
+                var eighth = resumed.TryFireManual(0.5, 0.5);
+                Check("ECHO-ROTATE", eighth.Snap.M1 == Motif.Star && eighth.Snap.Echo, "even album rotation");
+                var income = new Economy();
+                income.AddCheers(1);
+                for (int i = 0; i < 8; i++) income.EchoIncome();
+                Check("ECHO-INCOME", income.Gold == 1 && income.Remainder == 0, "quarter seconds accumulate");
+                var engineer = FestivalSave.Next(completed, Legacy.Engineer);
+                var auto = UpgradeId.AutoLauncher;
+                var normal = new GameSim();
+                Check("ENGINEER-FREE", engineer.AutoCount == 1 && engineer.Eco.NextCost(auto) == normal.Eco.NextCost(auto)
+                    && engineer.AutoBasePerSecond(1) == normal.AutoBasePerSecond(1) * 2, "free launcher and double auto");
+                engineer.Eco.Gold = 100;
+                engineer.Eco.GrantFreeLevel(UpgradeId.Petals);
+                Check("ENGINEER-BUY", engineer.Eco.TryBuy(auto) && engineer.AutoCount == 2 &&
+                    engineer.Eco.NextCost(auto) == UpgradeDefs.Get(auto).Cost(1), "only paid units raise cost");
+                engineer.FinalCleared = true;
+                var twice = FestivalSave.Next(engineer, Legacy.Engineer);
+                Check("ENGINEER-STACK", twice.AutoCount == 2 && twice.AutoBonus == 2 && twice.Eco.NextCost(auto) ==
+                    normal.Eco.NextCost(auto), "launchers stack, multiplier does not");
+                var sample = Capture(twice);
+                Run(twice, 200);
+                Check("ENGINEER-SHOT", sample.Count > 0 && !sample[0].Shot.Manual &&
+                    sample[0].Shot.AutoMult == 2 * AutoRules.MilestoneMult(2), "real auto shot");
+            }
+
             // MOTIF: 후보 셋은 가진 모양을 빼고 결정적으로 뽑히고, 손 발사는 도감을 차례로 돈다. 도감 한 칸 +8%
             {
                 var s = new GameSim { Jackpots = false };

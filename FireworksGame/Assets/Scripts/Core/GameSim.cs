@@ -90,6 +90,7 @@ namespace Fireworks
         public bool Jackpots = true;
         public int JackpotCount;
         int manualSinceJackpot;
+        public double AutoBonus => Eco.Gifts[(int)Legacy.Engineer] > 0 ? 2.0 : 1.0;
         public int AutoCount => Eco.Levels[(int)UpgradeId.AutoLauncher];
 
         // ---------- 밤 진행과 불꽃 도감 ----------
@@ -223,8 +224,8 @@ namespace Fireworks
             snap.Perm = PermMult;
             snap.MotifCount = Motifs.Count;
             snap.ComboCount = Combos.Count;
-            if ((snap.Style != PathStyle.None || Eco.Gifts[(int)Legacy.Engineer] + Eco.Gifts[(int)Legacy.Echo] + Eco.Gifts[(int)Legacy.Patron] > 0) &&
-                (Skills.Rays(snap.L) == 1 || (manual ? manualShapeIndex : id) % 4 != 3))
+            bool special = snap.Style != PathStyle.None || Eco.HasLegacy;
+            if (special && (Skills.Rays(snap.L) == 1 || (manual ? ManualShots : id) % 4 != 3))
             {
                 snap.M1 = snap.M2 = Motif.None;
                 return;
@@ -232,7 +233,8 @@ namespace Fireworks
             var show = ShowList();
             int n = show.Count;
             if (n == 0) { snap.M1 = snap.M2 = Motif.None; return; }
-            int idx = manual ? manualShapeIndex % n : (int)(((uint)id * 2654435761u) % (uint)n);
+            // The album advances once per special shot, even with an even number of shapes.
+            int idx = manual ? (special ? ManualShots / 4 : ManualShots) % n : (int)(((uint)id * 2654435761u) % (uint)n);
             snap.M1 = show[idx];
             snap.M2 = Skills.Form(snap.L) >= 6 && n >= 2 ? show[(idx + 1 + (manual ? 0 : id % Math.Max(1, n - 1))) % n] : Motif.None;
             if (snap.M2 == snap.M1) snap.M2 = Motif.None;
@@ -246,7 +248,7 @@ namespace Fireworks
         public int Charges = 1;
         long nextChargeTick;
         long nextShotTick;
-        int manualShapeIndex;
+        public int ManualShots { get; internal set; }
         ShellType lastManualShell = ShellType.Cyan;
         long lastManualLaunchTick = -9999;
         /// <summary>폭주 게이지 (쏜 발 수). HeatMax에 닿으면 폭주.</summary>
@@ -398,10 +400,10 @@ namespace Fireworks
                 Rapid = rapid,
             };
             int echoes = Eco.Gifts[(int)Legacy.Echo];
-            s.Snap.Echo = echoes > 0 && (manualShapeIndex + 1) % 4 == 0;
+            s.Snap.Echo = echoes > 0 && ManualShots % 4 == 3;
             if (s.Snap.Echo) s.ManualPower *= 1 + 0.5 * echoes;
             ChooseMotifs(ref s.Snap, s.Id, true);
-            manualShapeIndex++;
+            ManualShots = ManualShots == int.MaxValue ? 0 : ManualShots + 1;
             pending.Add(s);
             lastManualLaunchTick = Tick;
             Launched?.Invoke(s);
@@ -530,7 +532,7 @@ namespace Fireworks
                 Id = id, Shell = shell, U = Clamp01(u), V = Clamp01(v),
                 LaunchTick = Tick, BloomTick = bloomTick,
                 Track = 1 + lane, LauncherId = 1 + launcherIdx, Manual = false, Snap = CurrentSnapshot(),
-                Weight = weight, AutoMult = AutoRules.MilestoneMult(AutoCount),
+                Weight = weight, AutoMult = AutoRules.MilestoneMult(AutoCount) * AutoBonus,
             };
             ChooseMotifs(ref s.Snap, s.Id, false);
             pending.Add(s);
@@ -566,7 +568,7 @@ namespace Fireworks
         {
             if (count <= 0) return 0;
             double B = Skills.BaseValue(Eco.Levels);
-            return B * Skills.AutoFactor(Eco.Levels) * count * AutoRules.MilestoneMult(count) * Rules.TickRate / AutoPeriodTicks;
+            return B * Skills.AutoFactor(Eco.Levels) * count * AutoRules.MilestoneMult(count) * AutoBonus * Rules.TickRate / AutoPeriodTicks;
         }
 
         /// <summary>손맛 배율: 손으로 계속 쏘면 자동 공연 초당 환호의 ManualShare만큼을 더 번다.</summary>
@@ -615,6 +617,7 @@ namespace Fireworks
                 Jackpot = jackpot,
             };
             br.GoldGained = Eco.AddCheers(cheers, s.Manual && s.VolleyIndex == 0);
+            if (s.Manual && s.Snap.Echo) br.GoldGained += Eco.EchoIncome();
             if (s.Manual) ManualPrimaryCount++;
 
             Bloomed?.Invoke(br);

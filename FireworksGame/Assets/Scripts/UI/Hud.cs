@@ -16,6 +16,7 @@ namespace Fireworks
         RectTransform root;
         CanvasGroup topLeftGroup, bottomLeftGroup, hudGroup;
 
+        Text echoHint;
         Text nightText, cheersText, goldText, upgradeHint, fireHint, toastText;
         RectTransform progressFill;
         Image upgradeDot, cooldownFill, coinIcon;
@@ -73,7 +74,7 @@ namespace Fireworks
             string next = e.Guests == e.Capacity ? "만석 · 대기 " + UiKit.Num(e.Waiting) + SeatHint(e) :
                 "다음 손님 " + e.UntilGuest + " 환호";
             audience.text = $"관객 {e.Guests}/{e.Capacity}    +{e.Income:0.00} 금/초    {next}" +
-                (e.Night == 1 ? $"\n첫밤   관객 {e.Guests}/25명   ·   " + (e.Special ? "특별 연출 완료" : "겹꽃 / 반짝임 / 버드나무 중 하나") : "");
+                (e.Night == 1 ? $"\n첫밤 {e.Guests}/25명  ·  " + (e.Special ? "특별 연출 완료" : "겹꽃·반짝임·버드나무 중 하나") : "");
         }
         long shownGold = -1;
 
@@ -150,6 +151,8 @@ namespace Fireworks
 
             // 오른쪽 아래: 발사 힌트, 재사용 대기, 탄종 (188×50)
             var br = UiKit.Rect("BottomRight", root, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-26, 22), new Vector2(188, 50));
+            echoHint = UiKit.Label("Echo", br, Vector2.one, Vector2.one, new Vector2(-122, 25),
+                new Vector2(210, 24), 17, TextAnchor.MiddleRight, UiKit.Mint);
             fireHint = UiKit.Label("FireHint", br, new Vector2(1, 0), new Vector2(1, 0), new Vector2(0, 10), new Vector2(188, 24), 19, TextAnchor.LowerRight, UiKit.Cream);
             UiKit.Img("CdBg", br, UiKit.Round, new Vector2(1, 0), new Vector2(1, 0), new Vector2(0, 0), new Vector2(120, 4), new Color(1, 1, 1, 0.14f), true);
             cooldownFill = UiKit.Img("CdFill", br, UiKit.Round, new Vector2(1, 0), new Vector2(1, 0), new Vector2(0, 0), new Vector2(120, 4), UiKit.Vermilion, true);
@@ -277,12 +280,23 @@ namespace Fireworks
                 18, TextAnchor.MiddleCenter, UiKit.Mint).text =
                 "능력을 선택하면 완주 기록을 보관하고 첫밤으로 돌아갑니다. 도감과 모든 영구 능력은 유지됩니다.\n금화 · 장비 · 관객 · 별가루는 초기화됩니다.";
             string[] names = { "불꽃 기술자", "메아리", "단골손님" };
-            string[] effects = { "시작 자동 발사대 +1", "수동 4발마다 추가 꽃과 위력 +50%", "1인 기본 소비 +0.05금/초" };
+            int engineer = eco.Gifts[(int)Legacy.Engineer], echo = eco.Gifts[(int)Legacy.Echo];
+            int patron = eco.Gifts[(int)Legacy.Patron];
+            string[] effects = {
+                $"시작 발사대 {engineer} → {engineer+1}대\n자동 환호 2배" + (engineer > 0 ? " 유지" : ""),
+                $"수동 4발마다 위력 +{(echo+1)*50}%\n관객 수입 0.25초분 추가",
+                $"관객 1인당 기본 소비\n{0.25+patron*0.05:0.00} → {0.30+patron*0.05:0.00}금/초"
+            };
             for (int i = 0; i < names.Length; i++)
             {
                 int k = i;
                 var button = UiKit.Btn("Gift"+i, content, mid, mid, new Vector2((i-1)*350,-30),
                     new Vector2(330,132), $"{i+1}   {names[i]}   Lv.{eco.Gifts[i]} → {eco.Gifts[i]+1}\n\n{effects[i]}", 17, out _);
+                if (k == (int)Legacy.Engineer && engineer >= UpgradeDefs.Get(UpgradeId.AutoLauncher).Max)
+                {
+                    button.interactable = false;
+                    button.GetComponentInChildren<Text>().text = "불꽃 기술자   ·   최대 단계";
+                }
                 button.onClick.AddListener(() => choose((Legacy)k));
             }
             UiKit.Btn("Replay", content, mid, mid, new Vector2(-219,-171), new Vector2(388,54),
@@ -426,6 +440,11 @@ namespace Fireworks
         static readonly Color FrenzyPink = new Color(1f, 0.5f, 0.8f);
 
         /// <summary>발사 칸: 장전 막대, 탄창 칸, 폭주 게이지.</summary>
+        public void SetEcho(int remaining)
+        {
+            echoHint.text = remaining == 0 ? "" : remaining == 1 ? "다음 발 · 메아리" : $"메아리까지 {remaining}발";
+        }
+
         public void SetFire(float readiness, string hint, int charges, int maxCharges, bool heatOn, float heat01, bool frenzy)
         {
             fireHint.text = hint;

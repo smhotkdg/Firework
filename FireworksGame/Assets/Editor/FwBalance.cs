@@ -8,7 +8,7 @@ namespace Fireworks.EditorTools
     /// 경제 시뮬레이션: -executeMethod Fireworks.EditorTools.FwBalance.RunBatch → Logs/balance.txt
     /// 세 전략(손으로 연쇄 / 보통 / 자동 관람)이 밤마다 목표에 닿는 시간을 잰다.
     /// </summary>
-    public static class FwBalance
+    public static partial class FwBalance
     {
         enum Style { Active, Casual, Idle }
 
@@ -31,9 +31,9 @@ namespace Fireworks.EditorTools
         /// <summary>보정: 활발한 플레이 기준 밤마다 이 시간(분)이 걸리도록 목표를 잡는다.</summary>
         static readonly double[] Minutes = { 0, 2.5, 4, 5, 5, 6, 6, 7, 7, 8, 8 };
 
-        static void Run(Style style, StringBuilder sb, double[] calibrate)
+        static GameSim Run(Style style, StringBuilder sb, double[] calibrate, GameSim start = null, RunTrace trace = null)
         {
-            var sim = new GameSim();
+            var sim = start ?? new GameSim();
             sb.AppendLine("== " + style + " ==");
             long maxTicks = 60L * 60 * 60 * 4; // 4시간
             long nightStart = 0;
@@ -83,7 +83,8 @@ namespace Fireworks.EditorTools
                             if (c < bc) { bc = c; best = d; }
                         }
                         if (best == null) break;
-                        sim.Eco.TryBuy(best.Id);
+                        if (!sim.Eco.TryBuy(best.Id)) throw new System.InvalidOperationException("Purchase failed");
+                        trace?.Buy(sim, best.Id);
                         lastBuy = sim.Tick;
                         sim.OnPurchased(best.Id);
                         buys++;
@@ -96,7 +97,8 @@ namespace Fireworks.EditorTools
                     double min = (sim.Tick - nightStart) / 3600.0;
                     var r = sim.AdvanceNight();
                     var ch = sim.MotifChoices();
-                    if (ch.Count > 0) sim.AddMotif(ch[0]);
+                    if (!r.Final && ch.Count > 0) sim.AddMotif(ch[0]);
+                    trace?.Night(sim, r, buys, nightStart);
                     double lastFrac = (lastBuy - nightStart) / (double)System.Math.Max(1, sim.Tick - nightStart);
                     sb.AppendLine($"night {r.Night,2}: {min,6:0.0} min  lastbuy {lastFrac,4:0%}  (total {sim.Tick / 3600.0,6:0.0})  target {r.Target,12:#,0}  dust +{r.Dust}  perm x{r.NewMult:0.##}  auto {sim.AutoCount}  buys {buys}  form {Skills.Form(sim.Eco.Levels)}  motifs {sim.Motifs.Count}  combos {sim.Combos.Count}  fire {sim.Eco.Levels[(int)UpgradeId.Ignite]}/{sim.Eco.Levels[(int)UpgradeId.Magazine]}/{sim.Eco.Levels[(int)UpgradeId.Rapid]}/{sim.Eco.Levels[(int)UpgradeId.Volley]}/{sim.Eco.Levels[(int)UpgradeId.Frenzy]}  gold {sim.Eco.Gold:#,0}");
                     nightStart = sim.Tick;
@@ -104,6 +106,7 @@ namespace Fireworks.EditorTools
             }
             if (calibrate != null) { sb.AppendLine("targets: " + string.Join(", ", found)); UpgradeDef.CostTargets = NightDefs.Target; }
             if (!sim.FinalCleared) sb.AppendLine($"stopped at night {sim.Night}, cheers {sim.Eco.NightCheers:#,0} / {sim.NightTarget:#,0}");
+            return sim;
         }
         static long Nice(long v)
         {
