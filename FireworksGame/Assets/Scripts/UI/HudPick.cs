@@ -79,7 +79,9 @@ namespace Fireworks
             }
             pickContinue = UiKit.Btn("Continue", pickPanel, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -120), new Vector2(320, 54), "계속  ·  Enter", 22, out _);
             pickContinue.onClick.AddListener(() => { if (PickOpen && linesShown >= pickLineText.Count) { ClosePick(); PickContinue?.Invoke(); } });
-            pickFooter = UiKit.Label("Footer", pickPanel, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -270), new Vector2(1200, 28), 18, TextAnchor.MiddleCenter, new Color(1f, 0.9f, 0.75f, 0.6f));
+            UiKit.Img("FooterShade", pickPanel, UiKit.Round, Vector2.one * 0.5f, Vector2.one * 0.5f,
+                new Vector2(0,-270), new Vector2(824,44), new Color(0.025f,0.04f,0.1f,0.9f), true);
+            pickFooter = UiKit.Label("Footer", pickPanel, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -270), new Vector2(814, 28), 18, TextAnchor.MiddleCenter, UiKit.Cream);
             pickPanel.gameObject.SetActive(false);
         }
 

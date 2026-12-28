@@ -83,13 +83,17 @@ namespace Fireworks
         void Shot(string name)
         {
             string path = Path.Combine(dir, name + ".png");
-            if (Application.isBatchMode)
+            // A hidden Windows swap chain can return black frames. Capture the same
+            // viewport through the camera after measuring the normal overlay.
+            bool layout = Array.IndexOf(Environment.GetCommandLineArgs(), "-fwlayout") >= 0;
+            if (Application.isBatchMode || layout)
             {
                 var camera = Camera.main;
                 var canvas = hud.GetComponentInChildren<Canvas>();
                 var oldMode = canvas.renderMode;
                 bool small = Array.IndexOf(Environment.GetCommandLineArgs(), "-fw720") >= 0;
-                var target = RenderTexture.GetTemporary(small ? 1280 : 1600, small ? 720 : 900, 24);
+                var target = RenderTexture.GetTemporary(layout ? Screen.width : small ? 1280 : 1600,
+                    layout ? Screen.height : small ? 720 : 900, 24);
                 var oldTarget = RenderTexture.active;
                 camera.targetTexture = target;
                 canvas.renderMode = RenderMode.ScreenSpaceCamera;
@@ -258,8 +262,114 @@ namespace Fireworks
             Application.Quit(ok ? 0 : 1);
         }
 
+        static Rect ScreenBounds(Transform item)
+        {
+            var corners = new Vector3[4];
+            ((RectTransform)item).GetWorldCorners(corners);
+            return Rect.MinMaxRect(corners[0].x, corners[0].y, corners[2].x, corners[2].y);
+        }
+
+        IEnumerator LayoutReview()
+        {
+            gc.AutoPick = false;
+            yield return new WaitForSeconds(0.6f);
+            var root = hud.GetComponentInChildren<Canvas>().transform;
+            log.WriteLine($"window {Screen.width}x{Screen.height} {Screen.fullScreenMode}");
+            var e = gc.Sim.Eco;
+            gc.Sim.Night = 9;
+            SetBloomScore(13);
+            SetLv(UpgradeId.Glitter, 1);
+            SetLv(UpgradeId.Market, 1);
+            SetLv(UpgradeId.Mat, 1);
+            SetLv(UpgradeId.Ignite, 5);
+            e.Gold = 1000000000000000L;
+            e.AddCheers(1200);
+            gc.Sim.CyanUnlocked = true;
+            bool ok = true;
+            bool Fits(string path)
+            {
+                var item = root.Find(path);
+                if (!item || !item.gameObject.activeInHierarchy) return false;
+                Rect b = ScreenBounds(item);
+                bool fits = b.width > 1 && b.height > 1 && b.xMin >= -1 && b.yMin >= -1 &&
+                    b.xMax <= Screen.width + 1 && b.yMax <= Screen.height + 1;
+                if (!fits) log.WriteLine($"Offscreen {path} {b}");
+                return fits;
+            }
+            float maxError = 0;
+            foreach (int count in new[] { 30, 60 })
+            {
+                for (int i = gc.Sim.AutoCount; i < count; i++) gc.Buy(UpgradeId.AutoLauncher);
+                yield return new WaitForSeconds(3.4f);
+                ok &= gc.Sim.AutoCount == count;
+                foreach (var aim in new[] { new Vector2(0.5f,0.5f), Vector2.up, Vector2.one, new Vector2(0.5f,1) })
+                {
+                    yield return Fire(ShellType.Red, aim.x, aim.y);
+                    yield return new WaitForSeconds(0.98f);
+                    hud.Toast("연쇄 기회  ·  발사");
+                    hud.Banner("5연쇄!", "×2.5  ·  최고 배율", UiKit.Mint, 1f);
+                    yield return new WaitForSeconds(0.18f);
+                    Canvas.ForceUpdateCanvases();
+                    var ring = root.Find("Reticle");
+                    Vector2 point = ring.position;
+                    ok &= ring.gameObject.activeInHierarchy && !root.Find("Toast").GetComponent<Text>().enabled;
+                    ok &= Fits("Banner") && !ScreenBounds(ring).Overlaps(ScreenBounds(root.Find("Banner")));
+                    foreach (float z in PerfSpace.DepthZ)
+                        maxError = Mathf.Max(maxError, Vector2.Distance(point,
+                            gc.Perf.WorldToScreen(gc.Perf.SkyToWorld(aim.x, aim.y, z))));
+                    if (!gc.Perf.ViewportToSky(Camera.main.ScreenToViewportPoint(point), out var back) ||
+                        Vector2.Distance(back, aim) > 0.001f) ok = false;
+                    Shot($"auto{count}_{aim.x*2:0}_{aim.y*2:0}");
+                    yield return null;
+                }
+            }
+            log.WriteLine($"auto={gc.Sim.AutoCount} maxErrorPx={maxError:F3} aimChecks={ok}");
+            ok &= maxError < 1f;
+            hud.SetHidden(true);
+            yield return null;
+            ok &= !root.GetComponent<CanvasGroup>().blocksRaycasts;
+            hud.SetHidden(false);
+            gc.ForceAim(0.5, 0.5);
+            e.AddCheers(gc.Sim.NightTarget);
+            gc.Sim.CheckProgress();
+            yield return new WaitForSeconds(0.45f);
+            Canvas.ForceUpdateCanvases();
+            ok &= Fits("NextNight/Dust") && Fits("NextNight/Next") && Fits("NextNight/More") &&
+                !ScreenBounds(root.Find("NextNight")).Overlaps(ScreenBounds(root.Find("Banner")));
+            Shot("goal");
+            yield return null;
+            ok &= hud.NextNightVisible && ClickButton("UpgradeTag");
+            yield return new WaitForSeconds(0.45f);
+            Canvas.ForceUpdateCanvases();
+            ok &= Fits("Tree/Close") && Fits("Tree/Area/Node AutoLauncher/Fill");
+            ok &= !root.Find("Banner").gameObject.activeSelf &&
+                root.Find("NextNight").GetComponent<CanvasGroup>().alpha == 0;
+            Shot("tree");
+            yield return null;
+            ok &= hud.DrawerOpen && ClickButton("Close");
+            yield return null;
+            ok &= ClickButton("Next");
+            yield return new WaitForSecondsRealtime(3f);
+            Canvas.ForceUpdateCanvases();
+            for (int i = 0; i < 3; i++)
+            {
+                ok &= Fits("Pick/Card" + i);
+                if (i > 0) ok &= !ScreenBounds(root.Find("Pick/Card" + i)).Overlaps(
+                    ScreenBounds(root.Find("Pick/Card" + (i-1))));
+            }
+            Shot("cards");
+            yield return null;
+            ok &= hud.PickOpen && ClickButton("Card1");
+            yield return new WaitForSeconds(0.5f);
+            ok &= !hud.PickOpen && gc.Sim.Night == 10;
+            log.WriteLine(ok ? "LAYOUT PASS" : "LAYOUT FAIL");
+            log.Close();
+            Application.Quit(ok ? 0 : 1);
+        }
+
         IEnumerator Run()
         {
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-fwlayout") >= 0) { yield return LayoutReview(); yield break; }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-fwfirstnight") >= 0) { yield return FirstNight(); yield break; }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-fwforms") >= 0) { yield return Forms(); yield break; }
             yield return new WaitForSeconds(2.5f);

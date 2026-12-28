@@ -51,12 +51,18 @@ namespace Fireworks
                 coins[i] = new Coin { rt = img.rectTransform, img = img };
             }
 
-            banner = UiKit.Rect("Banner", root, new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0, -103), new Vector2(1000, 120));
+            banner = UiKit.Rect("Banner", root, new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0, -36), new Vector2(820, 70));
+            UiKit.Img("Shade", banner, UiKit.Round, Vector2.one * 0.5f, Vector2.one * 0.5f,
+                Vector2.zero, new Vector2(795, 70), new Color(0.018f, 0.03f, 0.08f, 0.72f), true);
             bannerGlow = UiKit.Img("Glow", banner, UiKit.SoftDot, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900, 170), new Color(1f, 0.75f, 0.3f, 0.25f));
             bannerGlow.raycastTarget = false;
-            bannerTitle = UiKit.Label("Title", banner, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 14), new Vector2(1000, 60), 41, TextAnchor.MiddleCenter, UiKit.Cream);
+            bannerTitle = UiKit.Label("Title", banner, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 12), new Vector2(820, 36), 30, TextAnchor.MiddleCenter, UiKit.Cream);
             bannerTitle.fontStyle = FontStyle.Bold;
-            bannerSub = UiKit.Label("Sub", banner, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -36), new Vector2(1000, 32), 20, TextAnchor.MiddleCenter, UiKit.Cream);
+            bannerSub = UiKit.Label("Sub", banner, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -20), new Vector2(820, 24), 18, TextAnchor.MiddleCenter, UiKit.Cream);
+            bannerSub.horizontalOverflow = HorizontalWrapMode.Wrap;
+            bannerSub.resizeTextForBestFit = true;
+            bannerSub.resizeTextMinSize = 14;
+            bannerSub.resizeTextMaxSize = 18;
             var shadow = bannerTitle.gameObject.AddComponent<Shadow>();
             shadow.effectColor = new Color(0.05f, 0.02f, 0f, 0.6f);
             shadow.effectDistance = new Vector2(2, -3);
@@ -73,6 +79,7 @@ namespace Fireworks
             bannerGlow.color = new Color(col.r, col.g, col.b, 0.22f);
             bannerHold = hold;
             bannerT = 0f;
+            toastText.enabled = false;
             banner.gameObject.SetActive(true);
         }
 
@@ -159,7 +166,7 @@ namespace Fireworks
                 bannerT += dt;
                 float t = bannerT;
                 float a = t < 0.12f ? t / 0.12f : (t > bannerHold ? Mathf.Max(0f, 1f - (t - bannerHold) / 0.45f) : 1f);
-                float s = t < 0.12f ? Mathf.Lerp(1.6f, 0.95f, t / 0.12f) : (t < 0.3f ? Mathf.Lerp(0.95f, 1f, (t - 0.12f) / 0.18f) : 1f + (t - 0.3f) * 0.02f);
+                float s = Mathf.SmoothStep(0.88f, 1f, t / 0.16f);
                 banner.localScale = Vector3.one * s;
                 var tc = bannerTitle.color;
                 bannerTitle.color = new Color(tc.r, tc.g, tc.b, a);

@@ -684,8 +684,7 @@ namespace Fireworks
             // 하늘의 보상: 점수와 실제 득점 배율, 연쇄 수
             // 꽃 오른쪽 위 바깥에 두되 화면 밖으로 나가면 왼쪽으로 넘긴다
             Vector2 sp = Perf.WorldToScreen(w + cam.transform.right * R * 1.16f + Vector3.up * R * 0.45f);
-            if (sp.x > cam.pixelWidth - 300f) sp = Perf.WorldToScreen(w - cam.transform.right * R * 1.25f + Vector3.up * R * 0.45f);
-            sp.y = Mathf.Min(sp.y, cam.pixelHeight - 140f);
+
             bool lead = s.Manual && s.VolleyIndex == 0;
             string sub = lead ? "직접" : "";
             if (r.ChainN >= 2) sub += (lead ? "  " : "") + "×" + FormatMult(r.Multiplier) + "   " + r.ChainN + "연쇄";
@@ -704,7 +703,7 @@ namespace Fireworks
             if (!quiet)
             {
                 if (lead) focusUntil = Time.time + 0.55f;
-                hud.ShowPopup(sp, "+" + UiKit.Num(r.Cheers), sub, subCol, size);
+                hud.ShowPopup(sp, Perf.WorldToScreen(w), "+" + UiKit.Num(r.Cheers), sub, subCol, size, lead || r.Jackpot);
                 if (s.Manual && s.Rapid) lastRapidPopup = Time.time;
             }
             hud.PulseCheers();
@@ -864,7 +863,7 @@ namespace Fireworks
                 float ph = (Time.time * 1.4f) % 1f;
                 fx.DrawRingNow(pw, Mathf.Lerp(R * 0.42f, R * 0.08f, ph), pc, 0.9f * (1f - ph * 0.6f), 1f);
             }
-            hud.SetReticle(screen, PredictPx(), cand, !paused && !hud.Hidden && !hud.PickOpen);
+            hud.SetReticle(screen, PredictPx(), cand, !paused && !hud.Hidden && !hud.PickOpen && !hud.LegacyOpen);
 
             // HUD
             cornerFade = Mathf.MoveTowards(cornerFade, firstBloomSeen ? 1f : 0f, Time.unscaledDeltaTime * 1.5f);

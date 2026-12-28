@@ -38,11 +38,12 @@ namespace Fireworks
             public Text main, sub;
             public float t = 99f;
             public Vector2 pos;
-            public float size = 1f;
+            public float size = 1f, width;
+            public Rect travel;
+            public bool priority;
         }
 
         readonly Popup[] popups = new Popup[5];
-        int popupNext;
 
         // 발사대 태그
         Button tagButton;
@@ -66,6 +67,7 @@ namespace Fireworks
             if (!seat.HasValue) return "";
             return $"  ·  {UpgradeDefs.Get(seat.Value).Name} {UiKit.Num(e.NextCost(seat.Value))}금";
         }
+        CanvasGroup settlementGroup, resumeGroup;
         public void SetAudience(Economy e)
         {
             string next = e.Guests == e.Capacity ? "만석 · 대기 " + UiKit.Num(e.Waiting) + SeatHint(e) :
@@ -103,16 +105,16 @@ namespace Fireworks
             }
 
             BuildCorners();
-            BuildReticle();
             BuildPopups();
             BuildTag();
             BuildTree();
             BuildNextPanel();
             BuildPause();
             BuildJuice();
+            BuildReticle();
             BuildPick();
 
-            toastText = UiKit.Label("Toast", root, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -106), new Vector2(900, 40), 22, TextAnchor.MiddleCenter, UiKit.Cream);
+            toastText = UiKit.Label("Toast", root, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -22), new Vector2(820, 40), 22, TextAnchor.MiddleCenter, UiKit.Cream);
             toastText.color = new Color(1, 1, 1, 0);
         }
 
@@ -121,7 +123,11 @@ namespace Fireworks
             // 왼쪽 위: 밤 번호, 환호/목표, 5px 진행선 (330×58)
             var tl = UiKit.Rect("TopLeft", root, new Vector2(0, 1), new Vector2(0, 1), new Vector2(26, -20), new Vector2(330, 58));
             audience = UiKit.Label("Audience", tl, new Vector2(0,1), new Vector2(0,1),
-                new Vector2(0,-48), new Vector2(560,64), 18, TextAnchor.UpperLeft, UiKit.Mint, true);
+                new Vector2(0,-48), new Vector2(510,54), 18, TextAnchor.UpperLeft, UiKit.Mint, true);
+            audience.horizontalOverflow = HorizontalWrapMode.Wrap;
+            audience.resizeTextForBestFit = true;
+            audience.resizeTextMinSize = 13;
+            audience.resizeTextMaxSize = 18;
             topLeftGroup = tl.gameObject.AddComponent<CanvasGroup>();
             nightText = UiKit.Label("Night", tl, new Vector2(0, 1), new Vector2(0, 1), Vector2.zero, new Vector2(120, 28), 22, TextAnchor.MiddleLeft, UiKit.Cream, true);
             cheersText = UiKit.Label("Cheers", tl, new Vector2(0, 1), new Vector2(0, 1), new Vector2(124, 0), new Vector2(206, 28), 22, TextAnchor.MiddleLeft, UiKit.Cream, true);
@@ -164,6 +170,15 @@ namespace Fireworks
             reticle = UiKit.Rect("Reticle", root, Vector2.zero, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(30, 30));
             predictRing = UiKit.Img("Predict", reticle, UiKit.Ring, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(200, 200), new Color(1f, 0.9f, 0.7f, 0.12f));
             reticleRing = UiKit.Img("Ring", reticle, UiKit.Ring, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(26, 26), new Color(1f, 0.9f, 0.7f, 0.85f));
+            // A dark edge and a light centre remain readable over both flash and sky.
+            foreach (Vector2 dir in new[] { Vector2.left, Vector2.right, Vector2.up, Vector2.down })
+            {
+                Vector2 mid = Vector2.one * 0.5f;
+                var size = dir.x == 0 ? new Vector2(2.5f, 8) : new Vector2(8, 2.5f);
+                UiKit.Img("TickEdge", reticle, null, mid, mid, dir * 18, size + Vector2.one * 3,
+                    new Color(0.015f,0.025f,0.07f,0.96f));
+                UiKit.Img("Tick", reticle, null, mid, mid, dir * 18, size, UiKit.Cream);
+            }
             var outline = reticleRing.gameObject.AddComponent<Outline>();
             outline.effectDistance = new Vector2(1.6f, -1.6f);
             outline.effectColor = new Color(0.02f, 0.04f, 0.12f, 0.92f);
@@ -223,16 +238,18 @@ namespace Fireworks
 
         void BuildNextPanel()
         {
-            nextPanel = UiKit.Rect("NextNight", root, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -24), new Vector2(460, 46));
+            nextPanel = UiKit.Rect("NextNight", root, Vector2.one, Vector2.one, new Vector2(-26, -4), new Vector2(460, 46));
             var b1 = UiKit.Btn("Next", nextPanel, new Vector2(0, 0.5f), new Vector2(0, 0.5f), Vector2.zero, new Vector2(220, 44), "다음 밤  ·  Enter", 18, out var t1);
             var lantern = UiKit.Img("Lantern", b1.transform, UiKit.SoftDot, new Vector2(0, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(18, 0), new Vector2(26, 26), Mats.Hex("#FFAE56"));
             t1.rectTransform.anchoredPosition = new Vector2(12, 0);
             b1.onClick.AddListener(() => NextNightRequested?.Invoke());
             var b2 = UiKit.Btn("More", nextPanel, new Vector2(1, 0.5f), new Vector2(1, 0.5f), Vector2.zero, new Vector2(220, 44), "조금 더 쏘기", 18, out _);
             b2.onClick.AddListener(() => KeepPlayingRequested?.Invoke());
-            dustHint = UiKit.Label("Dust", nextPanel, new Vector2(0.5f, 0), new Vector2(0.5f, 1), new Vector2(0, -4), new Vector2(580, 26), 17, TextAnchor.MiddleCenter, UiKit.Mint);
+            dustHint = UiKit.Label("Dust", nextPanel, new Vector2(0.5f, 0), new Vector2(0.5f, 1), new Vector2(0, -1), new Vector2(480, 22), 16, TextAnchor.MiddleCenter, UiKit.Mint);
             resumeSettlement = UiKit.Btn("Settlement", root, Vector2.one, Vector2.one,
                 new Vector2(-26, -24), new Vector2(164, 44), "정산 보기    N", 18, out _);
+            settlementGroup = nextPanel.gameObject.AddComponent<CanvasGroup>();
+            resumeGroup = resumeSettlement.gameObject.AddComponent<CanvasGroup>();
             resumeSettlement.onClick.AddListener(() => ShowNextNight(true));
             ShowNextNight(false);
         }
@@ -311,8 +328,11 @@ namespace Fireworks
         public void SetCornersVisible(float topLeft, float bottomLeft)
         {
             // 나무 화면이 열려 있으면 모서리 정보는 숨긴다 (나무에 금화가 따로 보인다)
-            topLeftGroup.alpha = DrawerOpen ? 0f : topLeft;
-            bottomLeftGroup.alpha = DrawerOpen ? 0f : bottomLeft;
+            // Reserve the upper left corner while the player aims through the counters.
+            var aim = reticle.anchoredPosition;
+            bool near = reticle.gameObject.activeSelf && aim.x < 615 && aim.y > root.rect.height - 176;
+            topLeftGroup.alpha = DrawerOpen || PickOpen || near ? 0f : topLeft;
+            bottomLeftGroup.alpha = DrawerOpen || PickOpen ? 0f : bottomLeft;
             bottomLeftGroup.blocksRaycasts = bottomLeftGroup.alpha > 0f;
         }
 
@@ -414,16 +434,40 @@ namespace Fireworks
             predictRing.color = new Color(UiKit.Mint.r, UiKit.Mint.g, UiKit.Mint.b, 0.6f);
         }
 
-        public void ShowPopup(Vector2 screen, string main, string sub, Color subColor, float size = 1f)
+        public void ShowPopup(Vector2 screen, Vector2 origin, string main, string sub, Color subColor, float size, bool priority)
         {
-            var p = popups[popupNext];
+            if (Hidden || DrawerOpen || PickOpen || LegacyOpen) return;
+            Popup p = null;
+            foreach (var slot in popups)
+            {
+                if (slot.t > 0.8f) { p = slot; break; }
+                if (priority && (p == null || (p.priority && !slot.priority) ||
+                    (p.priority == slot.priority && slot.t > p.t))) p = slot;
+            }
+            if (p == null) return;
+            p.priority = priority;
             p.size = size;
-            popupNext = (popupNext + 1) % popups.Length;
             p.t = 0f;
             p.pos = ScreenToCanvas(screen);
             p.main.text = main;
             p.sub.text = sub;
             p.sub.color = subColor;
+            p.width = Mathf.Max(p.main.preferredWidth, p.sub.preferredWidth);
+            float width = 1.12f * size * p.width;
+            if (p.pos.x + width > root.rect.width - 16f)
+                p.pos.x = 2f * ScreenToCanvas(origin).x - p.pos.x - width;
+            p.pos.x = Mathf.Clamp(p.pos.x, 16f, root.rect.width - width - 16f);
+            p.pos.y = Mathf.Min(p.pos.y, root.rect.height - 180f - 36f * size);
+            // Include the entire rise and scale animation. Only the label is suppressed.
+            p.travel = new Rect(p.pos.x - 5f, p.pos.y - 32f * size, width + 10f, 70f * size + 22f);
+            foreach (var other in popups)
+            {
+                if (p == other || other.t > 0.8f || !p.travel.Overlaps(other.travel)) continue;
+                var drop = priority ? other : p;
+                drop.t = 99f;
+                drop.rt.gameObject.SetActive(false);
+                if (drop == p) return;
+            }
             p.rt.gameObject.SetActive(true);
         }
 
@@ -534,11 +578,20 @@ namespace Fireworks
         void Update()
         {
             float dt = Time.unscaledDeltaTime;
+            bool covered = DrawerOpen || PickOpen || LegacyOpen;
+            settlementGroup.alpha = resumeGroup.alpha = covered ? 0f : 1f;
+            settlementGroup.blocksRaycasts = resumeGroup.blocksRaycasts = !covered;
+            if (covered)
+            {
+                bannerT = 99f;
+                banner.gameObject.SetActive(false);
+            }
             UpdateJuice(dt);
             UpdatePick();
             // 하늘 보상: 0.8초 동안 살짝 떠오르며 사라짐
             foreach (var p in popups)
             {
+                if (covered) p.t = 1f;
                 if (p.t > 0.8f) { if (p.rt.gameObject.activeSelf) p.rt.gameObject.SetActive(false); continue; }
                 p.t += dt;
                 float u = p.t / 0.8f;
@@ -546,12 +599,18 @@ namespace Fireworks
                 float scale = p.t < 0.08f ? Mathf.Lerp(0.7f, 1.12f, p.t / 0.08f) : Mathf.Lerp(1.12f, 1f, Mathf.Clamp01((p.t - 0.08f) / 0.12f));
                 p.rt.anchoredPosition = p.pos + new Vector2(0, 22f * (1f - (1f - u) * (1f - u)));
                 p.rt.localScale = Vector3.one * scale * p.size;
+                // Hide a passing score while it would cover the current manual aim.
+                Vector2 offset = reticle.anchoredPosition - p.rt.anchoredPosition;
+                float width = p.width * scale * p.size;
+                if (reticle.gameObject.activeSelf && offset.x >= -24f && offset.x <= width + 24f &&
+                    Mathf.Abs(offset.y) <= 32f * scale * p.size + 24f) a = 0f;
                 p.main.color = new Color(UiKit.Cream.r, UiKit.Cream.g, UiKit.Cream.b, a);
                 var sc = p.sub.color;
                 p.sub.color = new Color(sc.r, sc.g, sc.b, a);
             }
 
-            toastTime += dt;
+            toastText.enabled = !banner.gameObject.activeSelf && !DrawerOpen && !PickOpen;
+            if (toastText.enabled) toastTime += dt;
             float ta = toastTime < 0.25f ? toastTime / 0.25f : (toastTime > 2.6f ? Mathf.Max(0, 1f - (toastTime - 2.6f) / 0.6f) : 1f);
             toastText.color = new Color(UiKit.Cream.r, UiKit.Cream.g, UiKit.Cream.b, ta);
 
