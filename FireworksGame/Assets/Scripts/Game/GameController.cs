@@ -60,31 +60,34 @@ namespace Fireworks
             crowd = gameObject.AddComponent<CrowdView>();
             Sim = new GameSim();
             saveEnabled = !DemoDirector.Requested();
-            if (saveEnabled && System.IO.File.Exists(FestivalSave.FileName))
+            var review = saveEnabled ? SaveReview.Inspect(FestivalSave.FileName) : null;
+            if (review != null && review.State != SaveReview.Status.Empty && review.State != SaveReview.Status.Ready)
             {
-                try
+                saveEnabled = false;
+                enabled = false;
+                hud.SetCornersVisible(0,0);
+                hud.ShowRecovery(review, () => UnityEngine.SceneManagement.SceneManager.LoadScene(
+                    UnityEngine.SceneManagement.SceneManager.GetActiveScene().name));
+                return;
+            }
+            if (review?.State == SaveReview.Status.Ready)
+            {
+                var data = review.Data;
+                Sim = review.Game;
+                pendingNight = data.pendingNight;
+                if (!Sim.FinalCleared && data.pendingForms != null)
                 {
-                    var data = JsonUtility.FromJson<FestivalSave>(System.IO.File.ReadAllText(FestivalSave.FileName));
-                    Sim = data.Restore();
-                    pendingNight = data.pendingNight;
-                    if (!Sim.FinalCleared && data.pendingForms != null)
-                    {
-                        foreach (int form in data.pendingForms)
-                            if (form > 0 && form < Skills.FormName.Length) tierPicks.Enqueue(form);
-                        if (tierPicks.Count > 0) pickDelay = 1.5f;
-                    }
-                    long seconds = System.Math.Min(7200L, System.Math.Max(0L, (System.DateTime.UtcNow.Ticks - data.utc) / System.TimeSpan.TicksPerSecond));
-                    long away = (long)(seconds * Sim.Eco.Income * 0.5);
-                    Sim.Eco.Gold += away;
-                    if (away > 0) { SaveNow(); offlineGold = away; }
-                    rack.SetCount(Sim.AutoCount, false);
-                    firstBloomSeen = Sim.Eco.TotalCheers > 0;
+                    foreach (int form in data.pendingForms) tierPicks.Enqueue(form);
+                    if (tierPicks.Count > 0) pickDelay = 1.5f;
                 }
-                catch (System.Exception ex)
-                {
-                    saveEnabled = false;
-                    Debug.LogWarning(ex);
-                }
+                long seconds = data.utc == 0 ? 0 : System.Math.Min(7200L, System.Math.Max(0L,
+                    (System.DateTime.UtcNow.Ticks - data.utc) / System.TimeSpan.TicksPerSecond));
+                offlineGold = (long)(seconds * Sim.Eco.Income * 0.5);
+                Sim.Eco.Gold += offlineGold;
+                saveAt = Time.unscaledTime + 15f;
+                if (offlineGold > 0) SaveNow();
+                rack.SetCount(Sim.AutoCount, false);
+                firstBloomSeen = Sim.Eco.TotalCheers > 0;
             }
             if (FestivalSave.Lake) Sim.Petals = new PetalRound();
             Perf = new PerfSpace(cam);
@@ -115,30 +118,44 @@ namespace Fireworks
             hud.PickContinue += () => { if (pendingNight.Night != 0) BeginNight(); };
             if (Mouse.current != null) lastMouse = Mouse.current.position.ReadValue();
             hud.SetCornersVisible(0, 0);
-            if (!saveEnabled && !DemoDirector.Requested()) hud.Toast("저장 파일 확인 필요 · 덮어쓰기가 중지되었습니다");
+            if (review?.State == SaveReview.Status.Ready)
+                hud.Toast($"이어하기  ·  {Sim.Night}번째 밤   /   {UiKit.Num(Sim.Eco.Gold)}금" +
+                    (offlineGold > 0 ? "   ·   자리 비운 동안 +" + UiKit.Num(offlineGold) + "금" : ""));
             else if (FestivalSave.Playtest) hud.Toast("첫날 체험  ·  다시 실행하면 처음부터 시작합니다");
-            else hud.Toast(offlineGold > 0 ? "자리 비운 동안 +" + UiKit.Num(offlineGold) + "금" : NightDefs.NameKo[Sim.Night]);
+            else hud.Toast(NightDefs.NameKo[Sim.Night]);
             if (Sim.GoalReached) hud.ShowNextNight(true);
             if (Sim.FinalCleared && saveEnabled) ShowCompletion();
             else if (pendingNight.Night != 0) ShowSettlement(pendingNight);
         }
 
-        bool saveEnabled;
+        bool saveEnabled, writeFailed;
         float saveAt;
         long offlineGold;
         void SaveNow()
         {
-            if (!saveEnabled || hud.PickOpen) return;
+            if (!saveEnabled) return;
             try
             {
                 var snapshot = FestivalSave.Capture(Sim, pendingNight, tierPicks.ToArray());
                 snapshot.Write();
+                hud.SaveWarning(false, SaveNow);
+                if (writeFailed) hud.Toast("저장을 다시 시작했습니다");
+                writeFailed = false;
             }
-            catch (System.Exception ex) { Debug.LogWarning(ex); hud.Toast("저장 실패 · 디스크를 확인하세요"); }
+            catch (System.Exception ex)
+            {
+                Debug.LogWarning(ex);
+                writeFailed = true;
+                hud.SaveWarning(true, SaveNow);
+            }
             saveAt = Time.unscaledTime + 15f;
         }
 
-        void OnApplicationQuit() => SaveNow();
+        int quitSaveFrame = -1;
+        void OnApplicationQuit()
+        {
+            if (quitSaveFrame != Time.frameCount) SaveNow();
+        }
 
         void ResetProgress()
         {
@@ -183,7 +200,7 @@ namespace Fireworks
             if (FinalePlaying) return;
 
             if (hud.LegacyOpen) return;
-            if (Time.unscaledTime >= saveAt && saveEnabled && !hud.PickOpen) SaveNow();
+            if (Time.unscaledTime >= saveAt && saveEnabled && (!hud.PickOpen || writeFailed)) SaveNow();
             if (!paused && !hud.PickOpen)
             {
                 acc += Time.deltaTime;
@@ -233,7 +250,15 @@ namespace Fireworks
             }
             if (paused)
             {
-                if (kb != null && kb.qKey.wasPressedThisFrame) Application.Quit();
+                if (kb != null && kb.qKey.wasPressedThisFrame)
+                {
+                    SaveNow();
+                    if (!writeFailed)
+                    {
+                        quitSaveFrame = Time.frameCount;
+                        Application.Quit();
+                    }
+                }
                 if (pad != null && pad.buttonEast.wasPressedThisFrame) SetPaused(false);
                 return;
             }

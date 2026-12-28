@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
 
@@ -18,6 +19,69 @@ namespace Fireworks.EditorTools
         {
             log.Add((ok ? "PASS " : "FAIL ") + id + "  " + detail);
             if (!ok) fails++;
+        }
+
+        static void CheckRecovery()
+        {
+            string dir = Path.Combine(Application.temporaryCachePath, "recovery-" + Guid.NewGuid());
+            Directory.CreateDirectory(dir);
+            string path = Path.Combine(dir,"festival.json");
+            try
+            {
+                Check("RECOVERY", SaveReview.Inspect(path).State == SaveReview.Status.Empty, "empty slot");
+                Check("RECOVERY", SaveReview.Inspect(dir).State == SaveReview.Status.Unavailable, "inaccessible slot protected");
+                var snapshot = FestivalSave.Capture(new GameSim());
+                snapshot.gold = 170;
+                snapshot.WriteTo(path + ".bak");
+                var missing = SaveReview.Inspect(path);
+                Check("RECOVERY", missing.State == SaveReview.Status.Recoverable && !File.Exists(path), "missing primary");
+                missing.Apply();
+                Check("RECOVERY", SaveReview.Inspect(path).Game.Eco.Gold == 170, "missing restored");
+                File.WriteAllText(path,"{");
+                var damaged = SaveReview.Inspect(path);
+                Check("RECOVERY", damaged.State == SaveReview.Status.Recoverable && damaged.Source == ".bak" &&
+                    File.ReadAllText(path) == "{", "inspection is read only");
+                damaged.Apply();
+                Check("RECOVERY", Directory.GetFiles(dir,"*.damaged-*").Any(f => File.ReadAllText(f) == "{") &&
+                    SaveReview.Inspect(path + ".bak").Game.Eco.Gold == 170, "corrupt file and backup kept");
+                snapshot.utc++;
+                snapshot.gold = 250;
+                snapshot.WriteTo(path + ".tmp");
+                Check("RECOVERY", SaveReview.Inspect(path).Game.Eco.Gold == 170, "valid primary wins");
+                File.WriteAllText(path,"{");
+                var newer = SaveReview.Inspect(path);
+                Check("RECOVERY", newer.Source == ".tmp" && newer.Data.gold == 250, "latest valid fallback");
+                File.WriteAllText(path,"changed");
+                bool stale = false;
+                try { newer.Apply(); } catch (IOException) { stale = true; }
+                Check("RECOVERY", stale && File.ReadAllText(path) == "changed", "stale review refused");
+                SaveReview.Inspect(path).Apply();
+                Check("RECOVERY", SaveReview.Inspect(path).Game.Eco.Gold == 250, "interrupted write recovered");
+                snapshot.version = 2;
+                File.WriteAllText(path,JsonUtility.ToJson(snapshot));
+                var future = SaveReview.Inspect(path);
+                bool locked = false;
+                try { future.Apply(); } catch (InvalidOperationException) { locked = true; }
+                Check("RECOVERY", locked && future.State == SaveReview.Status.Unsupported &&
+                    File.ReadAllText(path) == JsonUtility.ToJson(snapshot), "newer version protected");
+                File.WriteAllText(path,"{");
+                File.WriteAllText(path + ".bak","{");
+                File.WriteAllText(path + ".tmp","{");
+                var broken = SaveReview.Inspect(path);
+                Check("RECOVERY", broken.State == SaveReview.Status.Damaged, "no usable fallback");
+                broken.Apply();
+                Check("RECOVERY", SaveReview.Inspect(path).Game.Eco.Gold == 0 &&
+                    File.ReadAllText(path + ".bak") == "{", "explicit restart");
+                snapshot.version = 1;
+                snapshot.pendingForms = new[] { 99 };
+                File.WriteAllText(path, JsonUtility.ToJson(snapshot));
+                Check("RECOVERY", SaveReview.Inspect(path).State == SaveReview.Status.Damaged, "invalid reward");
+            }
+            finally
+            {
+                foreach (string file in Directory.GetFiles(dir)) File.Delete(file);
+                Directory.Delete(dir);
+            }
         }
 
         static List<BloomResult> Capture(GameSim s)
@@ -70,6 +134,7 @@ namespace Fireworks.EditorTools
                 Check("LAKE", !river.PetalHit && hit.PetalHit && hit.Cheers == 2 * river.Cheers && river.Cheers > 0, "direct double");
                 Check("LAKE", !late.PetalHit && late.Cheers == river.Cheers, "flight time matters");
             }
+            CheckRecovery();
             Check("AUDIO", Resources.Load<AudioClip>("Audio/SoftBloom") != null, "soft bloom");
             var tuning = Resources.Load<TextAsset>("FestivalTuning");
             Check("TUNING", tuning && JsonUtility.FromJson<FestivalTuning>(tuning.text).Valid(), "v1");

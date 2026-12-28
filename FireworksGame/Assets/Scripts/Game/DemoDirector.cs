@@ -22,6 +22,76 @@ namespace Fireworks
 
         public static bool Requested() => Array.IndexOf(Environment.GetCommandLineArgs(), "-fwdemo") >= 0;
 
+        public static bool RecoveryCheck => Application.isBatchMode && FestivalSave.Playtest && !Requested() &&
+            Array.IndexOf(Environment.GetCommandLineArgs(), "-fwrecoverycheck") >= 0;
+        static int recoveryStep;
+
+        public static void PrepareRecovery()
+        {
+            if (!RecoveryCheck || recoveryStep != 0) return;
+            var sim = new GameSim();
+            sim.Eco.AddCheers(sim.NightTarget);
+            sim.CheckProgress();
+            var reward = sim.AdvanceNight();
+            sim.Eco.Gold = 375;
+            FestivalSave.Capture(sim, reward, new[] { 1 }).WriteTo(FestivalSave.FileName + ".bak");
+            File.WriteAllText(FestivalSave.FileName, "{");
+        }
+
+        IEnumerator CheckRecovery()
+        {
+            yield return null;
+            string path = FestivalSave.FileName;
+            if (recoveryStep == 0)
+            {
+                Shot("recovery");
+                bool safe = !gc.enabled && gc.Sim.Tick == 0 && File.ReadAllText(path) == "{";
+                recoveryStep++;
+                log.Close();
+                if (!safe || !ClickButton("ApplyRecovery")) Application.Quit(1);
+                yield break;
+            }
+            bool ok = gc.enabled && gc.Sim.Night == 2 && gc.Sim.Eco.Gold >= 375 && gc.Sim.NightsCleared == 1;
+            if (recoveryStep == 1)
+            {
+                yield return new WaitForSecondsRealtime(2.1f);
+                Shot("reward");
+                ok &= hud.PickOpen && SaveReview.Inspect(path).Data.pendingNight.Night == 1;
+                Directory.CreateDirectory(path + ".tmp");
+                hud.PickKey(0);
+                yield return null;
+                Shot("write_failed");
+                ok &= !hud.PickOpen && gc.Sim.Motifs.Count == 1 && SaveReview.Inspect(path).Data.pendingNight.Night == 1;
+                Directory.Delete(path + ".tmp");
+                ok &= ClickButton("RetrySave") && SaveReview.Inspect(path).Data.pendingNight.Night == 0;
+                recoveryStep++;
+                log.Close();
+                if (!ok) { Application.Quit(1); yield break; }
+                UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name);
+                yield break;
+            }
+            if (recoveryStep == 2)
+            {
+                ok &= !hud.PickOpen && gc.Sim.Motifs.Count == 1;
+                yield return new WaitForSecondsRealtime(3.2f);
+                Shot("evolution");
+                ok &= hud.PickOpen && SaveReview.Inspect(path).Data.pendingForms.Length == 1;
+                hud.PickKey(0);
+                ok &= !hud.PickOpen && SaveReview.Inspect(path).Data.pendingForms.Length == 0;
+                recoveryStep++;
+                log.Close();
+                if (!ok) { Application.Quit(1); yield break; }
+                UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name);
+                yield break;
+            }
+            yield return new WaitForSecondsRealtime(1.9f);
+            ok &= !hud.PickOpen && gc.Sim.Motifs.Count == 2;
+            Shot("resume");
+            log.WriteLine(ok ? "RECOVERY PASS" : "RECOVERY FAIL");
+            log.Close();
+            Application.Quit(ok ? 0 : 1);
+        }
+
         public static bool ResetCheck => Application.isBatchMode && FestivalSave.Playtest && !Requested() &&
             Array.IndexOf(Environment.GetCommandLineArgs(), "-fwresetcheck") >= 0;
         public static bool FinaleTrial => FestivalSave.Playtest && !Requested() &&
@@ -166,9 +236,9 @@ namespace Fireworks
             Directory.CreateDirectory(dir);
             log = new StreamWriter(Path.Combine(dir, "demo_log.txt"), FinaleTrial && restarting);
             gc.InputLocked = true;
-            gc.AutoPick = true;
+            gc.AutoPick = !RecoveryCheck;
             Application.runInBackground = true;
-            StartCoroutine(FinaleTrial ? PreviewFinale() : ResetCheck ? CheckReset() : Run());
+            StartCoroutine(RecoveryCheck ? CheckRecovery() : FinaleTrial ? PreviewFinale() : ResetCheck ? CheckReset() : Run());
         }
 
         void Update()

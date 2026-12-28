@@ -48,7 +48,10 @@ namespace Fireworks
                 (finaleReward.Night != 0 && (!final || !finaleReward.Final || finaleReward.Night != night ||
                  finaleReward.Target <= 0 || finaleReward.Cheers < finaleReward.Target || finaleReward.Dust < 0)))
                 throw new InvalidDataException("잘못된 피날레 기록");
-            if (manualShots < 0 || cheers < 0 || cheers > total || dust < 0 || cleared < 0 || jackpots < 0 ||
+            if (pendingForms != null)
+                foreach (int form in pendingForms)
+                    if (form < 1 || form >= Skills.FormName.Length) throw new InvalidDataException("잘못된 진화 보상");
+            if (remainder < 0 || remainder >= 100 * Rules.TickRate || pendingNight.Dust < 0 || manualShots < 0 || cheers < 0 || cheers > total || dust < 0 || cleared < 0 || jackpots < 0 ||
                 !Enum.IsDefined(typeof(PathStyle), style) || utc < 0 || utc > DateTime.MaxValue.Ticks ||
                 (pendingNight.Night != 0 && (final || pendingNight.Night != night - 1 ||
                  pendingNight.Target <= 0 || pendingNight.Cheers < pendingNight.Target || pendingNight.Final)))
