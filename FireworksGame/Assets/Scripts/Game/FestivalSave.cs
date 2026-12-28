@@ -14,9 +14,16 @@ namespace Fireworks
         public Motif[] motifs;
         public PathStyle style;
         public bool final, firstGift;
-        public static string FileName => Path.Combine(Application.persistentDataPath, "festival.json");
+        // Night == 0이면 대기 중인 정산 없음. 이전 v1 파일도 기본값으로 읽힌다.
+        public NightReward pendingNight;
+        // 첫날 관찰용으로만 별도 임시 저장을 사용한다. 장면을 다시 열어도 같은 회차를 유지한다.
+        public static readonly bool Playtest = Array.IndexOf(Environment.GetCommandLineArgs(), "-fwplaytest") >= 0;
+        static readonly string trialName = "festival-test-" + Guid.NewGuid().ToString("N") + ".json";
+        public static string FileName => Playtest
+            ? Path.Combine(Application.temporaryCachePath, trialName)
+            : Path.Combine(Application.persistentDataPath, "festival.json");
 
-        public static FestivalSave Capture(GameSim sim)
+        public static FestivalSave Capture(GameSim sim, NightReward pending = default, int[] forms = null)
         {
             var e = sim.Eco;
             return new FestivalSave {
@@ -24,7 +31,7 @@ namespace Fireworks
                 total = e.TotalCheers, cheers = e.NightCheers, gold = e.Gold, remainder = e.Remainder,
                 levels = (int[])e.Levels.Clone(), gifts = (int[])e.Gifts.Clone(), motifs = sim.Motifs.ToArray(),
                 style = e.Style, final = sim.FinalCleared, firstGift = sim.FirstCompletionGranted,
-                utc = DateTime.UtcNow.Ticks
+                pendingNight = pending, pendingForms = forms, utc = DateTime.UtcNow.Ticks
             };
         }
 
@@ -34,6 +41,18 @@ namespace Fireworks
                 night < 1 || night >= NightDefs.Target.Length || levels.Length > UpgradeDefs.All.Length ||
                 gifts.Length > Enum.GetValues(typeof(Legacy)).Length || gold < 0 || total < 0)
                 throw new InvalidDataException("지원하지 않는 저장 형식");
+            if (cheers < 0 || cheers > total || dust < 0 || cleared < 0 || jackpots < 0 ||
+                !Enum.IsDefined(typeof(PathStyle), style) || utc < 0 || utc > DateTime.MaxValue.Ticks ||
+                (pendingNight.Night != 0 && (final || pendingNight.Night != night - 1 ||
+                 pendingNight.Target <= 0 || pendingNight.Cheers < pendingNight.Target || pendingNight.Final)))
+                throw new InvalidDataException("잘못된 축제 진행 기록");
+            for (int i = 0; i < levels.Length; i++)
+                if (levels[i] < 0 || levels[i] > UpgradeDefs.All[i].Max)
+                    throw new InvalidDataException("강화 단계 범위 초과");
+            foreach (int gift in gifts)
+                if (gift < 0) throw new InvalidDataException("영구 보상 범위 초과");
+            foreach (var m in motifs)
+                if ((int)m < 1 || (int)m > MotifDefs.Count) throw new InvalidDataException("잘못된 도감 번호");
             var sim = new GameSim { Night = night, NightsCleared = cleared, Stardust = dust,
                 JackpotCount = jackpots, FirstCompletionGranted = firstGift, FinalCleared = final };
             var e = sim.Eco;
@@ -62,12 +81,14 @@ namespace Fireworks
             return sim;
         }
 
-        public void Write()
+        public void Write() => WriteTo(FileName);
+
+        public void WriteTo(string path)
         {
-            string temp = FileName + ".tmp";
+            string temp = path + ".tmp";
             File.WriteAllText(temp, JsonUtility.ToJson(this));
-            if (File.Exists(FileName)) File.Replace(temp, FileName, FileName + ".bak");
-            else File.Move(temp, FileName);
+            if (File.Exists(path)) File.Replace(temp, path, path + ".bak");
+            else File.Move(temp, path);
         }
     }
 }

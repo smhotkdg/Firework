@@ -305,6 +305,21 @@ namespace Fireworks
             if (target <= 0 || cheers <= target) return 0;
             return (int)Math.Floor(3.0 * Math.Log10((double)cheers / target) + 1e-9);
         }
+        // 표시 경계도 실제 지급 판정(부동소수점 오차 보정 포함)을 그대로 사용한다.
+        public static long NextDustAt(long cheers, long target)
+        {
+            int current = Stardust(cheers, target);
+            if (target <= 0 || Stardust(long.MaxValue, target) <= current) return 0;
+            long lo = Math.Max(0, cheers), hi = long.MaxValue;
+            while (hi - lo > 1)
+            {
+                long mid = lo + (hi - lo) / 2;
+                if (Stardust(mid, target) > current) hi = mid;
+                else lo = mid;
+            }
+            return hi;
+        }
+
         /// <summary>별가루 하나마다 모든 환호 +10% (영구, 합연산).</summary>
         public const double DustValue = 0.10;
         public static double PermMult(int cleared, int dust) => Math.Pow(ClearMult, cleared) * (1.0 + DustValue * dust);

@@ -21,6 +21,10 @@ git status -sb
 
 Git에는 소스와 패키지 설정, 문서가 들어 있습니다. 빌드 출력, Library, 개인 저장 파일은 PC별로 관리합니다. 작업을 마칠 때 `git diff`로 자동 생성 변경을 구분하고, 자산 추가 시 대응하는 .meta 파일도 함께 관리하세요.
 
+## 첫날을 새로 체험하기
+
+현재 소스로 **FIREWORKS → Build Windows**를 실행한 뒤 저장소 루트의 [Playtest.cmd](Playtest.cmd)를 더블클릭합니다. 실행할 때마다 임시 파일을 새로 만들어 첫날부터 시작합니다. 이어서 플레이하려면 평소처럼 `FireworksGame/Builds/Win64/FIREWORKS.exe`를 실행하세요. [1단계 검증 기록](Docs/PHASE_1.md)과 [첫 사용자 관찰표](Docs/TASKS.md)에 비교 기준이 있습니다.
+
 ## 문서 지도
 
 | 궁금한 내용 | 문서 |

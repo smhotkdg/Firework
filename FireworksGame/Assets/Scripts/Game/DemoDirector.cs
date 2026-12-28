@@ -2,6 +2,8 @@ using System;
 using System.Collections;
 using System.IO;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
 
 namespace Fireworks
 {
@@ -154,8 +156,78 @@ namespace Fireworks
             Application.Quit();
         }
 
+        // UI를 직접 레이캐스트해 투명 패널 등에 가려진 버튼도 검출한다.
+        bool ClickButton(string name)
+        {
+            Canvas.ForceUpdateCanvases();
+            foreach (var b in hud.GetComponentsInChildren<Button>())
+            {
+                if (b.name != name) continue;
+                var rt = (RectTransform)b.transform;
+                var pointer = new PointerEventData(EventSystem.current) {
+                    position = RectTransformUtility.WorldToScreenPoint(null, rt.TransformPoint(rt.rect.center))
+                };
+                var hits = new System.Collections.Generic.List<RaycastResult>();
+                EventSystem.current.RaycastAll(pointer, hits);
+                if (hits.Count == 0 || hits[0].gameObject != b.gameObject) return false;
+                return ExecuteEvents.Execute(b.gameObject, pointer, ExecuteEvents.pointerClickHandler);
+            }
+            return false;
+        }
+
+        IEnumerator FirstNight()
+        {
+            var e = gc.Sim.Eco;
+            yield return new WaitForSeconds(0.5f);
+            yield return Fire(ShellType.Red, 0.45, 0.5);
+            yield return new WaitForSeconds(1.05f);
+            Shot("00_manual");
+            yield return new WaitForSeconds(0.25f);
+            e.Gold = 500;
+            gc.Buy(UpgradeId.Petals);
+            e.AddCheers(110);
+            yield return null;
+            yield return null;
+            bool ok = ClickButton("UpgradeTag") && hud.DrawerOpen;
+            yield return null;
+            var node = hud.GetComponentInChildren<Canvas>().transform.Find("Tree/Area/Node Mat/Fill");
+            if (node != null) ExecuteEvents.Execute(node.gameObject, new PointerEventData(EventSystem.current), ExecuteEvents.pointerEnterHandler);
+            yield return new WaitForSeconds(0.4f);
+            Shot("01_seats");
+            ok &= node != null && ClickButton("Route");
+            yield return null;
+            var route = hud.GetComponentInChildren<Canvas>().transform.Find("Tree/Route");
+            ok &= route != null && route.GetComponentInChildren<Text>().text.Contains("반짝임");
+            Shot("02_route");
+            ok &= ClickButton("Close") && !hud.DrawerOpen;
+            yield return null;
+            ok &= gc.Sim.Pending.Count == 0;
+            foreach (var id in new[] { UpgradeId.Mat, UpgradeId.Market, UpgradeId.Trail, UpgradeId.Tip, UpgradeId.Glitter })
+                gc.Buy(id);
+            yield return new WaitForSeconds(5f);
+            e.AddCheers(gc.Sim.NightTarget + 143 - e.NightCheers);
+            gc.Sim.CheckProgress();
+            yield return new WaitForSeconds(0.6f);
+            var dust = hud.GetComponentInChildren<Canvas>().transform.Find("NextNight/Dust");
+            ok &= dust != null && dust.GetComponent<Text>().text.Contains(UiKit.Num(NightRules.NextDustAt(e.NightCheers, gc.Sim.NightTarget) - e.NightCheers));
+            Shot("03_goal");
+            ok &= hud.NextNightVisible && e.Guests == 25 && e.Special;
+            ok &= ClickButton("More") && !hud.NextNightVisible;
+            yield return null;
+            ok &= ClickButton("Settlement") && hud.NextNightVisible;
+            yield return null;
+            ok &= ClickButton("Next");
+            yield return new WaitForSeconds(3.6f);
+            ok &= gc.Sim.Night == 2 && !hud.PickOpen;
+            Shot("04_night2");
+            log.WriteLine(ok ? "FIRST NIGHT PASS" : "FIRST NIGHT FAIL");
+            log.Close();
+            Application.Quit(ok ? 0 : 1);
+        }
+
         IEnumerator Run()
         {
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-fwfirstnight") >= 0) { yield return FirstNight(); yield break; }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-fwforms") >= 0) { yield return Forms(); yield break; }
             yield return new WaitForSeconds(2.5f);
             Shot("00_idle");

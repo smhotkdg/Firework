@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using UnityEditor;
 using UnityEngine;
 
@@ -533,9 +534,87 @@ namespace Fireworks.EditorTools
                     $"made={string.Join(",", made)} show={string.Join(",", show)} m1={shot.Snap.M1} cheers={b.ElementAtOrDefault(0)?.Cheers}");
             }
 
+            CheckFirstNight();
             foreach (var l in log) Debug.Log("[FwTests] " + l);
             Debug.Log($"[FwTests] {(fails == 0 ? "ALL PASSED" : fails + " FAILED")} ({log.Count} checks)");
             return fails == 0;
+        }
+
+        static void CheckFirstNight()
+        {
+            var sim = new GameSim();
+            var e = sim.Eco;
+            e.Gold = 10000;
+            foreach (var id in new[] { UpgradeId.Petals, UpgradeId.Six, UpgradeId.Halo, UpgradeId.Radius, UpgradeId.Layer2 })
+                Check("HINT-" + id, e.NextStep(UpgradeId.Layer2) == id && e.TryBuy(id), "layered route");
+            Check("HINT-DONE", e.NextStep(UpgradeId.Layer2) == null && e.Special, "layered");
+            var alt = new Economy { Gold = 1000 };
+            alt.TryBuy(UpgradeId.Petals);
+            Check("HINT-TRAIL", alt.NextStep(UpgradeId.Glitter) == UpgradeId.Trail &&
+                alt.NextStep(UpgradeId.Willow) == UpgradeId.Trail && alt.TryBuy(UpgradeId.Trail) &&
+                alt.NextStep(UpgradeId.Glitter) == UpgradeId.Tip &&
+                alt.NextStep(UpgradeId.Willow) == UpgradeId.LongTrail, "alternate routes");
+            e.AddCheers(120);
+            Check("SEAT-5", e.NextSeat() == UpgradeId.Mat && e.TryBuy(UpgradeId.Mat) &&
+                e.Guests == 6 && e.NextSeat() == null, "waiting guest enters");
+            e.AddCheers(1163);
+            Check("SEAT-10", e.NextSeat() == UpgradeId.Market && e.TryBuy(UpgradeId.Market) &&
+                e.Guests == 25 && e.NextSeat() == null, "boat locked on night 1");
+            Check("DUST-EDGE", NightRules.NextDustAt(1283, 1140) == 2457 &&
+                NightRules.Stardust(2456, 1140) == 0 && NightRules.Stardust(2457, 1140) == 1, "first dust");
+            foreach (var target in NightDefs.Target)
+            {
+                if (target <= 0) continue;
+                long next = NightRules.NextDustAt(target * 10, target);
+                Check("DUST-" + target, NightRules.Stardust(next - 1, target) == 3 &&
+                    NightRules.Stardust(next, target) == 4, "exact threshold");
+            }
+            sim.CheckProgress();
+            long gold = e.Gold;
+            var reward = sim.AdvanceNight();
+            var snap = FestivalSave.Capture(sim, reward, new[] { 1, 2 });
+            string path = Path.Combine(Application.temporaryCachePath, "fw-" + Guid.NewGuid() + ".json");
+            try
+            {
+                snap.WriteTo(path);
+                var read = JsonUtility.FromJson<FestivalSave>(File.ReadAllText(path));
+                var restored = read.Restore();
+                Check("PENDING", read.pendingNight.Night == 1 && read.pendingNight.Cheers == 1283 &&
+                    read.pendingForms.Length == 2 && restored.Night == 2 && restored.NightsCleared == 1 &&
+                    restored.Eco.Gold == gold && restored.Eco.NextSeat() == UpgradeId.Boat &&
+                    string.Join(",", restored.MotifChoices()) == string.Join(",", sim.MotifChoices()), "same choices and reward");
+                var m = restored.MotifChoices()[0];
+                restored.AddMotif(m);
+                FestivalSave.Capture(restored).WriteTo(path);
+                var chosen = JsonUtility.FromJson<FestivalSave>(File.ReadAllText(path));
+                var done = chosen.Restore();
+                done.AddMotif(m);
+                Check("PICK-ONCE", chosen.pendingNight.Night == 0 && done.Motifs.Count == 1 &&
+                    done.NightsCleared == 1 && done.Eco.Gold == gold, "no duplicate");
+                Check("BACKUP", JsonUtility.FromJson<FestivalSave>(File.ReadAllText(path + ".bak")).pendingNight.Night == 1, "previous snapshot");
+                bool failed = false;
+                string original = File.ReadAllText(path);
+                Directory.CreateDirectory(path + ".tmp");
+                try { snap.WriteTo(path); }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { failed = true; }
+                Check("WRITE-FAIL", failed && File.ReadAllText(path) == original, "original preserved");
+                read.levels[0] = -1;
+                bool rejected = false;
+                try { read.Restore(); } catch (InvalidDataException) { rejected = true; }
+                Check("INVALID-SAVE", rejected, "negative upgrade");
+                bool broken = false;
+                try { JsonUtility.FromJson<FestivalSave>("{").Restore(); }
+                catch (Exception ex) when (ex is ArgumentException || ex is InvalidDataException) { broken = true; }
+                Check("TRUNCATED", broken, "truncated file rejected");
+                var old = JsonUtility.FromJson<FestivalSave>("{\"version\":1,\"night\":1,\"levels\":[],\"motifs\":[],\"gifts\":[]}");
+                Check("V1", old.pendingNight.Night == 0 && old.Restore().Night == 1, "legacy save");
+            }
+            finally
+            {
+                if (Directory.Exists(path + ".tmp")) Directory.Delete(path + ".tmp");
+                File.Delete(path);
+                File.Delete(path + ".bak");
+            }
         }
 
         public static void RunBatch()

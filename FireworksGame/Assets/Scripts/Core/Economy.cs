@@ -47,6 +47,24 @@ namespace Fireworks
         int Cents => (25 + 5 * Gifts[(int)Legacy.Patron] + 5 * Level(UpgradeId.Market)) * (5 + Level(UpgradeId.Gold)) / 5;
         public double Income => TotalCheers == 0 ? 0 : Guests * Cents / 100.0;
         public bool Special => Level(UpgradeId.Glitter) + Level(UpgradeId.Layer2) + Level(UpgradeId.Willow) > 0;
+        public UpgradeId? NextSeat()
+        {
+            if (Guests < Capacity) return null;
+            var id = Capacity < 10 ? UpgradeId.Mat : Capacity < 25 ? UpgradeId.Market : UpgradeId.Boat;
+            return IsOpen(id) && !IsMaxed(id) ? id : null;
+        }
+
+        // 선택한 연출에서 아직 사지 않은 첫 선행 노드를 찾는다.
+        public UpgradeId? NextStep(UpgradeId goal)
+        {
+            if (Level(goal) > 0) return null;
+            var def = UpgradeDefs.Get(goal);
+            foreach (var parent in def.Parents)
+                if (Level(parent) < def.ParentMin)
+                    return Level(parent) == 0 ? NextStep(parent) : parent;
+            return IsOpen(goal) ? goal : null;
+        }
+
         public void StepIncome()
         {
             if (TotalCheers == 0) return;

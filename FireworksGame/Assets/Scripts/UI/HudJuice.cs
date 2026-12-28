@@ -66,6 +66,7 @@ namespace Fireworks
         /// <summary>화면 가운데 큰 알림 (대박, 이정표, 해금, 목표 달성).</summary>
         public void Banner(string title, string sub, Color col, float hold = 1.8f)
         {
+            if (DrawerOpen) { TreeNotice(title + "   ·   " + sub); return; }
             bannerTitle.text = title;
             bannerSub.text = sub;
             bannerTitle.color = col;

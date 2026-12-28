@@ -51,18 +51,27 @@ namespace Fireworks
 
         // 다음 밤 / 일시정지
         RectTransform nextPanel;
+        Button resumeSettlement;
         RectTransform pausePanel;
 
         float toastTime = 99f;
         float goldPulse;
         float cheersPulse;
-        Text audience;
+        Text audience, dustHint;
+        long dustTarget, nextDust, lastDustCheers = -1;
+
+        static string SeatHint(Economy e)
+        {
+            var seat = e.NextSeat();
+            if (!seat.HasValue) return "";
+            return $"  ·  {UpgradeDefs.Get(seat.Value).Name} {UiKit.Num(e.NextCost(seat.Value))}금";
+        }
         public void SetAudience(Economy e)
         {
-            string next = e.Guests == e.Capacity ? "만석 · 대기 " + UiKit.Num(e.Waiting) :
+            string next = e.Guests == e.Capacity ? "만석 · 대기 " + UiKit.Num(e.Waiting) + SeatHint(e) :
                 "다음 손님 " + e.UntilGuest + " 환호";
             audience.text = $"관객 {e.Guests}/{e.Capacity}    +{e.Income:0.00} 금/초    {next}" +
-                (e.Night == 1 ? "\n첫밤   25명 + 겹꽃 / 반짝임 / 버드나무 중 하나" + (e.Special ? "  획득" : "") : "");
+                (e.Night == 1 ? $"\n첫밤   관객 {e.Guests}/25명   ·   " + (e.Special ? "특별 연출 완료" : "겹꽃 / 반짝임 / 버드나무 중 하나") : "");
         }
         long shownGold = -1;
 
@@ -103,7 +112,7 @@ namespace Fireworks
             BuildJuice();
             BuildPick();
 
-            toastText = UiKit.Label("Toast", root, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -92), new Vector2(900, 40), 22, TextAnchor.MiddleCenter, UiKit.Cream);
+            toastText = UiKit.Label("Toast", root, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -106), new Vector2(900, 40), 22, TextAnchor.MiddleCenter, UiKit.Cream);
             toastText.color = new Color(1, 1, 1, 0);
         }
 
@@ -127,6 +136,10 @@ namespace Fireworks
             goldText = UiKit.Label("Gold", bl, new Vector2(0, 1), new Vector2(0, 0.5f), new Vector2(24, -14), new Vector2(180, 28), 24, TextAnchor.MiddleLeft, UiKit.Cream, true);
             upgradeHint = UiKit.Label("UpgradeHint", bl, new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(160, 18), 15, TextAnchor.LowerLeft, new Color(1f, 0.9f, 0.7f, 0.75f));
             upgradeHint.text = "U  불꽃 나무";
+            upgradeHint.raycastTarget = true;
+            var treeButton = upgradeHint.gameObject.AddComponent<Button>();
+            treeButton.transition = Selectable.Transition.None;
+            treeButton.onClick.AddListener(() => TagClicked?.Invoke());
             upgradeDot = UiKit.Img("Dot", bl, UiKit.Circle, new Vector2(0, 0), new Vector2(0.5f, 0.5f), new Vector2(108, 9), new Vector2(7, 7), UiKit.Mint);
 
             // 오른쪽 아래: 발사 힌트, 재사용 대기, 탄종 (188×50)
@@ -214,7 +227,11 @@ namespace Fireworks
             b1.onClick.AddListener(() => NextNightRequested?.Invoke());
             var b2 = UiKit.Btn("More", nextPanel, new Vector2(1, 0.5f), new Vector2(1, 0.5f), Vector2.zero, new Vector2(220, 44), "조금 더 쏘기", 18, out _);
             b2.onClick.AddListener(() => KeepPlayingRequested?.Invoke());
-            nextPanel.gameObject.SetActive(false);
+            dustHint = UiKit.Label("Dust", nextPanel, new Vector2(0.5f, 0), new Vector2(0.5f, 1), new Vector2(0, -4), new Vector2(580, 26), 17, TextAnchor.MiddleCenter, UiKit.Mint);
+            resumeSettlement = UiKit.Btn("Settlement", root, Vector2.one, Vector2.one,
+                new Vector2(-26, -24), new Vector2(164, 44), "정산 보기    N", 18, out _);
+            resumeSettlement.onClick.AddListener(() => ShowNextNight(true));
+            ShowNextNight(false);
         }
 
         void BuildPause()
@@ -248,6 +265,7 @@ namespace Fireworks
         {
             Hidden = hidden;
             hudGroup.alpha = hidden ? 0f : 1f;
+            hudGroup.blocksRaycasts = !hidden;
         }
 
         public void SetCornersVisible(float topLeft, float bottomLeft)
@@ -255,6 +273,7 @@ namespace Fireworks
             // 나무 화면이 열려 있으면 모서리 정보는 숨긴다 (나무에 금화가 따로 보인다)
             topLeftGroup.alpha = DrawerOpen ? 0f : topLeft;
             bottomLeftGroup.alpha = DrawerOpen ? 0f : bottomLeft;
+            bottomLeftGroup.blocksRaycasts = bottomLeftGroup.alpha > 0f;
         }
 
         public void SetNight(int night, long cheers, long target)
@@ -262,6 +281,15 @@ namespace Fireworks
             nightText.text = "NIGHT " + night.ToString("00");
             targetCheers = cheers;
             targetNightGoal = target;
+            if (NextNightVisible && (lastDustCheers != cheers || dustTarget != target))
+            {
+                if (dustTarget != target || cheers < lastDustCheers || cheers >= nextDust)
+                    nextDust = NightRules.NextDustAt(cheers, target);
+                dustTarget = target;
+                lastDustCheers = cheers;
+                dustHint.text = $"현재 별가루 +{NightRules.Stardust(cheers, target)}" +
+                    (nextDust > cheers ? $"    ·    다음 1개까지 {UiKit.Num(nextDust - cheers)} 환호" : "");
+            }
             float f = Mathf.Clamp01((float)cheers / Mathf.Max(1, target));
             progressFill.sizeDelta = new Vector2(Mathf.Lerp(progressFill.sizeDelta.x, 300f * f, 0.25f), 5);
         }
@@ -361,6 +389,11 @@ namespace Fireworks
 
         public void Toast(string msg)
         {
+            if (DrawerOpen)
+            {
+                if (Time.unscaledTime >= noticeUntil) TreeNotice(msg);
+                return;
+            }
             toastText.text = msg;
             toastTime = 0f;
         }
@@ -443,7 +476,11 @@ namespace Fireworks
             return "";
         }
 
-        public void ShowNextNight(bool show) => nextPanel.gameObject.SetActive(show);
+        public void ShowNextNight(bool show, bool minimized = false)
+        {
+            nextPanel.gameObject.SetActive(show);
+            resumeSettlement.gameObject.SetActive(!show && minimized);
+        }
         public bool NextNightVisible => nextPanel.gameObject.activeSelf;
 
         public void ShowPause(bool show) => pausePanel.gameObject.SetActive(show);

@@ -64,6 +64,7 @@ namespace Fireworks
     /// 공연 시계 + 발사 대기열 + 정산. 렌더링과 무관한 순수 로직이며 60Hz 틱으로만 진행한다 (§12).
     /// </summary>
     /// <summary>밤을 넘길 때의 정산 결과 (보상 화면용).</summary>
+    [Serializable]
     public struct NightReward
     {
         public int Night;           // 방금 마친 밤

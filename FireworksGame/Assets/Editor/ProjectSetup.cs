@@ -62,6 +62,8 @@ namespace Fireworks.EditorTools
                 options = BuildOptions.None,
             };
             var report = BuildPipeline.BuildPlayer(opts);
+            if (report.summary.result == UnityEditor.Build.Reporting.BuildResult.Succeeded)
+                File.WriteAllText(Path.ChangeExtension(opts.locationPathName, ".playtest"), "-fwplaytest");
             Debug.Log("[FIREWORKS] Build result: " + report.summary.result + " size=" + report.summary.totalSize + " errors=" + report.summary.totalErrors);
             if (Application.isBatchMode) EditorApplication.Exit(report.summary.result == UnityEditor.Build.Reporting.BuildResult.Succeeded ? 0 : 1);
         }

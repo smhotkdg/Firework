@@ -39,7 +39,16 @@ namespace Fireworks
         }
 
         RectTransform treePanel, treeArea, tooltip;
-        Text treeGold, tipTitle, tipBody, tipCost, treeForm;
+        Text treeGold, tipTitle, tipBody, tipCost, treeForm, treeGoal, routeText, treeNotice;
+        Button routeButton;
+        static readonly UpgradeId[] Routes = { UpgradeId.Layer2, UpgradeId.Glitter, UpgradeId.Willow };
+        int route;
+        float noticeUntil;
+        void TreeNotice(string msg)
+        {
+            treeNotice.text = msg;
+            noticeUntil = Time.unscaledTime + 2.6f;
+        }
         readonly List<NodeView> nodes = new List<NodeView>();
         readonly List<LineView> lines = new List<LineView>();
         NodeView hovered;
@@ -118,13 +127,20 @@ namespace Fireworks
             var sub = UiKit.Label("Sub", treePanel, new Vector2(0, 1), new Vector2(0, 1), new Vector2(42, -72), new Vector2(700, 24), 16, TextAnchor.MiddleLeft, new Color(1f, 0.9f, 0.7f, 0.65f));
             sub.text = "칸을 눌러 사세요  ·  산 칸 옆으로 새 가지가 열립니다";
             treeForm = UiKit.Label("Form", treePanel, new Vector2(0, 1), new Vector2(0, 1), new Vector2(42, -104), new Vector2(900, 26), 19, TextAnchor.MiddleLeft, UiKit.Mint);
-            var close = UiKit.Label("Close", treePanel, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-40, -34), new Vector2(240, 28), 17, TextAnchor.MiddleRight, new Color(1f, 0.9f, 0.7f, 0.7f));
-            close.text = "U / Esc  닫기";
+            var close = UiKit.Btn("Close", treePanel, Vector2.one, Vector2.one, new Vector2(-40, -26), new Vector2(208, 50), "닫기    U / Esc    ×", 20, out _);
+            close.onClick.AddListener(() => { if (DrawerOpen) TagClicked?.Invoke(); });
+            treeGoal = UiKit.Label("Goal", treePanel, Vector2.up, Vector2.up, new Vector2(42, -136),
+                new Vector2(1140, 28), 19, TextAnchor.MiddleLeft, UiKit.Cream);
+            routeButton = UiKit.Btn("Route", treePanel, Vector2.one, Vector2.one, new Vector2(-40, -108),
+                new Vector2(300, 48), "", 18, out routeText);
+            routeButton.onClick.AddListener(() => route = (route + 1) % Routes.Length);
+            treeNotice = UiKit.Label("Notice", treePanel, new Vector2(0.5f,1), new Vector2(0.5f,1),
+                new Vector2(0,-176), new Vector2(1180, 34), 22, TextAnchor.MiddleCenter, UiKit.Mint);
             var coin = UiKit.Img("Coin", treePanel, UiKit.Circle, new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(-70, -46), new Vector2(22, 22), Mats.Hex("#FFC462"));
             UiKit.Img("Core", coin.transform, UiKit.Circle, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(10, 10), Mats.Hex("#C98A2E"));
             treeGold = UiKit.Label("Gold", treePanel, new Vector2(0.5f, 1), new Vector2(0, 0.5f), new Vector2(-50, -46), new Vector2(500, 36), 28, TextAnchor.MiddleLeft, UiKit.Cream, true);
 
-            treeArea = UiKit.Rect("Area", treePanel, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -28), new Vector2(10, 10));
+            treeArea = UiKit.Rect("Area", treePanel, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -40), new Vector2(10, 10));
 
             // 갈래 이름 (네 방향)
             Vector2[] bpos = { new Vector2(-535, 372), new Vector2(505, 350), new Vector2(-470, -360), new Vector2(420, -360), new Vector2(200, -395) };
@@ -180,13 +196,13 @@ namespace Fireworks
             }
 
             // 설명 창
-            var tipImg = UiKit.Img("Tooltip", treePanel, UiKit.Round, new Vector2(0.5f, 0.5f), new Vector2(0f, 1f), Vector2.zero, new Vector2(340, 150), new Color(0.04f, 0.05f, 0.11f, 0.96f), true);
+            var tipImg = UiKit.Img("Tooltip", treePanel, UiKit.Round, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 16), new Vector2(1160, 112), new Color(0.04f, 0.05f, 0.11f, 0.96f), true);
             tooltip = tipImg.rectTransform;
             tipImg.raycastTarget = false;
-            tipTitle = UiKit.Label("Title", tooltip, new Vector2(0, 1), new Vector2(0, 1), new Vector2(16, -12), new Vector2(310, 28), 20, TextAnchor.MiddleLeft, UiKit.Cream);
-            tipBody = UiKit.Label("Body", tooltip, new Vector2(0, 1), new Vector2(0, 1), new Vector2(16, -44), new Vector2(310, 66), 16, TextAnchor.UpperLeft, new Color(1f, 0.92f, 0.78f, 0.9f));
+            tipTitle = UiKit.Label("Title", tooltip, new Vector2(0, 1), new Vector2(0, 1), new Vector2(24, -14), new Vector2(356, 32), 22, TextAnchor.MiddleLeft, UiKit.Cream);
+            tipBody = UiKit.Label("Body", tooltip, new Vector2(0, 1), new Vector2(0, 1), new Vector2(414, -4), new Vector2(718, 104), 18, TextAnchor.MiddleLeft, new Color(1f, 0.92f, 0.78f, 0.9f));
             tipBody.horizontalOverflow = HorizontalWrapMode.Wrap;
-            tipCost = UiKit.Label("Cost", tooltip, new Vector2(0, 0), new Vector2(0, 0), new Vector2(16, 12), new Vector2(310, 24), 17, TextAnchor.MiddleLeft, UiKit.Cream);
+            tipCost = UiKit.Label("Cost", tooltip, new Vector2(0, 0), new Vector2(0, 0), new Vector2(24, 18), new Vector2(374, 32), 18, TextAnchor.MiddleLeft, UiKit.Cream);
             foreach (var t in new[] { tipTitle, tipBody, tipCost }) t.raycastTarget = false;
             tooltip.gameObject.SetActive(false);
 
@@ -211,8 +227,16 @@ namespace Fireworks
             DrawerOpen = open;
             treePanel.gameObject.SetActive(open);
             if (open) treePanel.SetAsLastSibling(); // 다음 밤 버튼·보상 숫자보다 위
-            if (open) tagButton.gameObject.SetActive(false);
-            if (!open) hovered = null;
+            if (open)
+            {
+                SetHidden(false);
+                tagButton.gameObject.SetActive(false);
+                toastTime = 99f;
+            }
+            if (!open) { hovered = null; noticeUntil = 0f; }
+            else if (lastEco != null)
+                route = lastEco.Levels[(int)UpgradeId.LongTrail] > 0 ? 2 :
+                    lastEco.Levels[(int)UpgradeId.Tip] > 0 ? 1 : 0;
             // 첫 프레임부터 칸 상태가 맞게 그려지도록 바로 갱신한다
             if (open && lastEco != null) RefreshDrawer(lastEco, lastNight);
         }
@@ -237,9 +261,20 @@ namespace Fireworks
             treeGold.text = $"{UiKit.Num(eco.Gold)}   +{eco.Income:0.00}/초";
             int form = Skills.Form(eco.Levels);
             treeForm.text = $"관객 {eco.Guests}/{eco.Capacity}  ·  대기 {UiKit.Num(eco.Waiting)}   /   주력  {Economy.StyleName(eco.Style)}   /   {Skills.FormName[form]}";
-            // 화면이 좁으면 나무 전체를 줄여서 보여 준다 (4:3, 16:10)
+            bool first = night == 1;
+            var goal = Routes[route];
+            var step = first && !eco.Special ? eco.NextStep(goal) : null;
+            var seat = eco.NextSeat();
+            routeButton.gameObject.SetActive(first && !eco.Special);
+            routeText.text = $"경로 변경    {UpgradeDefs.Get(goal).Name}    {route+1}/3  ›";
+            string seats = seat.HasValue ? SeatHint(eco) : "";
+            string action = step.HasValue ? $"{UpgradeDefs.Get(goal).Name} 경로   →   {UpgradeDefs.Get(step.Value).Name} {UiKit.Num(eco.NextCost(step.Value))}금" : "특별 연출 완료";
+            treeGoal.text = first ? $"첫밤    환호 {UiKit.Num(eco.NightCheers)}/{UiKit.Num(NightDefs.Target[1])}    관객 {eco.Guests}/25{seats}    ·    {action}" :
+                $"오늘 밤    환호 {UiKit.Num(eco.NightCheers)}/{UiKit.Num(NightDefs.Target[night])}{seats}";
+            if (t >= noticeUntil) treeNotice.text = "";
+            // 안내와 하단 설명 영역은 노드와 겹치지 않게 비운다.
             float halfW = root.rect.width * 0.5f;
-            float scale = Mathf.Min(1f, (halfW - 40f) / 800f, (root.rect.height * 0.5f - 100f) / 465f);
+            float scale = Mathf.Min(1f, (halfW - 40f) / 800f, (root.rect.height - 350f) / 930f);
             treeArea.localScale = Vector3.one * scale;
             rootGlow.color = new Color(1f, 0.6f, 0.3f, 0.35f + 0.12f * Mathf.Sin(t * 2f));
 
@@ -311,6 +346,11 @@ namespace Fireworks
                     nv.cost.color = selected ? UiKit.Mint : UiKit.Cream;
                     if (selected) nv.ring.color = Color.white;
                 }
+                if (nv.open && (d.Id == seat || d.Id == step))
+                {
+                    nv.badge.text = d.Id == seat ? "좌석 확대" : "추천";
+                    nv.badge.color = nv.ring.color = UiKit.Mint;
+                }
                 nv.punch = Mathf.MoveTowards(nv.punch, 0f, dt * 3f);
                 float hover = hovered == nv ? 1.08f : 1f;
                 nv.rt.localScale = Vector3.one * (hover + 0.35f * nv.punch * nv.punch);
@@ -341,14 +381,12 @@ namespace Fireworks
                 var d = hovered.def;
                 int lv = eco.Levels[(int)d.Id];
                 tooltip.gameObject.SetActive(true);
-                Vector2 p = new Vector2(d.X, d.Y) * scale + treeArea.anchoredPosition;
-                float side = d.X > 0 ? -1f : 1f;
-                tooltip.pivot = new Vector2(side > 0 ? 0f : 1f, 0.5f);
-                tooltip.anchoredPosition = p + new Vector2(side * 60f * scale, 0);
+                tooltip.localScale = Vector3.one * Mathf.Min(1f, (root.rect.width - 40f) / 1160f);
                 var col = BranchCol[(int)d.Branch];
                 if (!hovered.open)
                 {
-                    tipTitle.text = "?";
+                    tipTitle.text = d.Name;
+                    tipTitle.color = UiKit.Cream;
                     string need = "";
                     foreach (var pid in d.Parents)
                     {
