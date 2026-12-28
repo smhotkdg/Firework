@@ -63,7 +63,7 @@ namespace Fireworks.EditorTools
             };
             var report = BuildPipeline.BuildPlayer(opts);
             if (report.summary.result == UnityEditor.Build.Reporting.BuildResult.Succeeded)
-                File.WriteAllText(Path.ChangeExtension(opts.locationPathName, ".playtest"), "-fwplaytest -fwfinale");
+                File.WriteAllText(Path.ChangeExtension(opts.locationPathName, ".playtest"), "-fwplaytest -fwfinale -fwlake");
             Debug.Log("[FIREWORKS] Build result: " + report.summary.result + " size=" + report.summary.totalSize + " errors=" + report.summary.totalErrors);
             if (Application.isBatchMode) EditorApplication.Exit(report.summary.result == UnityEditor.Build.Reporting.BuildResult.Succeeded ? 0 : 1);
         }

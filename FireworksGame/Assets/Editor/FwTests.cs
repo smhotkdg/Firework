@@ -38,6 +38,38 @@ namespace Fireworks.EditorTools
             log.Clear();
             fails = 0;
             FestivalTuning.Load();
+            {
+                var round = new PetalRound();
+                Check("LAKE", !round.Open(167) && round.Open(168) && round.Open(222) && !round.Open(223), "timing edges");
+                var shot = new PendingShot { BloomTick = 195, U = .34, V = .43 };
+                Check("LAKE", !round.TryCatch(shot), "auto");
+                shot.Manual = true;
+                shot.VolleyIndex = 1;
+                Check("LAKE", !round.TryCatch(shot), "volley");
+                shot.VolleyIndex = 0;
+                shot.U += PetalRound.RadiusU + .001;
+                Check("LAKE", !round.TryCatch(shot), "outside");
+                shot.U -= .001;
+                Check("LAKE", round.TryCatch(shot) && !round.TryCatch(shot) && round.Hits == 1, "edge and duplicate");
+                shot.BloomTick += 300;
+                shot.U = .64;
+                shot.V = .57;
+                Check("LAKE", round.TryCatch(shot) && round.Hits == 2, "new position");
+                BloomResult FireAt(int tick, bool lake)
+                {
+                    var sim = new GameSim { Jackpots = false, Petals = lake ? new PetalRound() : null };
+                    var captured = Capture(sim);
+                    Run(sim,tick);
+                    sim.TryFireManual(.34,.43);
+                    Run(sim,Rules.FlightTicks);
+                    return captured[0];
+                }
+                var river = FireAt(150,false);
+                var hit = FireAt(150,true);
+                var late = FireAt(195,true);
+                Check("LAKE", !river.PetalHit && hit.PetalHit && hit.Cheers == 2 * river.Cheers && river.Cheers > 0, "direct double");
+                Check("LAKE", !late.PetalHit && late.Cheers == river.Cheers, "flight time matters");
+            }
             Check("AUDIO", Resources.Load<AudioClip>("Audio/SoftBloom") != null, "soft bloom");
             var tuning = Resources.Load<TextAsset>("FestivalTuning");
             Check("TUNING", tuning && JsonUtility.FromJson<FestivalTuning>(tuning.text).Valid(), "v1");

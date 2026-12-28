@@ -57,7 +57,7 @@ namespace Fireworks
         public bool SameSpot;
         public long ExpireTick;
         public int WindowTicks;
-        public bool Jackpot;
+        public bool Jackpot, PetalHit;
     }
 
     /// <summary>
@@ -76,6 +76,7 @@ namespace Fireworks
 
     public sealed class GameSim
     {
+        public PetalRound Petals;
         public long Tick { get; private set; }
         public readonly Economy Eco = new Economy();
         public readonly ChainJudge Chain = new ChainJudge();
@@ -598,7 +599,8 @@ namespace Fireworks
             double R = (s.Snap.Perm > 0 ? s.Snap.Perm : 1.0) * (1.0 + MotifDefs.ValuePerMotif * s.Snap.MotifCount + MotifDefs.ValuePerCombo * s.Snap.ComboCount);
             bool jackpot = RollJackpot(s);
             double J = jackpot ? Skills.JackpotMult(s.Snap.L) : 1.0;
-            double mult = C * D * G * F * R * J;
+            bool petalHit = Petals != null && Petals.TryCatch(s);
+            double mult = C * D * G * F * R * J * (petalHit ? 2 : 1);
             long units = (long)Math.Round(B * A * mult * 1000) + pendingMilliCheers;
             long cheers = units / 1000;
             pendingMilliCheers = units % 1000;
@@ -615,6 +617,7 @@ namespace Fireworks
                 ExpireTick = s.BloomTick + window,
                 WindowTicks = window,
                 Jackpot = jackpot,
+                PetalHit = petalHit,
             };
             br.GoldGained = Eco.AddCheers(cheers, s.Manual && s.VolleyIndex == 0);
             if (s.Manual && s.Snap.Echo) br.GoldGained += Eco.EchoIncome();

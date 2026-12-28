@@ -1,6 +1,6 @@
 # 3단계 · 콘텐츠와 반복 플레이
 
-**3-2 반복 플레이 검증을 마쳤다.** [진행 현황](TASKS.md) · [황금 화원 영상](Finale-Gold.mp4) · [체험 실행](../Finale.cmd)
+**3-3 벚꽃 호수 시제품을 구현했다.** [호수 체험](../Lake.cmd) · [시연 영상](CherryLake.mp4) · [진행 현황](TASKS.md) · [황금 화원 영상](Finale-Gold.mp4) · [체험 실행](../Finale.cmd)
 
 ## 3-1 강변 피날레
 
@@ -88,3 +88,25 @@ $run = Start-Process $unity -WindowStyle Hidden -ArgumentList $flags -Wait -Pass
 if ($run.ExitCode -ne 0 -or !(Select-String 'REPEAT PASS' "$project\Logs\repeat.log" -Quiet)) { throw '반복 완주 검사 실패' }
 Import-Csv "$project\Logs\repeat.csv" | Where-Object night -eq 10
 ```
+
+## 3-3 벚꽃 호수
+
+강변에서는 장전이 끝나는 대로 다음 연쇄를 이을 수 있다. 호수에서는 장전된 한 발을 아껴 두었다가 꽃이 떨어지는 곳으로 옮겨 쏠 이유를 만들었다. 기다리지 않고 평소처럼 쏘거나 자동 공연을 계속해도 기본 환호를 받는다.
+
+- [Lake.cmd](../Lake.cmd)는 새 임시 저장으로 첫날을 연다. 일반 게임의 지역 해금이나 영구 저장에는 연결하지 않았다. 기존 관객, 강화, 밤 목표를 그대로 사용한다.
+- 5초마다 다른 위치에 원이 나타난다. 2.05초부터 2.95초까지 원 안에 발사하면 비행 시간 0.75초를 거쳐 3.25초를 중심으로 앞뒤 0.45초 안에 터진다. 바깥 원이 줄어 안쪽 원에 닿으면 조준과 장전 상태에 따라 ‘지금 발사!’를 표시한다.
+- 직접 쏜 첫 탄이 시간과 위치를 모두 맞추면 그 탄의 환호가 두 배가 된다. 꽃 하나에 한 번까지 인정한다. 자동탄과 연발의 후속탄은 제외한다. [판정 코드](../FireworksGame/Assets/Scripts/Core/PetalRound.cs)와 [화면 안내](../FireworksGame/Assets/Scripts/UI/HudLake.cs)는 같은 게임 시계를 사용한다.
+- 관찰을 재개하면 강변과 호수를 차례로 플레이한 뒤 “언제, 어디에 쏠지 어떻게 정했나요?”라고 묻는다. 색에 의존하지 않고 타이밍을 읽었는지, 발사를 미루거나 연쇄를 이어간 이유를 직접 설명하는지 기록한다. 참가자 관찰과 최종 보상 배율 결정은 보류했다.
+
+### Windows 자동 검사
+
+로직 134개 중 호수 검사 8개가 시간 경계, 자동탄, 후속탄, 원 밖, 경계와 중복, 다음 위치, 강변 대비 두 배, 늦은 발사를 확인한다. 아래 명령은 자동 조준으로 연속 두 꽃을 노린다. 일반 플레이에서는 자동 조준을 사용하지 않는다.
+
+```powershell
+Set-Location FireworksGame
+$flags = "-batchmode -screen-width 1280 -screen-height 720 -screen-fullscreen 0 -fwdemo -fwlake -fw720 -fwshots `"$PWD\Logs\LakeQA`""
+$run = Start-Process .\Builds\Win64\FIREWORKS.exe -WindowStyle Hidden -ArgumentList $flags -Wait -PassThru
+if ($run.ExitCode -ne 0 -or !(Select-String 'LAKE PASS hits=2' Logs/LakeQA/demo_log.txt -Quiet)) { throw '호수 검사 실패' }
+```
+
+Windows 빌드 오류 0건, 로직 134개 통과. [자동 시연](CherryLake.mp4)은 1280×720에서 두 발을 적중해 총 40환호를 얻었다. 별도 실행에서 초기화 취소와 확정을 검사했고 일반 저장 해시는 유지됐다. 강변 첫날 검사에서는 1,283환호로 둘째 밤에 진입했다. 빌드 종료 시 Unity의 기존 JobTempAlloc 경고는 남았다.

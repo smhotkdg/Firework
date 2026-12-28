@@ -86,6 +86,7 @@ namespace Fireworks
                     Debug.LogWarning(ex);
                 }
             }
+            if (FestivalSave.Lake) Sim.Petals = new PetalRound();
             Perf = new PerfSpace(cam);
             Sim.Launched += OnLaunched;
             Sim.Bloomed += OnBloomed;
@@ -711,6 +712,12 @@ namespace Fireworks
             bool quiet = s.Manual && s.Rapid && !r.Jackpot && (s.VolleyIndex > 0 || Time.time - lastRapidPopup < 0.3f);
             // 직접 쏜 꽃의 보상은 일반 자동 발사보다 우선한다.
             if (!s.Manual && !r.Jackpot && r.ChainN < 3 && Time.time < focusUntil) quiet = true;
+            if (r.PetalHit)
+            {
+                quiet = false;
+                sub = "벚꽃 적중  " + (r.ChainN < 2 ? "환호 ×2  " : "") + sub;
+                subCol = new Color(1f, .76f, .87f);
+            }
             if (!quiet)
             {
                 if (lead) focusUntil = Time.time + 0.55f;
@@ -876,6 +883,8 @@ namespace Fireworks
                 float ph = (Time.time * 1.4f) % 1f;
                 fx.DrawRingNow(pw, Mathf.Lerp(R * 0.42f, R * 0.08f, ph), pc, 0.9f * (1f - ph * 0.6f), 1f);
             }
+            if (Sim.Petals != null)
+                hud.UpdateLake(Sim, Perf, aimU, aimV, !paused && !hud.Hidden && !hud.PickOpen && !hud.LegacyOpen && !hud.DrawerOpen);
             hud.SetReticle(screen, PredictPx(), cand, !paused && !hud.Hidden && !hud.PickOpen && !hud.LegacyOpen);
 
             // HUD

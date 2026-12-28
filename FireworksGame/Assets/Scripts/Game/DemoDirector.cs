@@ -469,8 +469,36 @@ namespace Fireworks
             Application.Quit(ok ? 0 : 1);
         }
 
+        IEnumerator LakeReview()
+        {
+            Time.captureFramerate = 30;
+            // Shot renders a 16:9 texture, even on an ultrawide desktop.
+            Camera.main.aspect = PerfSpace.RefAspect;
+            int shots = 0;
+            bool ok = FestivalSave.Playtest;
+            for (int frame = 0; frame < 296; frame++)
+            {
+                long tick = gc.Sim.Tick;
+                long cycle = tick / PetalRound.Period;
+                double u = PetalRound.U(cycle), v = PetalRound.V(cycle);
+                gc.ForceAim(u,v);
+                if (shots < 2 && tick >= 150 + shots * PetalRound.Period)
+                {
+                    ok &= gc.FireNow(ShellType.Red,u,v);
+                    shots++;
+                }
+                yield return null;
+                Shot("frame_" + frame.ToString("0000"));
+            }
+            ok &= gc.Sim.Petals.Hits == 2;
+            log.WriteLine("LAKE " + (ok ? "PASS" : "FAIL") + " hits=" + gc.Sim.Petals.Hits);
+            log.Close();
+            Application.Quit(ok ? 0 : 1);
+        }
+
         IEnumerator Run()
         {
+            if (FestivalSave.Lake) { yield return LakeReview(); yield break; }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-fwlayout") >= 0) { yield return LayoutReview(); yield break; }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-fwfirstnight") >= 0) { yield return FirstNight(); yield break; }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-fwforms") >= 0) { yield return Forms(); yield break; }

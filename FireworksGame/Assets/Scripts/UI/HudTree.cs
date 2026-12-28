@@ -19,7 +19,7 @@ namespace Fireworks
             Mats.Hex("#8FB8FF"), // 자동
             Mats.Hex("#FF8FC8"), // 발사
         };
-        static readonly string[] BranchName = { "불꽃", "강변", "연쇄", "자동", "발사" };
+        static readonly string[] BranchName = { "불꽃", FestivalSave.Lake ? "호수" : "강변", "연쇄", "자동", "발사" };
 
         sealed class NodeView
         {

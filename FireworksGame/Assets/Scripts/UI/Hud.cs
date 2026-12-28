@@ -105,6 +105,7 @@ namespace Fireworks
                 es.transform.SetParent(transform, false);
             }
 
+            if (FestivalSave.Lake) BuildLake();
             BuildCorners();
             BuildPopups();
             BuildTag();
@@ -123,6 +124,9 @@ namespace Fireworks
         {
             // 왼쪽 위: 밤 번호, 환호/목표, 5px 진행선 (330×58)
             var tl = UiKit.Rect("TopLeft", root, new Vector2(0, 1), new Vector2(0, 1), new Vector2(26, -20), new Vector2(330, 58));
+            if (FestivalSave.Lake)
+                UiKit.Img("Night backdrop", tl, UiKit.Round, Vector2.up, Vector2.up, new Vector2(-14,12),
+                    new Vector2(538,145), new Color(.06f,.03f,.13f,.91f), true);
             audience = UiKit.Label("Audience", tl, new Vector2(0,1), new Vector2(0,1),
                 new Vector2(0,-48), new Vector2(510,54), 18, TextAnchor.UpperLeft, UiKit.Mint, true);
             audience.horizontalOverflow = HorizontalWrapMode.Wrap;
@@ -234,7 +238,7 @@ namespace Fireworks
             UiKit.Img("Band", finalePanel, UiKit.Round, bottom, bottom, new Vector2(0,22),
                 new Vector2(448,56), new Color(0.02f,0.03f,0.08f,0.83f), true);
             UiKit.Label("Caption", finalePanel, bottom, bottom, new Vector2(0,28), new Vector2(880,44), 24,
-                TextAnchor.MiddleCenter, UiKit.Cream).text = "강변 피날레     ·     " + style;
+                TextAnchor.MiddleCenter, UiKit.Cream).text = (FestivalSave.Lake ? "벚꽃 호수" : "강변") + " 피날레     ·     " + style;
             UiKit.Btn("SkipFinale", finalePanel, bottom, bottom, new Vector2(510,26), new Vector2(190,48),
                 "건너뛰기    Esc", 17, out _).onClick.AddListener(() => SkipFinale?.Invoke());
         }
@@ -271,7 +275,7 @@ namespace Fireworks
             var content = UiKit.Img("Legacy", legacyPanel, UiKit.Round, mid, mid, Vector2.zero,
                 new Vector2(1110, 530), new Color(0.035f,0.05f,0.10f,0.98f), true).rectTransform;
             UiKit.Label("Title", content, mid, mid, new Vector2(0,201), new Vector2(960,60),
-                34, TextAnchor.MiddleCenter, UiKit.Cream).text = "강변 축제 완주   ·   " + Economy.StyleName(style);
+                34, TextAnchor.MiddleCenter, UiKit.Cream).text = (FestivalSave.Lake ? "벚꽃 호수" : "강변") + " 축제 완주   ·   " + Economy.StyleName(style);
             UiKit.Label("Result", content, mid, mid, new Vector2(0,150), new Vector2(1040,40),
                 21, TextAnchor.MiddleCenter, UiKit.Mint).text = result.Final ?
                 $"마지막 밤   {UiKit.Num(result.Cheers)} 환호     ·     별가루 +{result.Dust}     ·     관객 {eco.Guests}명" :
@@ -591,7 +595,7 @@ namespace Fireworks
                 case UpgradeId.Tip: return "사라지기 직전 끝이 금빛으로 물듭니다";
                 case UpgradeId.LongTrail: return "꼬리 0.12초 → 0.30초";
                 case UpgradeId.Willow: return "비단 폭포 · 보랏빛 긴 선이 쏟아집니다";
-                case UpgradeId.Mat: return "강변 돗자리 · 5석 → 10석";
+                case UpgradeId.Mat: return (FestivalSave.Lake ? "호수" : "강변") + " 돗자리 · 5석 → 10석";
                 case UpgradeId.Market: return "25석으로 확장 · 1인당 매출 증가";
                 case UpgradeId.Boat: return "관람선 증설 · 관객 수용 인원 두 배";
                 case UpgradeId.Radius: return lv == 0 ? "꽃 반경 +35% · 연결 거리 증가" : "반경 +17%p · 연결 거리 증가";

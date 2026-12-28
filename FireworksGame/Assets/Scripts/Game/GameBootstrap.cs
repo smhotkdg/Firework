@@ -67,6 +67,7 @@ namespace Fireworks
 
             var world = new WorldBuilder();
             world.Build(transform, lighting);
+            if (FestivalSave.Lake) LakeGrove.Build(cam, world.Root, lighting);
 
             var lGo = new GameObject("Main Launcher");
             lGo.transform.SetParent(transform, false);

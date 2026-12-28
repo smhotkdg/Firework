@@ -17,8 +17,9 @@ namespace Fireworks
         // Night == 0이면 대기 중인 정산 없음. 이전 v1 파일도 기본값으로 읽힌다.
         public NightReward pendingNight, finaleReward;
         public PathStyle finaleStyle;
-        // 첫날 관찰용으로만 별도 임시 저장을 사용한다. 장면을 다시 열어도 같은 회차를 유지한다.
-        public static readonly bool Playtest = Array.IndexOf(Environment.GetCommandLineArgs(), "-fwplaytest") >= 0;
+        // 첫날 관찰과 지역 체험에서 별도 임시 저장을 사용한다. 장면을 다시 열어도 같은 회차를 유지한다.
+        public static readonly bool Lake = Array.IndexOf(Environment.GetCommandLineArgs(), "-fwlake") >= 0;
+        public static readonly bool Playtest = Lake || Array.IndexOf(Environment.GetCommandLineArgs(), "-fwplaytest") >= 0;
         static readonly string trialName = "festival-test-" + Guid.NewGuid().ToString("N") + ".json";
         public static string FileName => Playtest
             ? Path.Combine(Application.temporaryCachePath, trialName)
