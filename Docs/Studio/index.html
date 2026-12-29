@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>불꽃이 머무는 밤 · 4-3A</title>
+<style>
+*{box-sizing:border-box}body{margin:0;display:grid;place-content:center;min-height:100vh;background:#090f1e;color:#f6ecd5;font-family:'Malgun Gothic',sans-serif;--accent:#ffca80;--back:#272037}body.cool{--accent:#88ebec;--back:#152440}
+main{width:min(97vw,139vh);font-size:clamp(12px,min(1vw,1.7vh),18px)}header,footer,nav,.line{display:flex;gap:.54em;align-items:center;flex-wrap:wrap}header,footer{justify-content:space-between;padding:1em 0}
+header strong{letter-spacing:.16em}small{color:#99a8bf;letter-spacing:.06em}button{font:inherit;font-weight:600;cursor:pointer;color:inherit;background:#192338;border:1px solid #ffffff13;border-radius:9px;padding:.65em 1em}button.active,button:hover,button:focus-visible{border-color:var(--accent);color:var(--accent);background:var(--back)}
+#view{position:relative;overflow:hidden;border-radius:14px;aspect-ratio:16/9;font-size:1.25em;container-type:inline-size}canvas{width:100%;display:block;cursor:crosshair}
+#hud{font-size:1.24cqw;position:absolute;inset:0;pointer-events:none;text-shadow:0 2px 4px #080917}
+#hud>div{position:absolute;background:#101328c9;border:1px solid #ffffff21;border-radius:1em;padding:.7em 1.2em;line-height:1.75}
+#hud b,.gold{color:var(--accent)}.left{top:4%;left:2.3%}.right{top:4%;right:2.3%}#hud #status{left:50%;transform:translateX(-50%);bottom:3%;font-weight:700;letter-spacing:.08em}
+#ux{position:absolute;inset:0;background:#080d20a8;backdrop-filter:blur(4px);display:grid;place-items:center;font-size:1.35cqw}#ux:empty,[hidden]{display:none!important}
+article{width:60%;padding:2em 2.4em;background:linear-gradient(120deg,var(--back),#11192efc);border-radius:1.4em;box-shadow:0 20px 60px #03040d70;border:1px solid #ffffff22}
+h2{margin:.3em 0;font-size:1.7em}p{color:#d9daeb;margin:.6em 0 1.4em;line-height:1.8}.line{justify-content:space-between}.cards{display:flex;gap:1em;margin:1.4em 0}.cards button{flex:1;padding:1.1em .5em;font-size:1.15em}.cards svg{display:block;margin:auto;width:4em;height:4em}.cards small{display:block;margin:.8em .1em 0;letter-spacing:0;font-size:.72em}
+button.primary{background:var(--accent);color:#15192d}button:disabled{opacity:.5;cursor:default}
+input{accent-color:var(--accent);width:11em}footer button{font-size:.95em}#note{color:#afbdd4;font-size:.9em;text-align:center;margin:.4em 0}
+</style>
+<main>
+<header><strong>불꽃이 머무는 밤　<small>4-3A　/　디자인 시안</small></strong>
+<nav><button id="warm" onclick="palette(false)">A　등불 아래 작은 축제</button><button id="blue" onclick="palette(true)">B　물빛에 잠긴 여름밤</button></nav>
+<nav><button id="river" onclick="region(false)">강변</button><button id="cherry" onclick="region(true)">벚꽃 호수</button></nav></header>
+<div id="view"><canvas id="art" width="1600" height="900"></canvas>
+<div id="hud"><div class="left"><b id="place">강변</b>　첫째 밤<br>환호　<strong id="score">0</strong> / 1,140</div><div class="right" id="money"></div><div id="status"></div></div><div id="ux"></div></div>
+<footer>
+<nav><button id="play" onclick="toggle()">일시정지</button><input type="range" min="0" max="5.99" step=".01" id="progress" aria-label="공연 시간"><button onclick="shoot()">다시 발사</button></nav>
+<nav><button id="automatic" onclick="auto=!auto;refresh()">자동 공연</button><button id="detail" onclick="zoom=(+zoom+1)%3;refresh()">인물 확대</button><button id="hide" onclick="clean=!clean;refresh()">HUD 숨김</button></nav>
+<nav><button onclick="openFlow('seat')">만석 · 강화</button><button onclick="openFlow('cards')">정산 · 보상</button><button onclick="resetAll()">시안 초기화</button></nav>
+</footer><div id="note">하늘을 클릭하면 그 위치에 발사합니다.　 A / B　조명 전환　 ·　 Space　재생 / 정지　 ·　 H　HUD　 ·　 Esc　공연으로</div>
+</main>
+<script src="three.min.js"></script><script src="world.js"></script><script src="kids.js"></script><script src="show.js"></script><script src="ux.js"></script></html>
