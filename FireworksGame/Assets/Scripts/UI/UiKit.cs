@@ -11,41 +11,46 @@ namespace Fireworks
         public static readonly Color Vermilion = Mats.Hex("#CF503D");
         public static readonly Color Shade = new Color(0.02f, 0.03f, 0.08f, 0.55f);
 
-        static Font text, mono;
-        static Sprite circle, ring, round, softDot;
+        static Font text;
+        static Sprite circle, ring, round, softDot, stroke;
+        public static Font TextFont => text != null ? text :
+            (text = Resources.Load<Font>("Gaegu-Bold") ?? Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"));
 
-        public static Font TextFont
+        // Only selected marks on the upgrade and settings sheets retain their own ink.
+        public static void Pigment(Graphic item, Color ink)
         {
-            get
-            {
-                if (text == null)
-                {
-                    text = Font.CreateDynamicFontFromOSFont(new[] { "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", "Noto Sans CJK KR", "Segoe UI", "Arial" }, 32);
-                    if (text == null) text = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-                }
-                return text;
-            }
+            item.GetComponent<SketchTone>().enabled = false;
+            item.color = ink;
         }
 
-        public static Font MonoFont
+        static bool OnPaper(Transform parent)
         {
-            get
-            {
-                if (mono == null)
-                {
-                    mono = Font.CreateDynamicFontFromOSFont(new[] { "Consolas", "Cascadia Mono", "Lucida Console", "Courier New" }, 32);
-                    if (mono == null) mono = TextFont;
-                }
-                return mono;
-            }
+            var tone = parent.GetComponentInParent<SketchTone>(true);
+            return tone && tone.paper;
         }
+
+        // A sheet establishes ink colours for descendants, even inside inactive panels.
+        public static Image Sheet(string name, Transform parent, Vector2 anchor, Vector2 pivot, Vector2 pos, Vector2 size)
+        {
+            var sheet = Img(name, parent, Round, anchor, pivot, pos, size, new Color(.026f,.026f,.026f,.985f), true);
+            sheet.GetComponent<SketchTone>().paper = true;
+            return sheet;
+        }
+
+        static float Wobble(float t) => .55f * Mathf.Sin(t * 7 + .4f)
+            + .28f * Mathf.Sin(t * 15) + .17f * Mathf.Sin(t * 31);
+        public static Sprite Stroke => stroke != null ? stroke : (stroke = MakeSprite(128, (x,y) =>
+            Mathf.Clamp01((.48f + .11f * Mathf.Sin(16*x) - Mathf.Abs(y - .31f * Wobble(x))) * 6), 0));
 
         public static Sprite Circle => circle != null ? circle : (circle = MakeSprite(64, (x, y) => Mathf.Clamp01((1f - Mathf.Sqrt(x * x + y * y)) * 32f), 0));
         public static Sprite SoftDot => softDot != null ? softDot : (softDot = MakeSprite(64, (x, y) => Mathf.Pow(Mathf.Clamp01(1f - Mathf.Sqrt(x * x + y * y)), 2f), 0));
         public static Sprite Ring => ring != null ? ring : (ring = MakeSprite(128, (x, y) =>
         {
             float r = Mathf.Sqrt(x * x + y * y);
-            return Mathf.Clamp01(1f - Mathf.Abs(r - 0.94f) * 64f / 1.6f);
+            float a = Mathf.Atan2(y,x);
+            float line = Mathf.Abs(r - .93f - .021f * Wobble(a));
+            float echo = Mathf.Abs(r - .868f - .031f * Wobble(a + .6f));
+            return Mathf.Max(Mathf.Clamp01(1.65f - line * 64), .42f * Mathf.Clamp01(1.1f - echo * 64));
         }, 0));
         public static Sprite Round => round != null ? round : (round = MakeRound());
 
@@ -68,20 +73,12 @@ namespace Fireworks
 
         static Sprite MakeRound()
         {
-            int s = 32, r = 7;
-            var tex = new Texture2D(s, s, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
-            var px = new Color32[s * s];
-            for (int y = 0; y < s; y++)
-            for (int x = 0; x < s; x++)
+            return MakeSprite(128, (x,y) =>
             {
-                float dx = Mathf.Max(0, Mathf.Max(r - x - 0.5f, x + 0.5f - (s - r)));
-                float dy = Mathf.Max(0, Mathf.Max(r - y - 0.5f, y + 0.5f - (s - r)));
-                float d = Mathf.Sqrt(dx * dx + dy * dy);
-                px[y * s + x] = new Color32(255, 255, 255, (byte)(Mathf.Clamp01(r - d) * 255));
-            }
-            tex.SetPixels32(px);
-            tex.Apply();
-            return Sprite.Create(tex, new Rect(0, 0, s, s), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(r + 1, r + 1, r + 1, r + 1));
+                float dx = Mathf.Abs(x) + .02f * Wobble(y * 2);
+                float dy = Mathf.Abs(y) + .02f * Wobble(x * 2);
+                return Mathf.Clamp01((.974f - Mathf.Max(dx,dy)) * 64f);
+            }, 5);
         }
 
         public static RectTransform Rect(string name, Transform parent, Vector2 anchor, Vector2 pivot, Vector2 pos, Vector2 size)
@@ -100,13 +97,16 @@ namespace Fireworks
         {
             var rt = Rect(name, parent, anchor, pivot, pos, size);
             var t = rt.gameObject.AddComponent<Text>();
-            t.font = mono ? MonoFont : TextFont;
-            t.fontSize = fontSize;
+            t.font = TextFont;
+            t.fontSize = Mathf.RoundToInt(fontSize * (fontSize < 23 ? 1.17f : 1.08f));
             t.alignment = align;
             t.color = col;
             t.raycastTarget = false;
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
             t.verticalOverflow = VerticalWrapMode.Overflow;
+            var tone = rt.gameObject.AddComponent<SketchTone>();
+            tone.paper = OnPaper(parent);
+            if (tone.paper) return t;
             var sh = rt.gameObject.AddComponent<Shadow>();
             sh.effectColor = new Color(0, 0, 0, 0.75f);
             sh.effectDistance = new Vector2(1.5f, -1.5f);
@@ -117,6 +117,7 @@ namespace Fireworks
         {
             var rt = Rect(name, parent, anchor, pivot, pos, size);
             var img = rt.gameObject.AddComponent<Image>();
+            img.gameObject.AddComponent<SketchTone>().paper = OnPaper(parent);
             img.sprite = sprite;
             img.color = col;
             img.raycastTarget = false;
@@ -124,18 +125,20 @@ namespace Fireworks
             return img;
         }
 
-        public static Button Btn(string name, Transform parent, Vector2 anchor, Vector2 pivot, Vector2 pos, Vector2 size, string label, int fontSize, out Text text)
+        public static SketchButton Btn(string name, Transform parent, Vector2 anchor, Vector2 pivot, Vector2 pos, Vector2 size, string label, int fontSize, out Text text)
         {
             var img = Img(name, parent, Round, anchor, pivot, pos, size, new Color(0.08f, 0.09f, 0.16f, 0.85f), true);
             img.raycastTarget = true;
-            var b = img.gameObject.AddComponent<Button>();
+            var b = img.gameObject.AddComponent<SketchButton>();
             var cb = b.colors;
             cb.normalColor = Color.white;
-            cb.highlightedColor = new Color(1.25f, 1.2f, 1.1f);
+            cb.highlightedColor = cb.selectedColor = Color.white;
             cb.pressedColor = new Color(0.8f, 0.8f, 0.8f);
-            cb.fadeDuration = 0.06f;
+            cb.fadeDuration = .09f;
+            cb.disabledColor = Color.white;
             b.colors = cb;
             text = Label("Text", img.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, size, fontSize, TextAnchor.MiddleCenter, Cream);
+            b.SetLabel(text);
             text.text = label;
             return b;
         }

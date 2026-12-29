@@ -20,7 +20,7 @@ namespace Fireworks
         sealed class Card
         {
             public RectTransform rt;
-            public Image bg, glow;
+            public Image bg, glow, drawing;
             public Text name, desc, key, bonus;
             public Button btn;
             public Motif motif;
@@ -57,19 +57,20 @@ namespace Fireworks
             {
                 int idx = i;
                 var card = new Card();
-                var img = UiKit.Img("Card" + i, pickPanel, UiKit.Round, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2((i - 1) * 340, -120), new Vector2(300, 230), new Color(0.06f, 0.07f, 0.15f, 0.92f), true);
+                var img = UiKit.Sheet("Card" + i, pickPanel, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2((i - 1) * 340, -120), new Vector2(300, 230));
                 img.raycastTarget = true;
                 card.rt = img.rectTransform;
                 card.bg = img;
-                card.glow = UiKit.Img("Glow", card.rt, UiKit.SoftDot, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(420, 330), new Color(1f, 0.8f, 0.4f, 0f));
-                card.glow.transform.SetAsFirstSibling();
-                card.key = UiKit.Label("Key", card.rt, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -16), new Vector2(280, 24), 17, TextAnchor.MiddleCenter, new Color(1f, 0.9f, 0.75f, 0.6f), true);
+                card.glow = UiKit.Img("Glow", card.rt, UiKit.Ring, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0,61), new Vector2(138, 110), new Color(1f, 0.8f, 0.4f, 0f));
+                card.drawing = UiKit.Img("Drawing", card.rt, null, Center, Center,
+                    new Vector2(0,61), Vector2.one * 94, Color.white);
+                card.key = UiKit.Label("Key", card.rt, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(12, -14), new Vector2(280, 24), 20, TextAnchor.MiddleLeft, Color.white, true);
                 card.key.text = (i + 1).ToString();
-                card.name = UiKit.Label("Name", card.rt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 34), new Vector2(280, 50), 36, TextAnchor.MiddleCenter, UiKit.Cream);
+                card.name = UiKit.Label("Name", card.rt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -8), new Vector2(280, 40), 30, TextAnchor.MiddleCenter, UiKit.Cream);
                 card.name.fontStyle = FontStyle.Bold;
-                card.desc = UiKit.Label("Desc", card.rt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -26), new Vector2(260, 60), 18, TextAnchor.UpperCenter, new Color(1f, 0.92f, 0.8f, 0.85f));
+                card.desc = UiKit.Label("Desc", card.rt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -56), new Vector2(272, 52), 18, TextAnchor.MiddleCenter, Color.white);
                 card.desc.horizontalOverflow = HorizontalWrapMode.Wrap;
-                var bonus = UiKit.Label("Bonus", card.rt, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 16), new Vector2(290, 24), 16, TextAnchor.MiddleCenter, UiKit.Mint, true);
+                var bonus = UiKit.Label("Bonus", card.rt, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 6), new Vector2(290, 24), 16, TextAnchor.MiddleCenter, UiKit.Mint, true);
                 bonus.supportRichText = true;
                 card.bonus = bonus;
                 card.btn = img.gameObject.AddComponent<Button>();
@@ -90,6 +91,8 @@ namespace Fireworks
         {
             pickPanel.gameObject.SetActive(true);
             pickPanel.SetAsLastSibling();
+            // A queued evolution can open immediately after a failed reward save.
+            if (retrySave && retrySave.gameObject.activeSelf) retrySave.transform.SetAsLastSibling();
             pickTitle.text = title;
             pickSub.text = sub;
             pickFooter.text = footer;
@@ -109,6 +112,7 @@ namespace Fireworks
                 c.rt.gameObject.SetActive(on);
                 if (!on) continue;
                 c.motif = choices[i];
+                c.drawing.sprite = SketchMotif.Get(c.motif);
                 c.name.text = MotifDefs.Name[(int)c.motif];
                 c.desc.text = MotifDefs.Desc[(int)c.motif];
                 c.bonus.text = CardHint != null ? CardHint(c.motif) : "";
@@ -181,11 +185,13 @@ namespace Fireworks
                 float appear = Mathf.Clamp01(age / 0.22f);
                 float pop = appear < 1f ? Mathf.SmoothStep(0f, 1.08f, appear) : 1f;
                 bool over = ready && RectTransformUtility.RectangleContainsScreenPoint(c.rt, mp, null);
+                var events = UnityEngine.EventSystems.EventSystem.current;
+                bool focused = events && events.currentSelectedGameObject == c.btn.gameObject;
                 if (over) hov = i;
-                c.hover = Mathf.MoveTowards(c.hover, over ? 1f : 0f, dt * 6f);
+                c.hover = Mathf.MoveTowards(c.hover, over || focused ? 1f : 0f, dt * 6f);
                 c.rt.localScale = Vector3.one * (pop * (1f + 0.06f * c.hover));
-                c.bg.color = Color.Lerp(new Color(0.06f, 0.07f, 0.15f, 0.92f), new Color(0.16f, 0.12f, 0.12f, 0.96f), c.hover);
-                c.glow.color = new Color(1f, 0.78f, 0.4f, 0.1f + 0.35f * c.hover + 0.05f * Mathf.Sin(Time.unscaledTime * 3f + i));
+                c.bg.color = Color.Lerp(new Color(0.02f, 0.02f, 0.02f, 0.99f), new Color(0f, 0f, 0f, 1f), c.hover);
+                c.glow.color = new Color(1f, 0.78f, 0.4f, 0.62f * c.hover);
             }
             if (hov != hoveredCard)
             {

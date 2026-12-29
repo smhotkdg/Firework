@@ -6,19 +6,22 @@ using UnityEngine.UI;
 namespace Fireworks
 {
     /// <summary>
-    /// 불꽃 나무: 가운데 불씨에서 네 갈래로 뻗는 강화 나무.
-    /// 산 칸은 갈래 색으로 차오르고, 살 수 있는 칸은 숨 쉬듯 빛나며, 그다음 칸은 '?'로 미리 보인다.
+    /// 불꽃 나무: 가운데 불씨에서 다섯 갈래로 뻗는 강화 나무.
+    /// 산 칸은 갈래 색으로 차오르고, 살 수 있는 칸은 숨 쉬듯 빛나며, 그다음 칸은 잠김으로 미리 보인다.
     /// </summary>
     public sealed partial class Hud
     {
         static readonly Color[] BranchCol =
         {
-            Mats.Hex("#FF6A55"), // 불꽃
-            Mats.Hex("#FFC462"), // 가치
-            Mats.Hex("#55F4D1"), // 연쇄
-            Mats.Hex("#8FB8FF"), // 자동
-            Mats.Hex("#FF8FC8"), // 발사
+            Mats.Hex("#AC4334"), // 불꽃
+            Mats.Hex("#905506"), // 가치
+            Mats.Hex("#09695C"), // 연쇄
+            Mats.Hex("#285B95"), // 자동
+            Mats.Hex("#75458D"), // 발사
         };
+        static readonly Color PurchaseInk = Mats.Hex("#096451");
+        static readonly Color QuietInk = Mats.Hex("#56565C");
+        static readonly Color ShortfallInk = Mats.Hex("#9B392D");
         static readonly string[] BranchName = { "불꽃", FestivalSave.Lake ? "호수" : "강변", "연쇄", "자동", "발사" };
 
         sealed class NodeView
@@ -115,7 +118,7 @@ namespace Fireworks
 
         void BuildTree()
         {
-            var bg = UiKit.Img("Tree", root, UiKit.Round, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero, new Color(0.033f, 0.054f, 0.085f, 0.94f), true);
+            var bg = UiKit.Sheet("Tree", root, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero);
             treePanel = bg.rectTransform;
             treePanel.anchorMin = Vector2.zero;
             treePanel.anchorMax = Vector2.one;
@@ -136,7 +139,7 @@ namespace Fireworks
             routeButton.onClick.AddListener(() => route = (route + 1) % Routes.Length);
             treeNotice = UiKit.Label("Notice", treePanel, new Vector2(0.5f,1), new Vector2(0.5f,1),
                 new Vector2(0,-176), new Vector2(1180, 34), 22, TextAnchor.MiddleCenter, UiKit.Mint);
-            var coin = UiKit.Img("Coin", treePanel, UiKit.Circle, new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(-70, -46), new Vector2(22, 22), Mats.Hex("#FFC462"));
+            var coin = UiKit.Img("Coin", treePanel, UiKit.Circle, new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(-70, -46), new Vector2(22, 22), Mats.Hex("#905506"));
             UiKit.Img("Core", coin.transform, UiKit.Circle, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(10, 10), Mats.Hex("#C98A2E"));
             treeGold = UiKit.Label("Gold", treePanel, new Vector2(0.5f, 1), new Vector2(0, 0.5f), new Vector2(-50, -46), new Vector2(500, 36), 28, TextAnchor.MiddleLeft, UiKit.Cream, true);
 
@@ -146,7 +149,8 @@ namespace Fireworks
             Vector2[] bpos = { new Vector2(-535, 372), new Vector2(505, 350), new Vector2(-470, -360), new Vector2(420, -360), new Vector2(200, -395) };
             for (int i = 0; i < bpos.Length; i++)
             {
-                var bl = UiKit.Label("Branch" + i, treeArea, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), bpos[i], new Vector2(200, 28), 20, TextAnchor.MiddleCenter, new Color(BranchCol[i].r, BranchCol[i].g, BranchCol[i].b, 0.75f));
+                var bl = UiKit.Label("Branch" + i, treeArea, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), bpos[i], new Vector2(200, 28), 20, TextAnchor.MiddleCenter, BranchCol[i]);
+                UiKit.Pigment(bl, BranchCol[i]);
                 bl.text = BranchName[i];
             }
 
@@ -160,11 +164,11 @@ namespace Fireworks
                 var nv = new NodeView { def = d };
                 nv.rt = UiKit.Rect("Node " + d.Id, treeArea, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(d.X, d.Y), new Vector2(84, 84));
                 var col = BranchCol[(int)d.Branch];
-                nv.glow = UiKit.Img("Glow", nv.rt, UiKit.SoftDot, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(150, 150), new Color(col.r, col.g, col.b, 0f));
+                nv.glow = UiKit.Img("Glow", nv.rt, UiKit.Ring, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(97, 94), new Color(col.r, col.g, col.b, 0f));
                 nv.burst = UiKit.Img("Burst", nv.rt, UiKit.Ring, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(80, 80), new Color(col.r, col.g, col.b, 0f));
-                nv.fill = UiKit.Img("Fill", nv.rt, UiKit.Round, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(68, 68), new Color(0.06f, 0.07f, 0.13f, 1f));
-                nv.ring = UiKit.Img("Ring", nv.rt, UiKit.Round, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(76, 76), col);
-                nv.ring.rectTransform.SetSiblingIndex(nv.fill.rectTransform.GetSiblingIndex());
+                nv.fill = UiKit.Img("Fill", nv.rt, UiKit.Circle, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(68, 68), new Color(0.06f, 0.07f, 0.13f, 1f));
+                nv.ring = UiKit.Img("Ring", nv.rt, UiKit.Ring, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(76, 76), col);
+                nv.ring.rectTransform.sizeDelta = Vector2.one * 82;
                 nv.icon = UiKit.Img("Symbol", nv.rt, TreeIcon(d), Vector2.one * 0.5f, Vector2.one * 0.5f,
                     new Vector2(0, 10), new Vector2(36, 36), col);
                 nv.icon.raycastTarget = false;
@@ -172,6 +176,8 @@ namespace Fireworks
                 nv.badge = UiKit.Label("Badge", nv.rt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 48), new Vector2(110, 22), 18, TextAnchor.MiddleCenter, UiKit.Cream, true);
                 nv.cost = UiKit.Label("Cost", nv.rt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -50), new Vector2(130, 24), 21, TextAnchor.MiddleCenter, UiKit.Cream, true);
                 nv.glow.raycastTarget = nv.burst.raycastTarget = nv.ring.raycastTarget = false;
+                foreach (Graphic item in new Graphic[] { nv.fill, nv.ring, nv.glow, nv.icon, nv.badge, nv.cost })
+                    UiKit.Pigment(item, item.color);
                 nv.fill.raycastTarget = true;
 
                 var btn = nv.fill.gameObject.AddComponent<Button>();
@@ -200,6 +206,7 @@ namespace Fireworks
             tooltip = tipImg.rectTransform;
             tipImg.raycastTarget = false;
             tipTitle = UiKit.Label("Title", tooltip, new Vector2(0, 1), new Vector2(0, 1), new Vector2(24, -14), new Vector2(356, 32), 22, TextAnchor.MiddleLeft, UiKit.Cream);
+            UiKit.Pigment(tipTitle, QuietInk);
             tipBody = UiKit.Label("Body", tooltip, new Vector2(0, 1), new Vector2(0, 1), new Vector2(414, -4), new Vector2(718, 104), 18, TextAnchor.MiddleLeft, new Color(1f, 0.92f, 0.78f, 0.9f));
             tipBody.horizontalOverflow = HorizontalWrapMode.Wrap;
             tipCost = UiKit.Label("Cost", tooltip, new Vector2(0, 0), new Vector2(0, 0), new Vector2(24, 18), new Vector2(374, 32), 18, TextAnchor.MiddleLeft, UiKit.Cream);
@@ -211,7 +218,8 @@ namespace Fireworks
 
         void AddLine(RectTransform layer, NodeView a, NodeView b)
         {
-            var img = UiKit.Img("Line", layer, UiKit.Round, new Vector2(0.5f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(10, 4), Color.white, true);
+            var img = UiKit.Img("Line", layer, UiKit.Stroke, new Vector2(0.5f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(10, 4), Color.white);
+            UiKit.Pigment(img, Color.white);
             img.raycastTarget = false;
             Vector2 pa = a != null ? new Vector2(a.def.X, a.def.Y) : Vector2.zero;
             Vector2 pb = new Vector2(b.def.X, b.def.Y);
@@ -315,14 +323,14 @@ namespace Fireworks
                 bool afford = nv.open && !maxed && eco.Gold >= cost;
 
                 nv.icon.enabled = nv.open;
-                nv.icon.color = lv > 0 ? new Color(0.08f, 0.07f, 0.15f) : col;
+                nv.icon.color = lv > 0 ? Color.white : col;
                 nv.label.rectTransform.anchoredPosition = new Vector2(0, nv.open ? -17 : 0);
                 if (!nv.open)
                 {
                     nv.label.text = "잠김";
-                    nv.label.color = new Color(1f, 1f, 1f, 0.64f);
-                    nv.fill.color = new Color(0.05f, 0.06f, 0.1f, 0.7f);
-                    nv.ring.color = new Color(col.r, col.g, col.b, 0.18f);
+                    nv.label.color = new Color(1f, 1f, 1f, 0.87f);
+                    nv.fill.color = new Color(.83f,.83f,.83f);
+                    nv.ring.color = new Color(.35f,.35f,.35f,.38f);
                     nv.glow.color = new Color(col.r, col.g, col.b, 0f);
                     nv.badge.text = "";
                     nv.cost.text = "";
@@ -332,37 +340,37 @@ namespace Fireworks
                     nv.label.text = d.Short;
                     if (lv > 0)
                     {
-                        nv.fill.color = Color.Lerp(new Color(0.08f, 0.08f, 0.14f), col, 0.55f + 0.35f * (float)lv / d.Max);
+                        nv.fill.color = col;
                         nv.label.color = new Color(0.1f, 0.05f, 0.03f);
                     }
                     else
                     {
-                        nv.fill.color = new Color(0.07f, 0.08f, 0.15f, 1f);
+                        nv.fill.color = Color.Lerp(Color.white, col, afford ? .13f : .045f);
                         nv.label.color = UiKit.Cream;
                     }
                     bool focus = nv == hovered || d.Id == step || d.Id == seat;
                     float pulse = afford && focus ? 0.5f + 0.5f * Mathf.Sin(t * 4f + d.X * 0.01f) : 0f;
                     nv.ring.color = new Color(col.r, col.g, col.b, afford ? 0.80f + 0.2f * pulse : (lv > 0 ? 0.9f : 0.4f));
-                    if (afford && focus) nv.ring.color = new Color(0.74f, 1f, 0.49f);
-                    nv.glow.color = new Color(col.r, col.g, col.b, afford && focus ? 0.18f + 0.22f * pulse : (lv > 0 ? 0.12f : 0f));
+                    if (afford && focus) nv.ring.color = col;
+                    nv.glow.color = new Color(col.r, col.g, col.b, afford && focus ? 0.66f + 0.28f * pulse : 0f);
                     nv.badge.text = LevelText(d, lv, cap);
                     nv.badge.color = new Color(col.r, col.g, col.b, 0.95f);
-                    if (full) { nv.cost.text = d.Max > 1 ? "최대" : ""; nv.cost.color = new Color(1f, 0.9f, 0.7f, 0.5f); }
-                    else if (maxed) { nv.cost.text = "다음 밤"; nv.cost.color = new Color(0.7f, 0.85f, 1f, 0.55f); }
-                    else { nv.cost.text = "● " + UiKit.Num(cost); nv.cost.color = afford ? UiKit.Cream : new Color(1f, 0.9f, 0.7f, 0.76f); }
+                    if (full) { nv.cost.text = d.Max > 1 ? "최대" : ""; nv.cost.color = QuietInk; }
+                    else if (maxed) { nv.cost.text = "다음 밤"; nv.cost.color = QuietInk; }
+                    else { nv.cost.text = UiKit.Num(cost) + "금"; nv.cost.color = afford ? PurchaseInk : ShortfallInk; }
                 }
 
                 if (lv > 0 && Economy.StyleFor(d.Id) != PathStyle.None)
                 {
                     bool selected = Economy.StyleFor(d.Id) == eco.Style;
                     nv.cost.text = selected ? "주력" : "전환";
-                    nv.cost.color = selected ? UiKit.Mint : UiKit.Cream;
-                    if (selected) nv.ring.color = Color.white;
+                    nv.cost.color = selected ? PurchaseInk : QuietInk;
+                    if (selected) nv.ring.color = PurchaseInk;
                 }
                 if (nv.open && (d.Id == seat || d.Id == step))
                 {
                     nv.badge.text = d.Id == seat ? "좌석 확대" : "추천";
-                    nv.badge.color = nv.ring.color = UiKit.Mint;
+                    nv.badge.color = nv.ring.color = col;
                 }
                 nv.punch = Mathf.MoveTowards(nv.punch, 0f, dt * 3f);
                 float hover = hovered == nv ? 1.08f : 1f;
@@ -386,8 +394,8 @@ namespace Fireworks
                 bool lit = eco.Levels[(int)l.b.def.Id] > 0;
                 bool active = hovered != null ? OnPath(l.b.def.Id, hovered.def.Id) :
                     step.HasValue && OnPath(l.b.def.Id, goal);
-                l.img.color = active ? UiKit.Mint : lit ? new Color(col.r, col.g, col.b, 0.52f) : new Color(col.r, col.g, col.b, l.b.open ? 0.35f : 0.12f);
-                l.img.rectTransform.sizeDelta = new Vector2(l.img.rectTransform.sizeDelta.x, active ? 8f : lit ? 4f : 2f);
+                l.img.color = active ? col : lit ? new Color(col.r, col.g, col.b, 0.72f) : new Color(col.r, col.g, col.b, l.b.open ? 0.51f : 0.23f);
+                l.img.rectTransform.sizeDelta = new Vector2(l.img.rectTransform.sizeDelta.x, active ? 10f : lit ? 7f : 5f);
             }
 
             // 설명 창
@@ -401,7 +409,7 @@ namespace Fireworks
                 if (!hovered.open)
                 {
                     tipTitle.text = d.Name;
-                    tipTitle.color = UiKit.Cream;
+                    tipTitle.color = QuietInk;
                     string need = "";
                     foreach (var pid in d.Parents)
                     {
@@ -416,7 +424,7 @@ namespace Fireworks
                 {
                     int cap = d.CapAt(lastNight);
                     tipTitle.text = d.Name + (d.Max > 1 && !d.IsCount ? "   Lv " + lv + "/" + cap : d.IsCount ? "   " + lv + "/" + cap + "대" : "");
-                    tipTitle.color = Color.Lerp(col, Color.white, 0.35f);
+                    tipTitle.color = col;
                     tipBody.text = Describe(d.Id, lv);
                     if (d.Applause > 0) tipBody.text += "\n기본 환호 +" + d.Applause;
                     if (lv > 0 && Economy.StyleFor(d.Id) != PathStyle.None) tipBody.text += "\n클릭해 주력 변경 · 무료";
@@ -434,7 +442,7 @@ namespace Fireworks
                     {
                         long cost = eco.NextCost(d.Id);
                         bool can = eco.Gold >= cost;
-                        tipCost.text = can ? "● " + UiKit.Num(cost) + "   클릭해서 구매" : "● " + UiKit.Num(cost) + "   (" + UiKit.Num(cost - eco.Gold) + " 부족)";
+                        tipCost.text = can ? UiKit.Num(cost) + "금" + "   클릭해서 구매" : UiKit.Num(cost) + "금" + "   (" + UiKit.Num(cost - eco.Gold) + " 부족)";
                         tipCost.color = can ? UiKit.Cream : new Color(1f, 0.7f, 0.6f, 0.8f);
                     }
                 }

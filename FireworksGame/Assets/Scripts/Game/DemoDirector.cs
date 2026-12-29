@@ -62,6 +62,9 @@ namespace Fireworks
                 yield return null;
                 Shot("write_failed");
                 ok &= !hud.PickOpen && gc.Sim.Motifs.Count == 1 && SaveReview.Inspect(path).Data.pendingNight.Night == 1;
+                // Let the pending evolution open and verify it cannot cover RetrySave.
+                yield return new WaitForSecondsRealtime(2f);
+                ok &= hud.PickOpen;
                 Directory.Delete(path + ".tmp");
                 ok &= ClickButton("RetrySave") && SaveReview.Inspect(path).Data.pendingNight.Night == 0;
                 recoveryStep++;
@@ -571,6 +574,18 @@ namespace Fireworks
             for (int i = 0; i < 3; i++)
             {
                 ok &= Fits("Pick/Card" + i);
+                var card = root.Find("Pick/Card" + i);
+                var previous = ScreenBounds(card.Find("Drawing"));
+                foreach (string row in new[] { "Name", "Desc", "Bonus" })
+                {
+                    var bounds = ScreenBounds(card.Find(row));
+                    if (bounds.yMax > previous.yMin || bounds.yMin < ScreenBounds(card).yMin)
+                    {
+                        log.WriteLine($"Card {i} row overlaps or spills: {row}");
+                        ok = false;
+                    }
+                    previous = bounds;
+                }
                 if (i > 0) ok &= !ScreenBounds(root.Find("Pick/Card" + i)).Overlaps(
                     ScreenBounds(root.Find("Pick/Card" + (i-1))));
             }

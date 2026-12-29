@@ -66,7 +66,7 @@ namespace Fireworks
         {
             var seat = e.NextSeat();
             if (!seat.HasValue) return "";
-            return $"  ·  {UpgradeDefs.Get(seat.Value).Name} {UiKit.Num(e.NextCost(seat.Value))}금";
+            return $"  ·  {UpgradeDefs.Get(seat.Value).Name}\u00a0{UiKit.Num(e.NextCost(seat.Value))}금";
         }
         CanvasGroup settlementGroup, resumeGroup;
         public void SetAudience(Economy e)
@@ -128,22 +128,22 @@ namespace Fireworks
                 UiKit.Img("Night backdrop", tl, UiKit.Round, Vector2.up, Vector2.up, new Vector2(-14,12),
                     new Vector2(538,145), new Color(.06f,.03f,.13f,.91f), true);
             audience = UiKit.Label("Audience", tl, new Vector2(0,1), new Vector2(0,1),
-                new Vector2(0,-48), new Vector2(510,54), 18, TextAnchor.UpperLeft, UiKit.Mint, true);
+                new Vector2(0,-48), new Vector2(510,75), 18, TextAnchor.UpperLeft, UiKit.Mint, true);
             audience.horizontalOverflow = HorizontalWrapMode.Wrap;
             audience.resizeTextForBestFit = true;
             audience.resizeTextMinSize = 13;
-            audience.resizeTextMaxSize = 18;
+            audience.resizeTextMaxSize = 22;
             topLeftGroup = tl.gameObject.AddComponent<CanvasGroup>();
             nightText = UiKit.Label("Night", tl, new Vector2(0, 1), new Vector2(0, 1), Vector2.zero, new Vector2(120, 28), 22, TextAnchor.MiddleLeft, UiKit.Cream, true);
             cheersText = UiKit.Label("Cheers", tl, new Vector2(0, 1), new Vector2(0, 1), new Vector2(124, 0), new Vector2(206, 28), 22, TextAnchor.MiddleLeft, UiKit.Cream, true);
             UiKit.Img("BarBg", tl, UiKit.Round, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, -38), new Vector2(300, 5), new Color(1, 1, 1, 0.14f), true);
-            progressFill = UiKit.Img("BarFill", tl, UiKit.Round, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, -38), new Vector2(0, 5), UiKit.Mint, true).rectTransform;
+            progressFill = UiKit.Img("BarFill", tl, UiKit.Stroke, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, -36), new Vector2(0, 9), UiKit.Mint).rectTransform;
 
             // 왼쪽 아래: 금화와 강화 단축키 (220×48)
             var bl = UiKit.Rect("BottomLeft", root, new Vector2(0, 0), new Vector2(0, 0), new Vector2(26, 22), new Vector2(220, 48));
             bottomLeftGroup = bl.gameObject.AddComponent<CanvasGroup>();
-            coinIcon = UiKit.Img("Coin", bl, UiKit.Circle, new Vector2(0, 1), new Vector2(0, 0.5f), new Vector2(0, -14), new Vector2(16, 16), Mats.Hex("#FFC462"));
-            UiKit.Img("CoinCore", coinIcon.transform, UiKit.Circle, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(7, 7), Mats.Hex("#C98A2E"));
+            coinIcon = UiKit.Img("Coin", bl, UiKit.Ring, new Vector2(0, 1), new Vector2(0, 0.5f), new Vector2(0, -14), new Vector2(16, 16), Mats.Hex("#FFC462"));
+            UiKit.Img("CoinCore", coinIcon.transform, UiKit.Stroke, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(7, 7), Mats.Hex("#C98A2E"));
             goldText = UiKit.Label("Gold", bl, new Vector2(0, 1), new Vector2(0, 0.5f), new Vector2(24, -14), new Vector2(180, 28), 24, TextAnchor.MiddleLeft, UiKit.Cream, true);
             upgradeHint = UiKit.Label("UpgradeHint", bl, new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(160, 18), 15, TextAnchor.LowerLeft, new Color(1f, 0.9f, 0.7f, 0.75f));
             upgradeHint.text = "U  불꽃 나무";
@@ -159,7 +159,7 @@ namespace Fireworks
                 new Vector2(210, 24), 17, TextAnchor.MiddleRight, UiKit.Mint);
             fireHint = UiKit.Label("FireHint", br, new Vector2(1, 0), new Vector2(1, 0), new Vector2(0, 10), new Vector2(188, 24), 19, TextAnchor.LowerRight, UiKit.Cream);
             UiKit.Img("CdBg", br, UiKit.Round, new Vector2(1, 0), new Vector2(1, 0), new Vector2(0, 0), new Vector2(120, 4), new Color(1, 1, 1, 0.14f), true);
-            cooldownFill = UiKit.Img("CdFill", br, UiKit.Round, new Vector2(1, 0), new Vector2(1, 0), new Vector2(0, 0), new Vector2(120, 4), UiKit.Vermilion, true);
+            cooldownFill = UiKit.Img("CdFill", br, UiKit.Stroke, Vector2.right, Vector2.right, new Vector2(0,-2), new Vector2(120,8), UiKit.Vermilion);
             // 탄창: 장전된 발을 작은 불씨 칸으로 보여 준다 (탄창을 사면 나타남)
             shellRow = UiKit.Rect("Ammo", br, new Vector2(1, 1), new Vector2(1, 0), new Vector2(0, 4), new Vector2(188, 18));
             for (int i = 0; i < 5; i++)
@@ -272,8 +272,8 @@ namespace Fireworks
             legacyPanel = blocker.rectTransform;
             legacyPanel.anchorMin = Vector2.zero;
             legacyPanel.anchorMax = Vector2.one;
-            var content = UiKit.Img("Legacy", legacyPanel, UiKit.Round, mid, mid, Vector2.zero,
-                new Vector2(1110, 530), new Color(0.035f,0.05f,0.10f,0.98f), true).rectTransform;
+            var content = UiKit.Sheet("Legacy", legacyPanel, mid, mid, Vector2.zero,
+                new Vector2(1110, 530)).rectTransform;
             UiKit.Label("Title", content, mid, mid, new Vector2(0,201), new Vector2(960,60),
                 34, TextAnchor.MiddleCenter, UiKit.Cream).text = (FestivalSave.Lake ? "벚꽃 호수" : "강변") + " 축제 완주   ·   " + Economy.StyleName(style);
             UiKit.Label("Result", content, mid, mid, new Vector2(0,150), new Vector2(1040,40),
@@ -351,8 +351,8 @@ namespace Fireworks
             pauseShade.anchorMax = Vector2.one;
             BuildOptions();
             Vector2 mid = Vector2.one * 0.5f;
-            var panel = UiKit.Img("ConfirmPanel", pausePanel, UiKit.Round, mid, mid, Vector2.zero,
-                pausePanel.sizeDelta, Mats.Hex("#13182D"), true);
+            var panel = UiKit.Sheet("ConfirmPanel", pausePanel, mid, mid, Vector2.zero,
+                pausePanel.sizeDelta);
             panel.raycastTarget = true;
             confirmPanel = panel.rectTransform;
             UiKit.Label("Question", confirmPanel, mid, mid, new Vector2(0,115), new Vector2(510,50), 27,
@@ -396,7 +396,7 @@ namespace Fireworks
 
         public void SetNight(int night, long cheers, long target, bool last, bool cleared)
         {
-            nightText.text = cleared ? "자유 공연" : "NIGHT " + night.ToString("00");
+            nightText.text = cleared ? "자유 공연" : (FestivalSave.Lake ? "호수 " : "강변 ") + night + "일";
             nextText.text = last ? "피날레  ·  Enter" : "다음 밤  ·  Enter";
             targetCheers = cheers;
             targetNightGoal = target;
@@ -410,7 +410,7 @@ namespace Fireworks
                     (nextDust > cheers ? $"    ·    다음 1개까지 {UiKit.Num(nextDust - cheers)} 환호" : "");
             }
             float f = Mathf.Clamp01((float)cheers / Mathf.Max(1, target));
-            progressFill.sizeDelta = new Vector2(Mathf.Lerp(progressFill.sizeDelta.x, 300f * f, 0.25f), 5);
+            progressFill.sizeDelta = new Vector2(Mathf.Lerp(progressFill.sizeDelta.x, 300f * f, 0.25f), 9);
         }
 
         public void PulseCheers() => cheersPulse = 1f;
@@ -436,7 +436,7 @@ namespace Fireworks
             frenzyGlow = Mathf.MoveTowards(frenzyGlow, frenzy ? 1f : 0f, Time.unscaledDeltaTime * 5f);
             fireHint.color = Color.Lerp(UiKit.Cream, FrenzyPink, frenzyGlow);
             bool full = readiness >= 1f || charges > 0;
-            cooldownFill.rectTransform.sizeDelta = new Vector2(120f * Mathf.Clamp01(charges >= maxCharges ? 1f : readiness), 4);
+            cooldownFill.rectTransform.sizeDelta = new Vector2(120f * Mathf.Clamp01(charges >= maxCharges ? 1f : readiness), 8);
             var cc = Color.Lerp(UiKit.Vermilion, FrenzyPink, frenzyGlow);
             cooldownFill.color = full ? cc : new Color(cc.r, cc.g, cc.b, 0.45f);
 

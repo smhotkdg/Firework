@@ -33,8 +33,8 @@ namespace Fireworks
             var veil = UiKit.Img("Recovery",root,null,Vector2.zero,Vector2.zero,Vector2.zero,Vector2.zero,new Color(.02f,.03f,.09f,.72f));
             veil.rectTransform.anchorMax = Vector2.one;
             veil.raycastTarget = true;
-            var panel = UiKit.Img("Save panel",veil.transform,UiKit.Round,mid,mid,Vector2.zero,
-                new Vector2(800,426),Mats.Hex("#151C36"),true).transform;
+            var panel = UiKit.Sheet("Save panel",veil.transform,mid,mid,Vector2.zero,
+                new Vector2(800,426)).transform;
             Text Line(string id, int y, int font, Color color) =>
                 UiKit.Label(id,panel,mid,mid,new Vector2(0,y),new Vector2(760,100),font,TextAnchor.MiddleCenter,color);
             Line("Heading",158,20,UiKit.Mint).text = "FIREWORKS     /     저장 데이터";

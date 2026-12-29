@@ -4,11 +4,11 @@
 
 [작업 현황](TASKS.md) · [전체 리소스 점검표](POLISH_RESOURCES.md) · [이전 아트 검토](ART_DIRECTION.md) · [로드맵](ROADMAP.md)
 
-## 현재 위치 · 4-3A-2 흑백 스케치 시안 제작 완료
+## 현재 위치 · 4-3B 공통 UI 적용 완료
 
-[현재 시안과 적용 기준](Lantern/README.md) · 이전 4-3A [비교 시안](Studio/README.md) · [직접 비교](Studio/index.html) · [영상](Studio/Compare.mp4)
+[Unity 적용 결과](Sketch/README.md) · [흑백 연필 시안](Lantern/README.md) · 이전 4-3A [비교 시안](Studio/README.md) · [직접 비교](Studio/index.html) · [영상](Studio/Compare.mp4)
 
-강변 등불과 호수의 물빛은 살린다. UI는 흑백 연필선과 손글씨로 통일한다. 다음은 4-3B에서 실제 강변을 배경으로 글자와 조준선, 선택 표시를 공통 부품으로 만든다.
+강변과 호수에 공통 연필선, 종이 패널과 손글씨를 적용했다. 강화 나무와 설정에는 상태 구분용 색을 더했다. 4-3C는 강변의 수동 발사대와 부두 한 구간을 실제 카메라에 놓고 모델링을 시작한다. 그 결과를 기준으로 나머지 공간과 소품을 확장한다.
 
 ## 변경 전 기준
 
