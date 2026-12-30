@@ -698,9 +698,46 @@ namespace Fireworks.EditorTools
             }
 
             CheckFirstNight();
+            CheckSpecialties();
             foreach (var l in log) Debug.Log("[FwTests] " + l);
             Debug.Log($"[FwTests] {(fails == 0 ? "ALL PASSED" : fails + " FAILED")} ({log.Count} checks)");
             return fails == 0;
+        }
+
+        static void CheckSpecialties()
+        {
+            var sim = new GameSim();
+            var e = sim.Eco;
+            e.Gold = 100000000;
+            foreach (var root in Specialty.Roots) e.GrantFreeLevel(root);
+            foreach (var d in UpgradeDefs.All.Where(x => UpgradeDefs.IsSpecialty(x.Id)))
+            {
+                e.Night = d.UnlockNight-1;
+                bool locked = !e.TryBuy(d.Id);
+                e.Night++;
+                var before = sim.CurrentSnapshot();
+                bool bought = e.TryBuy(d.Id) && !e.TryBuy(d.Id) && e.Style == Specialty.Style(d.Id);
+                var after = sim.CurrentSnapshot();
+                bool snap = before.Get(d.Id)==0 && after.Get(d.Id)==1;
+                Check("SPECIALTY-"+d.Id, locked && bought && snap && d.CapAt(10)==3, d.Name);
+            }
+            var restored = FestivalSave.Capture(sim).Restore();
+            Check("SPECIALTY-SAVE", restored.Eco.Levels.SequenceEqual(e.Levels) && restored.Eco.Style==e.Style,"all 12");
+            bool equip = e.Equip(UpgradeId.Halo);
+            var orbit = sim.CurrentSnapshot();
+            e.Equip(UpgradeId.Willow);
+            var rain = sim.CurrentSnapshot();
+            Check("SPECIALTY-STYLE", equip && Specialty.Bonus(orbit,false,6,true)>1.5 &&
+                Specialty.Bonus(rain,false,6,true)==1 && Specialty.Bonus(rain,true,3,false)>1 &&
+                BurstLook.From(orbit).Coda==2 && Specialty.Level(rain,UpgradeId.OrbitReach)==0, "equipped only");
+            var old = FestivalSave.Capture(new GameSim { Night=3 });
+            old.levels = new int[(int)UpgradeId.OrbitReach];
+            old.levels[(int)UpgradeId.Radius] = 8;
+            old.total = old.cheers = 690000;
+            var legacy = FestivalSave.Capture(old.Restore()).Restore();
+            bool kept = legacy.GoalReached && legacy.Eco.RadiusLevel==8 && legacy.NightTarget==690000;
+            legacy.AdvanceNight();
+            Check("OLD-GOAL", kept && legacy.NightTarget==NightDefs.Target[4],"keep current, then migrate");
         }
 
         static void CheckFirstNight()

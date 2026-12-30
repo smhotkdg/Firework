@@ -565,6 +565,15 @@ namespace Fireworks
             ok &= !root.Find("Banner").gameObject.activeSelf &&
                 root.Find("NextNight").GetComponent<CanvasGroup>().alpha == 0;
             Shot("tree");
+            ok &= ClickButton("Specialties");
+            yield return null;
+            yield return null;
+            ok &= Fits("Tree/SpecialtyPage/OrbitReach") && Fits("Tree/SpecialtyPage/GoldNova");
+            ok &= ClickButton("GoldStalls");
+            yield return null;
+            ok &= e.Levels[(int)UpgradeId.GoldStalls] == 1 && e.Style == PathStyle.Gold;
+            Shot("specialties");
+            ok &= ClickButton("Specialties");
             yield return null;
             ok &= hud.DrawerOpen && ClickButton("Close");
             yield return null;

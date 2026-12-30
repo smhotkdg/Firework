@@ -28,6 +28,10 @@ namespace Fireworks
         public readonly int[] Levels = new int[UpgradeDefs.All.Length];
         /// <summary>현재 밤 (단계 상한과 해금에 쓴다).</summary>
         public int Night = 1;
+        public bool KeepOldGoal;
+        static readonly long[] OldTargets = { 0,1140,140000,690000,2900000,14000000,56000000,
+            190000000,900000000,3300000000,23000000000 };
+        public long Target => KeepOldGoal && Night < OldTargets.Length ? OldTargets[Night] : NightDefs.Target[Night];
 
         public int CapOf(UpgradeId id) => UpgradeDefs.Get(id).CapAt(Night);
         /// <summary>끝까지 다 올렸다 (밤이 지나도 더 오르지 않는다).</summary>
@@ -45,7 +49,7 @@ namespace Fireworks
         public long Waiting => Demand - Guests;
         public long UntilGuest => TotalCheers < 240 ? 30 - TotalCheers % 30 :
             TotalCheers < 1140 ? 60 - (TotalCheers - 240) % 60 : 120 - (TotalCheers - 1140) % 120;
-        int Cents => (25 + 5 * Gifts[(int)Legacy.Patron] + 5 * Level(UpgradeId.Market)) * (5 + Level(UpgradeId.Gold)) / 5;
+        int Cents => (Style == PathStyle.Gold ? Level(UpgradeId.GoldStalls)*3 : 0) + (25 + 5 * Gifts[(int)Legacy.Patron] + 5 * Level(UpgradeId.Market)) * (5 + Level(UpgradeId.Gold)) / 5;
         public double Income => TotalCheers == 0 ? 0 : Guests * Cents / 100.0;
         public bool Special => Level(UpgradeId.Glitter) + Level(UpgradeId.Layer2) + Level(UpgradeId.Willow) > 0;
         public UpgradeId? NextSeat()
@@ -110,7 +114,8 @@ namespace Fireworks
             if (!CanBuy(id)) return false;
             Gold -= NextCost(id);
             Levels[(int)id]++;
-            if (Style == PathStyle.None) Equip(id);
+            if (UpgradeDefs.IsSpecialty(id)) Style = Specialty.Style(id);
+            else if (Style == PathStyle.None) Equip(id);
             return true;
         }
 

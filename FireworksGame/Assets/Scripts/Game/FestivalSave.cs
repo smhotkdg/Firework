@@ -13,7 +13,7 @@ namespace Fireworks
         public int[] levels, gifts, pendingForms;
         public Motif[] motifs;
         public PathStyle style;
-        public bool final, firstGift;
+        public bool final, firstGift, keepOldGoal;
         // Night == 0이면 대기 중인 정산 없음. 이전 v1 파일도 기본값으로 읽힌다.
         public NightReward pendingNight, finaleReward;
         public PathStyle finaleStyle;
@@ -29,7 +29,7 @@ namespace Fireworks
         {
             var e = sim.Eco;
             return new FestivalSave {
-                night = sim.Night, cleared = sim.NightsCleared, dust = sim.Stardust, jackpots = sim.JackpotCount, manualShots = sim.ManualShots,
+                night = sim.Night, keepOldGoal = e.KeepOldGoal, cleared = sim.NightsCleared, dust = sim.Stardust, jackpots = sim.JackpotCount, manualShots = sim.ManualShots,
                 total = e.TotalCheers, cheers = e.NightCheers, gold = e.Gold, remainder = e.Remainder,
                 levels = (int[])e.Levels.Clone(), gifts = (int[])e.Gifts.Clone(), motifs = sim.Motifs.ToArray(),
                 style = e.Style, final = sim.FinalCleared, firstGift = sim.FirstCompletionGranted,
@@ -70,6 +70,8 @@ namespace Fireworks
             Array.Copy(levels, e.Levels, levels.Length);
             Array.Copy(gifts, e.Gifts, gifts.Length);
             e.Style = style;
+            // Pre-specialty saves retain the current night's target even across another reload.
+            e.KeepOldGoal = keepOldGoal || (levels.Length <= (int)UpgradeId.OrbitReach && cheers > 0);
             e.TotalCheers = total;
             e.NightCheers = cheers;
             e.Gold = gold;

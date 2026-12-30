@@ -49,7 +49,8 @@ namespace Fireworks
             Color32 tint = Lin(orbit ? new Color(0.22f, 0.84f, 1f) :
                 rain ? new Color(0.72f, 0.48f, 1f) : new Color(1f, 0.68f, 0.12f));
             // Keep the silhouette readable even when the main shell is still small.
-            int n = orbit ? 72 : rain ? 30 : 60;
+            int n = orbit ? 36+6*look.Accent : rain ? 18+2*look.Accent : 5*(6+look.Accent);
+            int perPetal = n/5;
             for (int i = 0; i < n; i++)
             {
                 float a = 2 * Mathf.PI * i / n;
@@ -70,15 +71,30 @@ namespace Fireworks
                 }
                 else
                 {
-                    float petal = i / 12 * Mathf.PI * 0.4f + 0.31f;
+                    float petal = i / perPetal * Mathf.PI * 0.4f + 0.31f;
                     origin += new Vector3(Mathf.Cos(petal), Mathf.Sin(petal), 0) * radius * 1.18f;
                     velocity = new Vector3(Mathf.Cos(5*a), Mathf.Sin(5*a), 0) * radius * 1.05f;
-                    delay = 0.14f + (i / 12) * 0.075f;
+                    delay = 0.14f + (i / perPetal) * 0.075f;
                 }
                 AddStar(new Star { p0 = origin, v0 = velocity, vt = rain ? Vector3.down * radius * (1.45f + 0.4f * Mathf.Sin(5*a)) : Vector3.zero,
                     k = 2.5f, birth = Now + delay, life = rain ? 2f : 1.05f, trail = rain ? 0.65f : orbit ? 0.045f : 0.22f,
                     w = 2.4f, inten = 3.6f * flash, c0 = tint, c1 = tint, seed = BR() * 100,
                     flags = (byte)(orbit || rain ? FHot : FGlitterEnd) });
+            }
+            // A delayed second silhouette is reserved for late specializations.
+            if (look.Coda == 0 || flash < .5f || starCount >= 12000) return;
+            int second = 18 + 5*look.Coda;
+            for (int i=0; i<second; i++)
+            {
+                float a = i*2*Mathf.PI/second;
+                float x = Mathf.Cos(a), y = Mathf.Sin(a);
+                Vector3 v = orbit ? new Vector3(x, .34f*y-.8f*x, 0)*3.1f
+                    : rain ? new Vector3(Mathf.Sin(3*a)*1.25f, 2.35f+.44f*y,0)
+                    : new Vector3(x,y,0)*(2.25f+.72f*Mathf.Cos(5*a));
+                AddStar(new Star { p0 = center, v0 = v*radius, k = 2.2f,
+                    vt = rain ? Vector3.down*radius*2.1f : Vector3.zero,
+                    birth = Now + .32f + .09f*y, life = rain ? 1.6f : 1.1f, trail = rain ? .45f : .1f,
+                    w = 2, inten = 2.6f*flash, c0 = Lin(Color.white), c1 = tint, flags = FHot });
             }
         }
 

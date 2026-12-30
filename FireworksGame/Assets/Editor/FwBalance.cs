@@ -29,7 +29,7 @@ namespace Fireworks.EditorTools
         }
 
         /// <summary>보정: 활발한 플레이 기준 밤마다 이 시간(분)이 걸리도록 목표를 잡는다.</summary>
-        static readonly double[] Minutes = { 0, 2.5, 4, 5, 5, 6, 6, 7, 7, 8, 8 };
+        static readonly double[] Minutes = { 0, 0, 2.5, 3, 3.5, 3.5, 4, 4, 4.5, 5, 5 };
 
         static GameSim Run(Style style, StringBuilder sb, double[] calibrate, GameSim start = null, RunTrace trace = null)
         {
@@ -43,11 +43,11 @@ namespace Fireworks.EditorTools
             long lastBuy = 0;
             int ai = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-scale");
             if (ai >= 0) UpgradeDef.NightCostPower = double.Parse(System.Environment.GetCommandLineArgs()[ai + 1], System.Globalization.CultureInfo.InvariantCulture);
-            if (calibrate != null) { UpgradeDef.CostTargets = (long[])NightDefs.Target.Clone(); sb.AppendLine("(calibrate)"); for (int i = 1; i < NightDefs.Target.Length; i++) NightDefs.Target[i] = long.MaxValue; }
-            var found = new List<long>();
+            if (calibrate != null) { UpgradeDef.CostTargets = (long[])NightDefs.Target.Clone(); sb.AppendLine("(calibrate)"); for (int i = 2; i < NightDefs.Target.Length; i++) NightDefs.Target[i] = long.MaxValue; }
+            var found = new List<long> { NightDefs.Target[1] };
             while (sim.Tick < maxTicks && !sim.FinalCleared)
             {
-                if (calibrate != null && sim.Tick - nightStart >= (long)(calibrate[sim.Night] * 3600))
+                if (calibrate != null && sim.Night > 1 && sim.Tick - nightStart >= (long)(calibrate[sim.Night] * 3600))
                 {
                     long t = Nice(sim.Eco.NightCheers);
                     NightDefs.Target[sim.Night] = t;

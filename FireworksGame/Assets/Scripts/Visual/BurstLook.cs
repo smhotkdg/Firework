@@ -5,7 +5,7 @@ namespace Fireworks
     {
         public PathStyle Style;
         public bool Echo;
-        public int Rays;
+        public int Rays, Accent, Coda;
         public bool GoldTip, Willow;
         public int Petals, Radius, Trail, Value;
         public bool Layer2, Split, Glitter, Crown;
@@ -37,6 +37,12 @@ namespace Fireworks
                 M1 = s.M1,
                 M2 = s.M2,
             };
+            if (s.Style != PathStyle.None)
+            {
+                var first = UpgradeId.OrbitReach + 4*((int)s.Style - 1);
+                b.Accent = s.Get(first) + s.Get(first+1);
+                b.Coda = s.Get(first+2) + s.Get(first+3);
+            }
             float g = b.Petals / 10f * 0.35f + b.Radius / 8f * 0.35f + b.Trail / 6f * 0.1f + (b.Layer2 ? 0.05f : 0) + (b.Split ? 0.05f : 0) + (b.Crown ? 0.1f : 0);
             b.Growth = g > 1f ? 1f : g;
             return b;

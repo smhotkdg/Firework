@@ -1,0 +1,33 @@
+== Active ==
+night  1:    1.5 min  lastbuy 100%  (total    1.5)  target        1,140  dust +3  perm x1.95  auto 3  buys 15  form 2  motifs 3  combos 0  fire 1/0/0/0/0  gold 32
+night  2:    2.5 min  lastbuy  96%  (total    4.0)  target      330,000  dust +0  perm x2.93  auto 6  buys 31  form 3  motifs 5  combos 0  fire 3/0/0/0/0  gold 168
+night  3:    3.0 min  lastbuy 100%  (total    7.0)  target    2,200,000  dust +0  perm x4.39  auto 9  buys 53  form 3  motifs 6  combos 0  fire 4/1/0/0/0  gold 13
+night  4:    3.5 min  lastbuy  99%  (total   10.5)  target   24,000,000  dust +0  perm x6.58  auto 12  buys 77  form 4  motifs 8  combos 3  fire 5/2/1/0/0  gold 324
+night  5:    3.4 min  lastbuy  98%  (total   14.0)  target  160,000,000  dust +0  perm x9.87  auto 15  buys 100  form 4  motifs 9  combos 4  fire 6/3/2/1/0  gold 1,519
+night  6:    4.0 min  lastbuy  97%  (total   18.0)  target 1,200,000,000  dust +0  perm x14.81  auto 17  buys 121  form 4  motifs 10  combos 6  fire 7/4/3/2/0  gold 3,967
+night  7:    4.0 min  lastbuy  95%  (total   22.0)  target 5,800,000,000  dust +0  perm x22.21  auto 20  buys 140  form 4  motifs 11  combos 6  fire 8/4/4/2/0  gold 17,728
+night  8:    4.6 min  lastbuy  96%  (total   26.5)  target 49,000,000,000  dust +0  perm x33.32  auto 23  buys 158  form 5  motifs 13  combos 8  fire 8/4/4/3/1  gold 33,324
+night  9:    5.0 min  lastbuy  96%  (total   31.5)  target 220,000,000,000  dust +0  perm x49.98  auto 27  buys 171  form 6  motifs 15  combos 10  fire 8/4/4/4/2  gold 72,570
+night 10:    4.9 min  lastbuy  88%  (total   36.4)  target 570,000,000,000  dust +0  perm x74.96  auto 27  buys 175  form 6  motifs 15  combos 10  fire 8/4/4/4/2  gold 229,374
+== Casual ==
+night  1:    2.2 min  lastbuy 100%  (total    2.2)  target        1,140  dust +2  perm x1.8  auto 3  buys 15  form 2  motifs 3  combos 0  fire 1/0/0/0/0  gold 33
+night  2:    3.5 min  lastbuy  96%  (total    5.7)  target      330,000  dust +0  perm x2.7  auto 7  buys 36  form 3  motifs 5  combos 0  fire 3/0/0/0/0  gold 221
+night  3:    3.1 min  lastbuy  99%  (total    8.8)  target    2,200,000  dust +0  perm x4.05  auto 10  buys 57  form 3  motifs 6  combos 0  fire 4/1/1/0/0  gold 171
+night  4:    4.1 min  lastbuy  99%  (total   12.9)  target   24,000,000  dust +0  perm x6.08  auto 13  buys 83  form 4  motifs 8  combos 3  fire 5/2/2/0/0  gold 229
+night  5:    3.6 min  lastbuy  97%  (total   16.5)  target  160,000,000  dust +0  perm x9.11  auto 16  buys 103  form 4  motifs 9  combos 4  fire 6/3/2/1/0  gold 2,113
+night  6:    4.2 min  lastbuy  96%  (total   20.7)  target 1,200,000,000  dust +0  perm x13.67  auto 18  buys 123  form 4  motifs 10  combos 6  fire 7/4/3/2/0  gold 6,429
+night  7:    4.9 min  lastbuy 100%  (total   25.6)  target 5,800,000,000  dust +0  perm x20.5  auto 21  buys 144  form 4  motifs 11  combos 6  fire 8/4/4/3/1  gold 2,652
+night  8:    6.8 min  lastbuy  91%  (total   32.4)  target 49,000,000,000  dust +0  perm x30.75  auto 24  buys 162  form 5  motifs 13  combos 8  fire 8/4/4/4/2  gold 115,150
+night  9:    7.1 min  lastbuy  95%  (total   39.5)  target 220,000,000,000  dust +0  perm x46.13  auto 28  buys 174  form 6  motifs 15  combos 10  fire 8/4/4/4/3  gold 140,318
+night 10:    7.7 min  lastbuy  82%  (total   47.2)  target 570,000,000,000  dust +0  perm x69.2  auto 29  buys 179  form 6  motifs 15  combos 10  fire 8/4/4/4/3  gold 526,586
+== Idle ==
+night  1:    1.5 min  lastbuy 100%  (total    1.5)  target        1,140  dust +3  perm x1.95  auto 3  buys 15  form 2  motifs 3  combos 0  fire 1/0/0/0/0  gold 32
+night  2:    4.6 min  lastbuy  98%  (total    6.1)  target      330,000  dust +0  perm x2.93  auto 8  buys 40  form 3  motifs 5  combos 0  fire 3/1/0/0/0  gold 142
+night  3:    3.9 min  lastbuy  96%  (total   10.0)  target    2,200,000  dust +0  perm x4.39  auto 11  buys 62  form 3  motifs 6  combos 0  fire 4/2/1/0/0  gold 618
+night  4:    5.1 min  lastbuy  95%  (total   15.0)  target   24,000,000  dust +0  perm x6.58  auto 14  buys 88  form 4  motifs 8  combos 3  fire 5/3/2/1/0  gold 1,980
+night  5:    5.1 min  lastbuy  97%  (total   20.1)  target  160,000,000  dust +0  perm x9.87  auto 16  buys 110  form 4  motifs 9  combos 4  fire 6/4/3/1/0  gold 3,625
+night  6:    7.3 min  lastbuy 100%  (total   27.4)  target 1,200,000,000  dust +0  perm x14.81  auto 20  buys 133  form 4  motifs 10  combos 6  fire 7/4/4/2/0  gold 1,658
+night  7:    7.3 min  lastbuy  98%  (total   34.7)  target 5,800,000,000  dust +0  perm x22.21  auto 23  buys 150  form 4  motifs 11  combos 6  fire 8/4/4/4/1  gold 15,992
+night  8:   12.5 min  lastbuy  83%  (total   47.1)  target 49,000,000,000  dust +0  perm x33.32  auto 27  buys 167  form 5  motifs 13  combos 8  fire 8/4/4/4/2  gold 400,205
+night  9:   14.1 min  lastbuy  97%  (total   61.2)  target 220,000,000,000  dust +0  perm x49.98  auto 30  buys 179  form 6  motifs 15  combos 10  fire 8/4/4/4/3  gold 168,781
+night 10:   14.8 min  lastbuy  80%  (total   76.1)  target 570,000,000,000  dust +0  perm x74.96  auto 31  buys 184  form 6  motifs 15  combos 10  fire 8/4/4/4/3  gold 1,129,370

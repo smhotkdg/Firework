@@ -82,7 +82,7 @@ namespace Fireworks
         public readonly ChainJudge Chain = new ChainJudge();
 
         public int Night { get => Eco.Night; set => Eco.Night = value; }
-        public long NightTarget => NightDefs.Target[Night];
+        public long NightTarget => Eco.Target;
         public bool CyanUnlocked;
         public bool GoalReached;
         public bool FirstCompletionGranted;
@@ -197,7 +197,7 @@ namespace Fireworks
                 FinaleReward = r;
                 FinaleStyle = Eco.Style;
             }
-            else Night++;
+            else { Night++; Eco.KeepOldGoal = false; }
             Eco.NightCheers = 0;
             GoalReached = false;
             Chain.Clear();
@@ -326,10 +326,10 @@ namespace Fireworks
             }
         }
 
-        public double ConnectDistanceFor(ShotSnapshot snap) => Rules.BaseConnect + Rules.ConnectPerRadiusLevel * snap.RadiusLevel;
+        public double ConnectDistanceFor(ShotSnapshot snap) => Rules.BaseConnect + Rules.ConnectPerRadiusLevel * snap.RadiusLevel + .025 * Specialty.Level(snap, UpgradeId.OrbitReach);
 
         public static int WindowTicksFor(ShellType shell) => Rules.BaseWindowTicks + ShellDefs.WindowBonusTicks(shell);
-        public static int WindowTicksFor(ShellType shell, ShotSnapshot snap) => WindowTicksFor(shell) + Skills.WindowBonusTicks(snap.L);
+        public static int WindowTicksFor(ShellType shell, ShotSnapshot snap) => WindowTicksFor(shell) + Skills.WindowBonusTicks(snap.L) + 12 * Specialty.Level(snap, UpgradeId.RainDrift);
 
         public ShotSnapshot CurrentSnapshot() => new ShotSnapshot { Style = Eco.Style, L = (int[])Eco.Levels.Clone() };
 
@@ -600,7 +600,8 @@ namespace Fireworks
             bool jackpot = RollJackpot(s);
             double J = jackpot ? Skills.JackpotMult(s.Snap.L) : 1.0;
             bool petalHit = Petals != null && Petals.TryCatch(s);
-            double mult = C * D * G * F * R * J * (petalHit ? 2 : 1);
+            double mult = C * D * G * F * R * J * (petalHit ? 2 : 1)
+                * Specialty.Bonus(s.Snap, s.Manual, res.N, D > 1);
             long units = (long)Math.Round(B * A * mult * 1000) + pendingMilliCheers;
             long cheers = units / 1000;
             pendingMilliCheers = units % 1000;

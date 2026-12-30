@@ -1,5 +1,7 @@
 # 성장 속도와 경제 검증
 
+**최신 조정은 [주력 심화 검증](Growth/README.md)을 참고한다.** 아래는 변경 전 기록이다.
+
 [기준 데이터 30행](balance-72a41b0.csv) · [시뮬레이터](../FireworksGame/Assets/Editor/FwBalance.cs) · [수치 설정](../FireworksGame/Assets/Resources/FestivalTuning.json) · 소스 72a41b0
 
 **세 전략의 한 판은 18.2~24.6분이었다.** [이전 개발 노트](../FireworksGame/DEV_NOTES.md)의 114분·169분과 현재 실행 결과가 크게 다르다. 5~10시간은 전체 게임 분량에 대한 초기 가설이다. 사람의 한 판 길이와 반복 플레이 의향을 측정한 뒤 다시 산정한다.

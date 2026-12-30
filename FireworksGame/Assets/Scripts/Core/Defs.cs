@@ -46,6 +46,9 @@ namespace Fireworks
         Reload = 16, Tuning = 17,
         Magazine = 18, Rapid = 19, Volley = 20, Frenzy = 21,
         Six, Halo, Tip, LongTrail, Willow, Mat, Market, Boat,
+        OrbitReach, OrbitLink, OrbitPair, OrbitZenith,
+        RainDrift, RainHand, RainVeil, RainEncore,
+        GoldStalls, GoldAuto, GoldCrowd, GoldNova,
     }
 
     /// <summary>나무의 네 갈래. 색과 방향이 갈래를 알려 준다.</summary>
@@ -66,6 +69,7 @@ namespace Fireworks
         public double CapPerNight;
         public int CapAt(int night)
         {
+            if (UpgradeDefs.IsSpecialty(Id)) return Math.Clamp(night - UnlockNight + 1, 0, Max);
             if (CapBase < 0) return Max;
             return Math.Min(Max, CapBase + (int)Math.Floor(CapPerNight * (night - 1) + 1e-9));
         }
@@ -93,6 +97,7 @@ namespace Fireworks
         /// <summary>이 단계가 처음 열리는 밤.</summary>
         public int NightOfLevel(int level)
         {
+            if (UpgradeDefs.IsSpecialty(Id)) return UnlockNight + level;
             if (CapBase < 0 || level < CapBase || CapPerNight <= 0) return Math.Max(1, UnlockNight);
             return 1 + (int)Math.Ceiling((level + 1 - CapBase) / CapPerNight - 1e-9);
         }
@@ -106,6 +111,12 @@ namespace Fireworks
 
     public static class UpgradeDefs
     {
+        public static bool IsSpecialty(UpgradeId id) => id >= UpgradeId.OrbitReach;
+
+        static UpgradeDef Specialty(UpgradeId id, string name, UpgradeId parent, int night, int price) =>
+            new UpgradeDef { Id = id, Name = name, Short = name, Branch = Branch.Bloom,
+                First = price, Rate = 2.8, Max = 3, Parents = P(parent), UnlockNight = night };
+
         static UpgradeId[] P(params UpgradeId[] p) => p;
 
         // 왼쪽 위: 불꽃 · 오른쪽 위: 가치 · 왼쪽 아래: 연쇄 · 오른쪽 아래: 자동
@@ -141,7 +152,29 @@ namespace Fireworks
             new UpgradeDef { Id = UpgradeId.Mat, Name = "돗자리", Short = "돗자리", Branch = Branch.Value, First = 12, X = 165, Y = 100, Applause = 0, Parents = P(UpgradeId.Petals) },
             new UpgradeDef { Id = UpgradeId.Market, Name = "야시장", Short = "시장", Branch = Branch.Value, First = 45, X = 310, Y = 170, Applause = 0, Parents = P(UpgradeId.Mat) },
             new UpgradeDef { Id = UpgradeId.Boat, Name = "관람선", Short = "배", Branch = Branch.Value, First = 150, X = 315, Y = 315, Applause = 0, Max = 8, Rate = 2.1, Parents = P(UpgradeId.Market), UnlockNight = 2 },
+            Specialty(UpgradeId.OrbitReach, "긴 궤도", UpgradeId.Halo, 2, 180),
+            Specialty(UpgradeId.OrbitLink, "이어진 별", UpgradeId.Halo, 4, 1300),
+            Specialty(UpgradeId.OrbitPair, "교차 고리", UpgradeId.OrbitReach, 6, 8400),
+            Specialty(UpgradeId.OrbitZenith, "천구", UpgradeId.OrbitLink, 8, 55000),
+            Specialty(UpgradeId.RainDrift, "긴 여운", UpgradeId.Willow, 2, 180),
+            Specialty(UpgradeId.RainHand, "소나기", UpgradeId.Willow, 4, 1300),
+            Specialty(UpgradeId.RainVeil, "비의 장막", UpgradeId.RainDrift, 6, 8400),
+            Specialty(UpgradeId.RainEncore, "쌍폭포", UpgradeId.RainHand, 8, 55000),
+            Specialty(UpgradeId.GoldStalls, "등불 장터", UpgradeId.Glitter, 2, 180),
+            Specialty(UpgradeId.GoldAuto, "꽃지기", UpgradeId.Glitter, 4, 1300),
+            Specialty(UpgradeId.GoldCrowd, "꽃잔치", UpgradeId.GoldStalls, 6, 8400),
+            Specialty(UpgradeId.GoldNova, "금빛 화관", UpgradeId.GoldAuto, 8, 55000),
         };
+
+        static UpgradeDefs()
+        {
+            Cap(UpgradeId.Boat, 0, 1, 2);
+            Cap(UpgradeId.Radius, 2, .75);
+            Cap(UpgradeId.Value, 3, 3);
+            Cap(UpgradeId.Ignite, 2, 1);
+            Get(UpgradeId.Split).UnlockNight = 4;
+            Get(UpgradeId.Crown).UnlockNight = 8;
+        }
 
         public static UpgradeDef Get(UpgradeId id) => All[(int)id];
 
@@ -327,7 +360,7 @@ namespace Fireworks
 
     public static class NightDefs
     {
-        public static readonly long[] Target = { 0, 1140, 140000, 690000, 2900000, 14000000, 56000000, 190000000, 900000000, 3300000000, 23000000000 };
+        public static readonly long[] Target = { 0, 1140, 330000, 2200000, 24000000, 160000000, 1200000000, 5800000000, 49000000000, 220000000000, 570000000000 };
         public static readonly string[] NameKo = { "", "부두의 두 손님", "맞은편에서 온 답장", "세 갈래 꽃", "야시장 개장", "물 위의 별", "등대의 신호", "다리 위의 합창", "별을 짜는 사람", "강을 따라 번진 빛", "불꽃이 머무는 밤" };
         public const long CyanUnlockCheers = 600;
     }
