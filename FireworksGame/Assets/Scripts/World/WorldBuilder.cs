@@ -297,15 +297,7 @@ namespace Fireworks
             float zFront = 6.6f;
             // 부두 판자: 손때 묻은 나무, 판마다 색과 높이가 조금씩 다르다
             deck.Box(new Vector3(0, 0.16f, 2.3f), new Vector3(17.2f, 0.3f, 8.8f), WoodDark);
-            int idx = 0;
-            for (float z = -2.0f; z < zFront; z += 0.3f, idx++)
-            {
-                var c = Mats.Vary(Wood, 0.14f, rng);
-                if (idx % 7 == 3) c *= 0.8f;
-                float yJ = (float)rng.NextDouble() * 0.012f;
-                float rot = ((float)rng.NextDouble() - 0.5f) * 0.4f;
-                deck.Box(new Vector3(((float)rng.NextDouble() - 0.5f) * 0.1f, 0.33f + yJ, z + 0.14f), new Vector3(17f, 0.05f, 0.27f), Quaternion.Euler(0, rot, 0), c);
-            }
+            TimberPier.Build(Root);
             // 앞 가장자리 보와 말뚝
             deck.Box(new Vector3(0, 0.28f, zFront + 0.06f), new Vector3(17.4f, 0.2f, 0.16f), Mats.Vary(WoodDark, 0.05f, rng));
             for (int i = 0; i < 9; i++)

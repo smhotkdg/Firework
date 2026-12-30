@@ -4,11 +4,11 @@
 
 [작업 현황](TASKS.md) · [전체 리소스 점검표](POLISH_RESOURCES.md) · [이전 아트 검토](ART_DIRECTION.md) · [로드맵](ROADMAP.md)
 
-## 현재 위치 · 4-3B 공통 UI 적용 완료
+## 현재 위치 · 4-3C 공간과 소품 진행 중
 
 [Unity 적용 결과](Sketch/README.md) · [흑백 연필 시안](Lantern/README.md) · 이전 4-3A [비교 시안](Studio/README.md) · [직접 비교](Studio/index.html) · [영상](Studio/Compare.mp4)
 
-강변과 호수에 공통 연필선, 종이 패널과 손글씨를 적용했다. 강화 나무와 설정에는 상태 구분용 색을 더했다. 4-3C는 강변의 수동 발사대와 부두 한 구간을 실제 카메라에 놓고 모델링을 시작한다. 그 결과를 기준으로 나머지 공간과 소품을 확장한다.
+[수동 발사대와 부두](Pier/README.md)를 강변과 호수에 적용했다. 자동 발사대, 관람석, 노점과 원경은 후속 작업이다.
 
 ## 변경 전 기준
 

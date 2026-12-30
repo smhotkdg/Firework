@@ -2,10 +2,7 @@ using UnityEngine;
 
 namespace Fireworks
 {
-    /// <summary>
-    /// 주 발사대: 손때 묻은 나무 상자, 파란 물결 상감, 황동 고리, 작은 등롱 (§10.1).
-    /// 포신이 조준점을 살짝 따라가고, 심지 밝기가 재사용 대기 상태를 알려 준다.
-    /// </summary>
+    // Hand launcher: lacquered barrel suspended between two timber cheeks.
     public sealed class Launcher : MonoBehaviour
     {
         Transform tubePivot;
@@ -23,84 +20,139 @@ namespace Fireworks
         public Vector3 MouthDir => tubePivot.up;
         public Vector3 TagAnchor => transform.TransformPoint(new Vector3(0, 1.25f, 0));
 
-        public void Build(SceneLighting lighting)
+        public void Build()
         {
-            var r = new System.Random(7);
-            var wood = Mats.Hex("#733F2C");
-            var woodDark = Mats.Hex("#4E2A1E");
-            var brass = Mats.Hex("#C9A050");
-            var blue = Mats.Hex("#2F62B0");
-            var blueLight = Mats.Hex("#5C8FDA");
-
-            var mb = new MeshBuilder();
-            // 받침 상자: 판자 세 장을 쌓은 모양
-            for (int i = 0; i < 3; i++)
-            {
-                var c = Mats.Vary(wood, 0.08f, r);
-                mb.Box(new Vector3(0, 0.08f + i * 0.15f, 0), new Vector3(0.74f, 0.14f, 0.62f), c);
-            }
-            mb.Box(new Vector3(0, 0.47f, 0), new Vector3(0.78f, 0.04f, 0.66f), woodDark);
-            // 모서리 황동 덧쇠
-            foreach (var sx in new[] { -1f, 1f })
-            foreach (var sz in new[] { -1f, 1f })
-                mb.Box(new Vector3(sx * 0.365f, 0.24f, sz * 0.305f), new Vector3(0.035f, 0.46f, 0.035f), brass);
-            // 앞면 파란 물결 상감
-            for (int i = 0; i < 44; i++)
-            {
-                float x = -0.3f + 0.6f * i / 43f;
-                float y = 0.25f + 0.045f * Mathf.Sin(x * 26f);
-                mb.Box(new Vector3(x, y, -0.315f), new Vector3(0.018f, 0.022f, 0.012f), blue);
-                float y2 = 0.16f + 0.035f * Mathf.Sin(x * 26f + 1.6f);
-                mb.Box(new Vector3(x, y2, -0.315f), new Vector3(0.016f, 0.014f, 0.01f), blueLight);
-            }
-            mb.Box(new Vector3(0, 0.36f, -0.316f), new Vector3(0.62f, 0.012f, 0.01f), brass);
-            mb.Box(new Vector3(0, 0.06f, -0.316f), new Vector3(0.62f, 0.012f, 0.01f), brass);
-            // 포신 받침 고리
-            mb.Cylinder(new Vector3(0, 0.49f, 0), new Vector3(0, 0.54f, 0), 0.2f, 0.18f, 16, brass);
-            // 등롱 기둥
-            mb.Box(new Vector3(0.33f, 0.72f, 0.2f), new Vector3(0.035f, 0.5f, 0.035f), woodDark);
-            mb.Box(new Vector3(0.4f, 0.96f, 0.2f), new Vector3(0.18f, 0.025f, 0.025f), woodDark);
-            mb.Build("Launcher Base", transform, Mats.Prop);
-
+            BuildCradle();
             // 포신
             tubePivot = new GameObject("Tube Pivot").transform;
             tubePivot.SetParent(transform, false);
             tubePivot.localPosition = new Vector3(0, 0.52f, 0);
             tubeBody = new GameObject("Tube").transform;
             tubeBody.SetParent(tubePivot, false);
-            var tb = new MeshBuilder();
-            tb.Cylinder(Vector3.zero, new Vector3(0, 0.56f, 0), 0.125f, 0.115f, 18, Mats.Hex("#2A2C38"));
-            tb.Cylinder(new Vector3(0, 0.08f, 0), new Vector3(0, 0.12f, 0), 0.137f, 0.137f, 18, brass);
-            tb.Cylinder(new Vector3(0, 0.44f, 0), new Vector3(0, 0.48f, 0), 0.128f, 0.128f, 18, brass);
-            tb.Cylinder(new Vector3(0, 0.53f, 0), new Vector3(0, 0.565f, 0), 0.13f, 0.13f, 18, brass);
-            tb.Cylinder(new Vector3(0, 0.55f, 0), new Vector3(0, 0.556f, 0), 0.095f, 0.095f, 18, Mats.Hex("#0A0A0E"));
-            tb.Build("Tube Mesh", tubeBody, Mats.Prop);
+            BuildBarrel();
 
             // 심지
             var wk = new MeshBuilder();
             var cord = Mats.Hex("#8C6A3A");
-            Vector3 prev = new Vector3(0.12f, 0.1f, -0.06f);
+            Vector3 prev = new Vector3(0.148f, 0.10f, -0.08f);
             for (int i = 1; i <= 6; i++)
             {
                 float s = i / 6f;
-                var p = new Vector3(0.12f + s * 0.14f, 0.1f - s * 0.06f + Mathf.Sin(s * 3f) * 0.03f, -0.06f - s * 0.08f);
-                wk.Cylinder(prev, p, 0.008f, 0.008f, 5, cord, false);
+                var p = new Vector3(0.148f + s * 0.17f, 0.1f - s * 0.06f + Mathf.Sin(s * 3f) * 0.03f, -0.08f - s * 0.19f);
+                wk.Cylinder(prev, p, 0.013f, 0.013f, 7, cord, false);
                 prev = p;
             }
-            wk.Build("Wick Cord", tubePivot, Mats.Prop);
+            wk.Build("Wick Cord", tubeBody, Mats.Prop);
             wickTip = new GameObject("Wick Tip").transform;
-            wickTip.SetParent(tubePivot, false);
+            wickTip.SetParent(tubeBody, false);
             wickTip.localPosition = prev;
             var wt = new MeshBuilder { Emit = 1f };
             wt.Sphere(Vector3.zero, Vector3.one * 0.016f, 8, Mats.Hex("#FF8A3A"));
             wickMat = Mats.NewProp(0.2f, 0f, 0f);
             wt.Build("Wick Ember", wickTip, wickMat);
+        }
 
-            // 작은 등롱
-            var lg = new GameObject("Launcher Lantern");
-            lg.transform.SetParent(transform, false);
-            lg.transform.localPosition = new Vector3(0.47f, 0.95f, 0.2f);
-            lg.AddComponent<HangingLantern>().Build(lighting, 0.9f, 1.6f, 0.13f);
+        static readonly Color Gold = Mats.Hex("#F2B965");
+        static readonly Color Bronze = Mats.Hex("#B27138");
+        static readonly Color Oak = Mats.Hex("#AD6941");
+        static readonly Color Edge = Mats.Hex("#643826");
+
+        void BuildCradle()
+        {
+            var m = new MeshBuilder { Emit = .06f };
+            m.Box(new Vector3(0,.066f,0), new Vector3(.94f,.13f,.53f), Edge);
+            m.Box(new Vector3(0,.146f,0), new Vector3(.9f,.046f,.50f), Oak);
+            m.Box(new Vector3(0,.205f,0), new Vector3(.65f,.07f,.36f), Edge);
+            // Fine brass piping and the river inlay along the front apron.
+            m.Box(new Vector3(0,.122f,-.266f),new Vector3(.79f,.009f,.007f),Bronze);
+            for (int wave=-2;wave<=2;wave++)
+            {
+                Vector3 Arc(float t,float r) => new Vector3(wave*.145f+r*Mathf.Cos(t),.023f+r*Mathf.Sin(t),-.267f);
+                for(int k=0;k<16;k++)
+                {
+                    float a = k*Mathf.PI/16, b = (k+1)*Mathf.PI/16;
+                    m.Quad(Arc(a,.071f),Arc(a,.061f),Arc(b,.061f),Arc(b,.071f),Gold);
+                }
+            }
+            foreach (int side in new[] {-1,1})
+            {
+                float x = side*.27f;
+                // Carved shoulders taper towards the axle.
+                m.Push(new Vector3(x,0,0));
+                m.Box(new Vector3(0,.183f,0),new Vector3(.154f,.06f,.48f),Edge);
+                Vector3 P(int k,int face) => new Vector3(face*.064f,
+                    k<2 ? .205f : .52f, (k==0 || k==3 ? -1 : 1)*(k<2 ? .21f : .115f));
+                for(int k=0;k<4;k++)
+                {
+                    int next=(k+1)%4;
+                    m.Quad(P(k,1),P(next,1),P(next,-1),P(k,-1),Oak);
+                }
+                m.Quad(P(0,-1),P(1,-1),P(2,-1),P(3,-1),Oak);
+                m.Quad(P(3,1),P(2,1),P(1,1),P(0,1),Oak);
+                void Axle(float a,float b,float r,Color c) =>
+                    m.Cylinder(new Vector3(a,.52f,0),new Vector3(b,.52f,0),r,r,24,c);
+                Axle(-.065f,.065f,.115f,Oak);
+                Axle(-.13f,.13f,.057f,Bronze);
+                Axle(.069f*side,.096f*side,.085f,Gold);
+                m.Cylinder(new Vector3(0,.267f,-.204f),new Vector3(0,.267f,-.222f),.027f,.022f,12,Gold);
+                m.Pop();
+                m.Box(new Vector3(.405f*side,.08f,0),new Vector3(.056f,.161f,.548f),Bronze);
+                m.Sphere(new Vector3(.405f*side,.084f,-.277f),Vector3.one*.017f,8,Gold);
+            }
+            m.Build("Launcher Base", transform, TimberPier.Finish(1));
+        }
+
+        void BuildBarrel()
+        {
+            var m = new MeshBuilder();
+            Color enamel = Mats.Hex("#273758"), lip = Mats.Hex("#FFDB91");
+            // Revolve a continuous outer wall, lip and recessed inner wall.
+            Vector3 At(float r,float y,float a) => new Vector3(r*Mathf.Sin(a),y,-r*Mathf.Cos(a));
+            void Band(float y,float r,float top,float end,Color c,float sheen)
+            {
+                const int count = 48;
+                for (int i=0;i<count;i++)
+                {
+                    float a = i * Mathf.PI*2/count, b = (i+1)*Mathf.PI*2/count;
+                    float glint = Mathf.Pow(Mathf.Max(0,Mathf.Cos(a+.85f)),12);
+                    m.Emit = sheen * (.55f + .85f*glint);
+                    m.Quad(At(r,y,a),At(end,top,a),At(end,top,b),At(r,y,b),c);
+                }
+            }
+            Band(-.215f,.125f,-.17f,.165f,Bronze,.1f);
+            Band(-.17f,.165f,.49f,.17f,enamel,.08f);
+            Band(.49f,.17f,.5f,.19f,Bronze,.18f);
+            Band(.5f,.19f,.55f,.19f,Gold,.18f);
+            Band(.55f,.19f,.56f,.179f,lip,.28f);
+            Band(.56f,.179f,.56f,.135f,Gold,.21f);
+            Band(.56f,.135f,.54f,.128f,Bronze,.08f);
+            Band(.54f,.128f,.25f,.128f,Mats.Hex("#10121C"),0);
+            m.Emit = 0;
+            m.Cylinder(Vector3.up * -.215f,Vector3.up*.25f,.125f,.132f,32,Mats.Hex("#0C0D18"));
+            foreach (float y in new[] {-.135f,.053f,.446f})
+            {
+                Band(y,.166f,y+.007f,.177f,Bronze,.14f);
+                Band(y+.007f,.177f,y+.022f,.177f,Gold,.2f);
+                Band(y+.022f,.177f,y+.028f,.166f,lip,.2f);
+            }
+            // A firework inlay follows the curvature of the enamel.
+            m.Emit = .24f;
+            for(int k=0;k<16;k++)
+            {
+                float a = k*Mathf.PI/8;
+                Vector3 Ray(float d,float w) => At(.172f,.267f+d*Mathf.Cos(a)-w*Mathf.Sin(a),
+                    (d*Mathf.Sin(a)+w*Mathf.Cos(a))/.17f);
+                float length = k%2==0 ? .139f : .095f;
+                for (int j = 0; j < 6; j++)
+                {
+                    float u = Mathf.Lerp(.028f, length, j/6f);
+                    float v = Mathf.Lerp(.028f, length, (j+1)/6f);
+                    m.Quad(Ray(u,-.007f),Ray(v,-.007f),Ray(v,.007f),Ray(u,.007f),Gold);
+                }
+                if(k%2==0) m.Sphere(Ray(.16f,0),Vector3.one*.012f,8,lip);
+            }
+            m.Sphere(At(.173f,.267f,0),Vector3.one*.019f,10,lip);
+            m.Build("Tube Mesh",tubeBody,TimberPier.Finish(2));
         }
 
         public void SetAim(Vector3 worldTarget)

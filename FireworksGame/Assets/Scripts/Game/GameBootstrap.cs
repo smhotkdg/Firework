@@ -74,7 +74,7 @@ namespace Fireworks
             lGo.transform.SetParent(transform, false);
             lGo.transform.position = new Vector3(0f, 0.35f, 0.3f);
             var launcher = lGo.AddComponent<Launcher>();
-            launcher.Build(lighting);
+            launcher.Build();
 
             var kids = new Kid[2];
             kids[0] = MakeKid("Guest A", new Vector3(-5.4f, 0.35f, 3.6f), 14f, false, Mats.Hex("#6FA8DC"), Mats.Hex("#1E1A22"), Mats.Hex("#E8B999"), Mats.Hex("#2E3A5A"));

@@ -626,8 +626,40 @@ namespace Fireworks
             Application.Quit(ok ? 0 : 1);
         }
 
+        IEnumerator PierReview()
+        {
+            yield return new WaitForSeconds(1f);
+            var cam = Camera.main;
+            var launcher = FindFirstObjectByType<Launcher>();
+            bool ok = launcher && Mathf.Abs(Vector3.Distance(launcher.Mouth,
+                launcher.transform.TransformPoint(Vector3.up*.52f))-.56f)<.001f;
+            gc.ForceAim(.7,.55);
+            yield return new WaitForSeconds(.6f);
+            Shot("play");
+            yield return Fire(ShellType.Red, .7,.55);
+            yield return new WaitForSeconds(.08f);
+            Shot("launch");
+            yield return new WaitForSeconds(1.25f);
+            Shot("bloom");
+            ok &= gc.Sim.Eco.NightCheers > 0;
+            hud.SetHidden(true);
+            yield return new WaitForSeconds(.5f);
+            void View(Vector3 at, Vector3 target, string name)
+            {
+                cam.transform.position = at;
+                cam.transform.LookAt(target);
+                Shot(name);
+            }
+            View(new Vector3(.96f,2.24f,-1.36f),new Vector3(0,.89f,.3f),"cradle");
+            View(new Vector3(-2.5f,2.6f,-3.1f),new Vector3(0,.65f,1.6f),"pier");
+            log.WriteLine(ok ? "PIER PASS" : "PIER FAIL");
+            log.Close();
+            Application.Quit(ok ? 0 : 1);
+        }
+
         IEnumerator Run()
         {
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-fwpier") >= 0) { yield return PierReview(); yield break; }
             if (FestivalSave.Lake) { yield return LakeReview(); yield break; }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-fwlayout") >= 0) { yield return LayoutReview(); yield break; }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-fwfirstnight") >= 0) { yield return FirstNight(); yield break; }
