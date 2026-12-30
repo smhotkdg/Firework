@@ -14,11 +14,48 @@ namespace Fireworks
             id == UpgradeId.Willow ? PathStyle.Rain : id == UpgradeId.Glitter ? PathStyle.Gold : PathStyle.None;
         public static string StyleName(PathStyle style) => style == PathStyle.Orbit ? "별의 궤도" :
             style == PathStyle.Rain ? "비단 폭포" : style == PathStyle.Gold ? "황금 화원" : "첫 불씨";
+        // Zero rotates through owned shows in the active style. Other values pin a single show.
+        public int PinnedShow { get; private set; }
+        public bool RestoreShow(int number)
+        {
+            if (number < 0 || number > UpgradeDefs.ShowNumber(UpgradeId.Bouquet)) return false;
+            if (number != 0)
+            {
+                var id = UpgradeId.Saturn+(number-1);
+                if (Level(id)==0 || UpgradeDefs.ShowStyle(id)!=Style) return false;
+            }
+            PinnedShow = number;
+            return true;
+        }
+
+        public int ShowFor(int sequence)
+        {
+            if (Style==PathStyle.None) return 0;
+            if (PinnedShow!=0) return PinnedShow;
+            int start = ((int)Style-1)*4;
+            int count = 0;
+            while (count<4 && Level(UpgradeId.Saturn+start+count)>0) count++;
+            return count==0 ? 0 : start+1+sequence%count;
+        }
+
+        void ChangeStyle(PathStyle style)
+        {
+            if (style!=Style) PinnedShow=0;
+            Style = style;
+        }
+
         public bool Equip(UpgradeId id)
         {
+            if (UpgradeDefs.IsShow(id) && Level(id)>0)
+            {
+                ChangeStyle(UpgradeDefs.ShowStyle(id));
+                int number = UpgradeDefs.ShowNumber(id);
+                PinnedShow = PinnedShow==number ? 0 : number;
+                return true;
+            }
             var style = StyleFor(id);
             if (style == PathStyle.None || Level(id) == 0) return false;
-            Style = style;
+            ChangeStyle(style);
             return true;
         }
         public long NightCheers;   // 현재 밤의 환호
@@ -161,7 +198,8 @@ namespace Fireworks
             if (!CanBuy(id)) return false;
             Gold -= NextCost(id);
             Levels[(int)id]++;
-            if (UpgradeDefs.IsSpecialty(id)) Style = Specialty.Style(id);
+            if (UpgradeDefs.IsShow(id)) ChangeStyle(UpgradeDefs.ShowStyle(id));
+            else if (UpgradeDefs.IsSpecialty(id)) ChangeStyle(Specialty.Style(id));
             else if (Style == PathStyle.None) Equip(id);
             return true;
         }

@@ -163,7 +163,10 @@ namespace Fireworks
         public void SpawnBurst(ShellType shell, Vector3 c, float R, BurstLook look, int seed, float density = 1f, float flash = 1f)
         {
             brng = new System.Random(seed);
-            Signature(c, R, look, flash);
+            // A choreographed bloom replaces the style overlay, leaving motifs and the workshop intact.
+            if (look.Show>0 && flash>=.3f && starCount<12000)
+                Choreography(c,R,look.Show,flash,seed);
+            else Signature(c, R, look, flash);
             if (look.Pattern > 0 && flash >= .5f && starCount < 12000)
                 WorkshopPattern(c,R,look.Pattern,flash);
             if (look.Rays > 0 && look.M1 == Motif.None && look.M2 == Motif.None &&

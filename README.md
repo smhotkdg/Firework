@@ -16,7 +16,7 @@ git status -sb
 ```
 
 3. Unity Hub에서 **Add → Add project from disk**로 저장소 안의 `FireworksGame` 폴더를 선택합니다. 첫 실행은 패키지 다운로드와 임포트가 끝날 때까지 기다립니다.
-4. `Assets/Scenes/Main.unity`를 열고 Play를 누릅니다. 마우스로 조준하고 클릭 또는 Space로 발사합니다. U 또는 Tab으로 강화하고 누적 환호 목표를 달성하면 Enter로 명성 보상을 받습니다. [불꽃 나무](Docs/Fame/README.md) 한 화면에 강화 46개가 표시되며 아래에서 직접 발사 도안을 고를 수 있습니다.
+4. `Assets/Scenes/Main.unity`를 열고 Play를 누릅니다. 마우스로 조준하고 클릭 또는 Space로 발사합니다. U 또는 Tab으로 강화하고 누적 환호 목표를 달성하면 Enter로 명성 보상을 받습니다. [불꽃 나무](Docs/Bloom/README.md)에서 강화 58개를 확인합니다. 휠로 확대·축소하고 빈 곳을 끌어 이동합니다. 보유한 불꽃 연출을 클릭하면 고정하고 다시 클릭하면 순환합니다.
 5. 에디터의 **FIREWORKS → Run Logic Tests**로 확인하고 **Build Windows**로 빌드합니다. 실행 파일은 `FireworksGame/Builds/Win64/FIREWORKS.exe`입니다. 빌드 시 Setup이 메인 장면을 다시 만드므로 수동으로 편집한 장면은 먼저 보존하세요. [빌드 코드](FireworksGame/Assets/Editor/ProjectSetup.cs)
 
 Git에는 소스와 패키지 설정, 문서가 들어 있습니다. 빌드 출력, Library, 개인 저장 파일은 PC별로 관리합니다. 작업을 마칠 때 `git diff`로 자동 생성 변경을 구분하고, 자산 추가 시 대응하는 .meta 파일도 함께 관리하세요.

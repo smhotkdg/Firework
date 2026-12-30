@@ -447,7 +447,7 @@ namespace Fireworks
             yield return null;
             bool ok = ClickButton("UpgradeTag") && hud.DrawerOpen;
             yield return null;
-            var node = hud.GetComponentInChildren<Canvas>().transform.Find("Tree/Area/Node Mat/Fill");
+            var node = hud.GetComponentInChildren<Canvas>().transform.Find("Tree/Viewport/Area/Node Mat/Fill");
             if (node != null) ExecuteEvents.Execute(node.gameObject, new PointerEventData(EventSystem.current), ExecuteEvents.pointerEnterHandler);
             yield return new WaitForSeconds(0.4f);
             Shot("01_seats");
@@ -567,7 +567,7 @@ namespace Fireworks
             ok &= hud.NextNightVisible && ClickButton("UpgradeTag");
             yield return new WaitForSeconds(0.45f);
             Canvas.ForceUpdateCanvases();
-            ok &= Fits("Tree/Close") && Fits("Tree/Area/Node AutoLauncher/Fill");
+            ok &= Fits("Tree/Close") && Fits("Tree/Viewport/Area/Node AutoLauncher/Fill");
             ok &= !root.Find("Banner").gameObject.activeSelf &&
                 root.Find("NextNight").GetComponent<CanvasGroup>().alpha == 0;
             Shot("tree");
@@ -580,7 +580,7 @@ namespace Fireworks
             var nodeBounds = new System.Collections.Generic.List<Rect>();
             foreach (var def in UpgradeDefs.All)
             {
-                string path = "Tree/Area/Node "+def.Id+"/Fill";
+                string path = "Tree/Viewport/Area/Node "+def.Id+"/Fill";
                 ok &= Fits(path);
                 var box = ScreenBounds(root.Find(path));
                 foreach (var other in nodeBounds) ok &= !box.Overlaps(other);
@@ -602,6 +602,26 @@ namespace Fireworks
             ok &= !ScreenBounds(root.Find("Tree/Gold")).Overlaps(ScreenBounds(root.Find("Tree/Coin")));
             yield return new WaitForSeconds(.55f);
             Shot("unified");
+            var saturn = root.Find("Tree/Viewport/Area/Node Saturn/Fill");
+            var original = ScreenBounds(saturn);
+            for(int i=0;i<4;i++) hud.MapInput(original.center,120,Vector2.zero);
+            yield return null;
+            var zoomed = ScreenBounds(saturn);
+            ok &= zoomed.width>original.width*2 && ClickButton("Saturn");
+            yield return null;
+            ok &= e.Levels[(int)UpgradeId.Saturn]==1 && ClickButton("Saturn") && e.PinnedShow==1;
+            yield return new WaitForSeconds(.5f);
+            Shot("zoomed");
+            var middle = new Vector2(Screen.width*.5f,Screen.height*.5f);
+            var beforePan = ScreenBounds(saturn);
+            hud.MapInput(middle,0,new Vector2(-44,0));
+            Canvas.ForceUpdateCanvases();
+            ok &= ScreenBounds(saturn).x < beforePan.x-15;
+            hud.MapInput(middle,-120,Vector2.zero);
+            ok &= ScreenBounds(saturn).width < zoomed.width && ClickButton("FitTree");
+            yield return null;
+            ok &= Vector2.Distance(ScreenBounds(saturn).center,original.center)<1;
+            log.WriteLine($"Wheel, drag, show and reset={ok}");
             yield return null;
             ok &= hud.DrawerOpen && ClickButton("Close");
             yield return null;
@@ -694,6 +714,29 @@ namespace Fireworks
             Application.Quit(ok ? 0 : 1);
         }
 
+        IEnumerator ShowReview()
+        {
+            yield return new WaitForSeconds(.6f);
+            var e = gc.Sim.Eco;
+            gc.Sim.Night=10;
+            e.Gold=10000000;
+            bool ok=true;
+            SetLv(UpgradeId.Radius,4);
+            foreach(var rootId in Specialty.Roots) SetLv(rootId,1);
+            for(int k=0;k<12;k++)
+            {
+                var id=UpgradeId.Saturn+k;
+                ok &= e.TryBuy(id) && e.Equip(id) && gc.Sim.CurrentSnapshot().Show==k+1;
+                yield return Fire(ShellType.Red,.5f,.56f);
+                yield return new WaitForSeconds(k==7 ? 2.23f : k==6 ? 1.68f : 1.96f);
+                Shot(id.ToString());
+                yield return new WaitForSeconds(1.22f);
+            }
+            log.WriteLine(ok ? "SHOW PASS" : "SHOW FAIL");
+            log.Close();
+            Application.Quit(ok ? 0 : 1);
+        }
+
         IEnumerator WorkshopReview()
         {
             yield return new WaitForSeconds(.6f);
@@ -717,6 +760,7 @@ namespace Fireworks
 
         IEnumerator Run()
         {
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-fwshows") >= 0) { yield return ShowReview(); yield break; }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-fwcraft") >= 0) { yield return WorkshopReview(); yield break; }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-fwpier") >= 0) { yield return PierReview(); yield break; }
             if (FestivalSave.Lake) { yield return LakeReview(); yield break; }

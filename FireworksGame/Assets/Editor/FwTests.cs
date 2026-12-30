@@ -712,9 +712,32 @@ namespace Fireworks.EditorTools
             CheckFirstNight();
             CheckSpecialties();
             CheckFame();
+            CheckShows();
             foreach (var l in log) Debug.Log("[FwTests] " + l);
             Debug.Log($"[FwTests] {(fails == 0 ? "ALL PASSED" : fails + " FAILED")} ({log.Count} checks)");
             return fails == 0;
+        }
+
+        static void CheckShows()
+        {
+            var sim = new GameSim();
+            var e = sim.Eco;
+            e.Gold=10000000;
+            var old=FestivalSave.Capture(sim);
+            System.Array.Resize(ref old.levels,(int)UpgradeId.Saturn);
+            Check("SHOW-OLD",old.Restore().Eco.PinnedShow==0 && !e.TryBuy(UpgradeId.Saturn),"old save, no parent");
+            foreach(var id in Specialty.Roots) e.GrantFreeLevel(id);
+            for (int k=0;k<12;k++)
+            {
+                var id = UpgradeId.Saturn+k;
+                e.Night=UpgradeDefs.Get(id).UnlockNight;
+                bool ok = e.TryBuy(id) && !e.TryBuy(id) && e.Equip(id);
+                var snap=sim.CurrentSnapshot();
+                var restored=FestivalSave.Capture(sim).Restore().Eco;
+                ok &= restored.PinnedShow==k+1 && e.Equip(id) && e.PinnedShow==0 && snap.Show==k+1;
+                ok &= e.ShowFor(k%4)==k+1 && e.ShowFor(k%4+1)==k/4*4+1;
+                Check("SHOW-"+id,ok,"pin, resume, rotate");
+            }
         }
 
         static void CheckFame()

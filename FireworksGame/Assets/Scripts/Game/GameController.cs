@@ -293,6 +293,10 @@ namespace Fireworks
             if (!hud.DrawerOpen && Sim.GoalReached && (kb != null && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)))
                 NextNight();
 
+            if (hud.DrawerOpen && mouse!=null)
+                hud.MapInput(mouse.position.ReadValue(),mouse.scroll.ReadValue().y,
+                    mouse.middleButton.isPressed ? mouse.delta.ReadValue() : Vector2.zero);
+
             // 조준
             if (mouse != null)
             {
@@ -406,10 +410,12 @@ namespace Fireworks
             aimV = v;
         }
 
+        int previewShow;
         public void Buy(UpgradeId id)
         {
             if (Sim.Eco.Equip(id))
             {
+                previewShow = UpgradeDefs.IsShow(id) ? Sim.Eco.PinnedShow : 0;
                 SaveNow();
                 previewPending = true;
                 hud.RefreshDrawer(Sim.Eco, Sim.Night);
@@ -420,7 +426,11 @@ namespace Fireworks
             int oldPatternCount = Sim.Eco.Patterns;
             int oldForm = Skills.Form(Sim.Eco.Levels);
             if (!Sim.Eco.TryBuy(id)) return;
-            if (UpgradeDefs.Get(id).Branch == Branch.Bloom) previewPending = true;
+            if (UpgradeDefs.Get(id).Branch == Branch.Bloom)
+            {
+                previewPending = true;
+                previewShow = UpgradeDefs.IsShow(id) ? UpgradeDefs.ShowNumber(id) : 0;
+            }
             if (Sim.Eco.Patterns > oldPatternCount)
             {
                 sfx.PlayUnlock();
@@ -694,6 +704,8 @@ namespace Fireworks
             float R = Perf.VToWorld(PerfSpace.VisualRadiusV(s.Snap.RadiusLevel), depth);
             fx.RemoveRocket(s.Id);
             var look = BurstLook.From(s.Snap);
+            // Only accent occasional automatic launches so the player's own shape remains readable.
+            if (!s.Manual && s.Id%9!=0) look.Show = 0;
             // 대박은 지금 크기와 상관없이 크게 터진다 (작은 꽃 사이에서 더 눈에 띈다)
             if (r.Jackpot) fx.SpawnJackpot(w, Mathf.Max(R * 1.3f, Perf.VToWorld(0.2f, depth)), s.Snap.RadiusLevel, s.Id * 7919 + 17, s.Manual ? 1f : 0.65f);
             else if (s.Manual && s.Rapid)
@@ -955,6 +967,8 @@ namespace Fireworks
             {
                 previewPending = false;
                 var pSnap = Sim.CurrentSnapshot();
+                if (previewShow!=0) pSnap.Show = previewShow;
+                previewShow = 0;
                 float pDepth = PerfSpace.DepthZ[1];
                 var pPos = Perf.SkyToWorld(0.5, 0.62, pDepth);
                 float pR = Perf.VToWorld(PerfSpace.VisualRadiusV(pSnap.RadiusLevel), pDepth);

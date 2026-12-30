@@ -1,6 +1,6 @@
 # 성장 속도와 경제 검증
 
-**최신 조정은 [누적 명성과 공방 검증](Fame/README.md)을 참고한다.** 아래는 변경 전 기록이다.
+**최신 조정은 [연출 확장 후 시뮬레이션](Bloom/README.md)을 참고한다.** 아래는 변경 전 기록이다.
 
 [기준 데이터 30행](balance-72a41b0.csv) · [시뮬레이터](../FireworksGame/Assets/Editor/FwBalance.cs) · [수치 설정](../FireworksGame/Assets/Resources/FestivalTuning.json) · 소스 72a41b0
 

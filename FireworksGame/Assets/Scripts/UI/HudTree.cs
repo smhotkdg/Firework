@@ -112,6 +112,25 @@ namespace Fireworks
                             Mathf.Abs(p.x-p.y) < 0.14f && p.x < 0.41f && p.x > (d.Id == UpgradeId.Trail ? -0.32f : -0.75f);
                         break;
                 }
+                if (UpgradeDefs.IsShow(d.Id))
+                {
+                    int index = d.Id-UpgradeId.Saturn;
+                    float band = Mathf.Abs(p.x+.28f*p.y);
+                    ink = index switch
+                    {
+                        0 => r<.35f || Mathf.Abs(new Vector2(p.x, 3*p.y-p.x).magnitude-.8f)<.15f,
+                        1 => Mathf.Abs(new Vector2(Mathf.Abs(p.x)-.44f,p.y).magnitude-.34f)<.11f,
+                        2 => r<.93f && Mathf.Abs(Mathf.Sin(angle+5*r))<.39f,
+                        3 => Mathf.Abs(r-.6f)<.12f || r<.94f && Mathf.Abs(Mathf.Sin(angle*6))<.19f,
+                        4 => Mathf.Abs(p.y-.56f+2*p.x*p.x)<.21f || band<.08f,
+                        5 => band<.1f || Mathf.Abs(band-.57f)<.1f && Mathf.Abs(p.y)<.67f,
+                        6 => Mathf.Abs(Mathf.Abs(p.x)-Mathf.Abs(p.y))<.16f && r<.95f,
+                        7 => Mathf.Abs(p.y+.4f)<.12f || p.y>-.4f && Mathf.Abs(p.x)<.73f && Mathf.Abs(Mathf.Sin(7*p.x))<.53f,
+                        9 => Mathf.Abs(p.x)<.1f || Mathf.Abs(p.y-.56f+p.x*p.x)<.15f,
+                        10 => r<.24f || Mathf.Abs(r-.72f-.1f*Mathf.Sin(6*angle))<.11f,
+                        _ => r<.18f || Mathf.Abs(r-.6f-.2f*Mathf.Cos(index==8 ? 7*angle : 5*angle))<.13f
+                    };
+                }
                 texture.SetPixel(x, y, ink ? Color.white : Color.clear);
             }
             texture.Apply(false, false);
@@ -149,7 +168,7 @@ namespace Fireworks
             treeGold.resizeTextMaxSize = 23;
             treeGold.horizontalOverflow = HorizontalWrapMode.Wrap;
 
-            treeArea = UiKit.Rect("Area", treePanel, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -40), new Vector2(10, 10));
+            BuildMap();
 
             void Heading(string name,float x,float y,Color ink)
             {
@@ -157,9 +176,9 @@ namespace Fireworks
                 label.text = name;
                 UiKit.Pigment(label,ink);
             }
-            Heading("별의 궤도",-440,335,inks[0]);
-            Heading("황금 화원",-501,-151,inks[2]);
-            Heading("비단 폭포",-435,-345,inks[1]);
+            Heading("별의 궤도",-497,478,inks[0]);
+            Heading("황금 화원",-505,-147,inks[2]);
+            Heading("비단 폭포",-480,-477,inks[1]);
             Heading("연쇄",210,199,BranchCol[2]);
             Heading("발사",540,42,BranchCol[4]);
             Heading(BranchName[1],620,-68,BranchCol[1]);
@@ -276,6 +295,11 @@ namespace Fireworks
 
         string Effect(UpgradeDef d,int lv)
         {
+            if (UpgradeDefs.IsShow(d.Id))
+            {
+                string how = lv==0 ? "구매하면 해당 주력으로 전환됩니다." : "클릭해 고정 · 다시 클릭하면 이 주력의 연출을 순서대로 발사";
+                return ShowHints[d.Id-UpgradeId.Saturn]+"\n"+how;
+            }
             if (UpgradeDefs.IsWorkshop(d.Id)) return craftEffects[d.Id-UpgradeId.Prism] + " / 단계   ·   공방 합계 12단계마다 직접 발사 도안 추가";
             if (!UpgradeDefs.IsSpecialty(d.Id)) return Describe(d.Id,lv);
             return Effects[d.Id-UpgradeId.OrbitReach] + " / 단계   ·   " + Economy.StyleName(Specialty.Style(d.Id)) +
@@ -312,6 +336,8 @@ namespace Fireworks
             int form = Skills.Form(eco.Levels);
             treeForm.text = $"관객 {eco.Guests}/{eco.Capacity}  ·  대기 {UiKit.Short(eco.Waiting)}   /   주력  {Economy.StyleName(eco.Style)}   /   {Skills.FormName[form]}";
             bool first = night == 1;
+            if (eco.ShowFor(0)>0)
+                treeForm.text += eco.PinnedShow>0 ? "   /   "+UpgradeDefs.Get(UpgradeId.Saturn+(eco.PinnedShow-1)).Name+" 고정" : "   /   연출 순환";
             var goal = Routes[route];
             var step = first && !eco.Special ? eco.NextStep(goal) : null;
             var seat = eco.NextSeat();
@@ -327,9 +353,7 @@ namespace Fireworks
             RefreshPatterns(eco);
             reputationLabel.text = "누적 환호\n"+UiKit.Short(eco.TotalCheers);
             // 안내와 하단 설명 영역은 노드와 겹치지 않게 비운다.
-            float halfW = root.rect.width * 0.5f;
-            float scale = Mathf.Min(1f, (halfW - 28f) / 915f, (root.rect.height - 350f) / 760f);
-            treeArea.localScale = Vector3.one * scale;
+            LayoutMap();
             rootGlow.color = new Color(1f, 0.6f, 0.3f, 0.35f + 0.12f * Mathf.Sin(t * 2f));
 
             foreach (var nv in nodes)
@@ -347,9 +371,10 @@ namespace Fireworks
                 long cost = maxed ? 0 : eco.NextCost(d.Id);
                 bool afford = nv.open && !maxed && eco.Gold >= cost;
 
-                nv.icon.enabled = nv.open;
-                nv.icon.color = lv > 0 ? Color.white : col;
-                nv.label.rectTransform.anchoredPosition = new Vector2(0, nv.open ? -17 : 0);
+                bool showIcon = nv.open || UpgradeDefs.IsShow(d.Id);
+                nv.icon.enabled = showIcon;
+                nv.icon.color = !nv.open ? QuietInk : lv > 0 ? Color.white : col;
+                nv.label.rectTransform.anchoredPosition = new Vector2(0, showIcon ? -17 : 0);
                 if (!nv.open)
                 {
                     nv.label.text = TreeName(d);
@@ -391,6 +416,14 @@ namespace Fireworks
                     nv.cost.text = selected ? "주력" : "전환";
                     nv.cost.color = selected ? PurchaseInk : QuietInk;
                     if (selected) nv.ring.color = PurchaseInk;
+                }
+                if (lv>0 && UpgradeDefs.IsShow(d.Id))
+                {
+                    bool pinned = eco.PinnedShow==UpgradeDefs.ShowNumber(d.Id);
+                    bool active = eco.Style==UpgradeDefs.ShowStyle(d.Id) && eco.PinnedShow==0;
+                    nv.cost.text = pinned ? "고정" : active ? "순환" : "선택";
+                    nv.cost.color = pinned || active ? PurchaseInk : QuietInk;
+                    nv.badge.text = "";
                 }
                 if (nv.open && (d.Id == seat || d.Id == step))
                 {

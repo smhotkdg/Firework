@@ -50,6 +50,9 @@ namespace Fireworks
         RainDrift, RainHand, RainVeil, RainEncore,
         GoldStalls, GoldAuto, GoldCrowd, GoldNova,
         Prism, CometDust, Chorus, Craftsmen,
+        Saturn, Binary, Helix, Eclipse,
+        Fountain, Curtain, Crossing, Waterfall,
+        Daisy, Palm, Peony, Bouquet,
     }
 
     /// <summary>나무의 네 갈래. 색과 방향이 갈래를 알려 준다.</summary>
@@ -115,7 +118,13 @@ namespace Fireworks
     public static class UpgradeDefs
     {
         public static bool IsSpecialty(UpgradeId id) => id >= UpgradeId.OrbitReach && id <= UpgradeId.GoldNova;
-        public static bool IsWorkshop(UpgradeId id) => id >= UpgradeId.Prism;
+        public static bool IsWorkshop(UpgradeId id) => id >= UpgradeId.Prism && id <= UpgradeId.Craftsmen;
+        public static bool IsShow(UpgradeId id) => id >= UpgradeId.Saturn && id <= UpgradeId.Bouquet;
+        public static PathStyle ShowStyle(UpgradeId id) => (PathStyle)(1+(id-UpgradeId.Saturn)/4);
+        public static int ShowNumber(UpgradeId id) => 1+(id-UpgradeId.Saturn);
+        static UpgradeDef Show(UpgradeId id, string name, string label, UpgradeId parent, int rank, int gold) =>
+            new UpgradeDef { Id=id, Name=name, Short=label, Branch=Branch.Bloom, First=gold,
+                Parents=P(parent), UnlockNight=rank };
 
         static UpgradeDef Workshop(UpgradeId id, string name, double first) =>
             new UpgradeDef { Id=id, Name=name, Short=name, Branch=Branch.Bloom,
@@ -176,6 +185,18 @@ namespace Fireworks
             Workshop(UpgradeId.CometDust, "혜성 가루", 90),
             Workshop(UpgradeId.Chorus, "합주 악보", 120),
             Workshop(UpgradeId.Craftsmen, "장인 조합", 155),
+            Show(UpgradeId.Saturn, "토성의 고리", "토성", UpgradeId.Halo, 1, 85),
+            Show(UpgradeId.Binary, "쌍성 궤도", "쌍성", UpgradeId.Saturn, 3, 650),
+            Show(UpgradeId.Helix, "은하 나선", "은하", UpgradeId.Binary, 5, 5500),
+            Show(UpgradeId.Eclipse, "개기일식", "일식", UpgradeId.Helix, 8, 65000),
+            Show(UpgradeId.Fountain, "비단 분수", "분수", UpgradeId.Willow, 1, 85),
+            Show(UpgradeId.Curtain, "유성 장막", "유성", UpgradeId.Fountain, 3, 650),
+            Show(UpgradeId.Crossing, "교차 혜성", "교차", UpgradeId.Curtain, 5, 5500),
+            Show(UpgradeId.Waterfall, "은빛 낙수", "낙수", UpgradeId.Crossing, 8, 65000),
+            Show(UpgradeId.Daisy, "들국화", "국화", UpgradeId.Glitter, 1, 85),
+            Show(UpgradeId.Palm, "황금 야자", "야자", UpgradeId.Daisy, 3, 650),
+            Show(UpgradeId.Peony, "겹모란", "모란", UpgradeId.Palm, 5, 5500),
+            Show(UpgradeId.Bouquet, "꽃다발", "꽃다발", UpgradeId.Peony, 8, 65000),
         };
 
         static UpgradeDefs()

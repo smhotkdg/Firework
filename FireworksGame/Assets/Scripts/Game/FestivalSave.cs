@@ -10,7 +10,7 @@ namespace Fireworks
         static readonly long[] PreviousTargets = {0,1140,330000,2200000,24000000,160000000,
             1200000000,5800000000,49000000000,220000000000,570000000000};
         public int version = 1;
-        public int night, cleared, dust, jackpots, manualShots, pattern;
+        public int night, cleared, dust, jackpots, manualShots, pattern, pinnedShow;
         public long total, cheers, gold, remainder, utc, carriedGoal;
         public int[] levels, gifts, pendingForms;
         public Motif[] motifs;
@@ -31,7 +31,7 @@ namespace Fireworks
         {
             var e = sim.Eco;
             return new FestivalSave {
-                night = sim.Night, pattern = e.ChosenPattern, keepOldGoal = e.KeepOldGoal, carriedGoal = e.CarriedGoal, cleared = sim.NightsCleared, dust = sim.Stardust, jackpots = sim.JackpotCount, manualShots = sim.ManualShots,
+                night = sim.Night, pattern = e.ChosenPattern, pinnedShow = e.PinnedShow, keepOldGoal = e.KeepOldGoal, carriedGoal = e.CarriedGoal, cleared = sim.NightsCleared, dust = sim.Stardust, jackpots = sim.JackpotCount, manualShots = sim.ManualShots,
                 total = e.TotalCheers, cheers = e.NightCheers, gold = e.Gold, remainder = e.Remainder,
                 levels = (int[])e.Levels.Clone(), gifts = (int[])e.Gifts.Clone(), motifs = sim.Motifs.ToArray(),
                 style = e.Style, final = sim.FinalCleared, firstGift = sim.FirstCompletionGranted,
@@ -72,6 +72,7 @@ namespace Fireworks
             Array.Copy(levels, e.Levels, levels.Length);
             Array.Copy(gifts, e.Gifts, gifts.Length);
             e.Style = style;
+            if (!e.RestoreShow(pinnedShow)) throw new InvalidDataException("보유하지 않은 연출");
             if (!e.SelectPattern(pattern)) throw new InvalidDataException("해금하지 않은 공방 연출");
             // Pre-specialty saves retain the current night's target even across another reload.
             e.KeepOldGoal = keepOldGoal || (levels.Length <= (int)UpgradeId.OrbitReach && cheers > 0);

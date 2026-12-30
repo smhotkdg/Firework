@@ -15,7 +15,7 @@ namespace Fireworks
         public double Perm;
         public int MotifCount;
         public int ComboCount;
-        public int Pattern;
+        public int Pattern, Show;
         public int RadiusLevel => L[(int)UpgradeId.Radius];
         public int ValueLevel => L[(int)UpgradeId.Value];
         public int Get(UpgradeId id) => L[(int)id];
@@ -339,7 +339,7 @@ namespace Fireworks
         public static int WindowTicksFor(ShellType shell) => Rules.BaseWindowTicks + ShellDefs.WindowBonusTicks(shell);
         public static int WindowTicksFor(ShellType shell, ShotSnapshot snap) => WindowTicksFor(shell) + Skills.WindowBonusTicks(snap.L) + 12 * Specialty.Level(snap, UpgradeId.RainDrift);
 
-        public ShotSnapshot CurrentSnapshot() => new ShotSnapshot { Style = Eco.Style, Pattern = Eco.Pattern, L = (int[])Eco.Levels.Clone() };
+        public ShotSnapshot CurrentSnapshot() => new ShotSnapshot { Style = Eco.Style, Pattern = Eco.Pattern, Show = Eco.ShowFor(manualTriggerCount), L = (int[])Eco.Levels.Clone() };
 
         /// <summary>손 발사 (버튼 하나): 색은 저절로 번갈아 바뀐다.</summary>
         public PendingShot TryFireManual(double u, double v) => TryFireManual(NextManualShell(), u, v);
@@ -399,6 +399,7 @@ namespace Fireworks
                 u += Math.Cos(ang) * rr / 1.6;
                 v += Math.Sin(ang) * rr;
             }
+            if (index>0) snap.Show = 0;
             snap.L = (int[])snap.L.Clone();
             var s = new PendingShot
             {
@@ -543,6 +544,7 @@ namespace Fireworks
                 Track = 1 + lane, LauncherId = 1 + launcherIdx, Manual = false, Snap = CurrentSnapshot(),
                 Weight = weight, AutoMult = AutoRules.MilestoneMult(AutoCount) * AutoBonus,
             };
+            s.Snap.Show = Eco.ShowFor(id/9);
             ChooseMotifs(ref s.Snap, s.Id, false);
             pending.Add(s);
             Launched?.Invoke(s);

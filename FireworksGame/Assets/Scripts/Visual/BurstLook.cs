@@ -5,7 +5,7 @@ namespace Fireworks
     {
         public PathStyle Style;
         public bool Echo;
-        public int Rays, Accent, Coda, Pattern;
+        public int Rays, Accent, Coda, Pattern, Show;
         public bool GoldTip, Willow;
         public int Petals, Radius, Trail, Value;
         public bool Layer2, Split, Glitter, Crown;
@@ -21,7 +21,7 @@ namespace Fireworks
         {
             var b = new BurstLook
             {
-                Style = s.Style, Echo = s.Echo, Pattern = s.Pattern,
+                Style = s.Style, Echo = s.Echo, Pattern = s.Pattern, Show = s.Show,
                 Rays = Skills.Rays(s.L),
                 GoldTip = s.Get(UpgradeId.Tip) > 0,
                 Willow = s.Style == PathStyle.Rain,
