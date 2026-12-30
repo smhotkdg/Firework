@@ -75,7 +75,6 @@ namespace Fireworks
             audience.text = $"관객 {UiKit.Num(e.Guests)}/{UiKit.Num(e.Capacity)}   ·   초당 {e.Income:0.##}금";
             nextHint.text = e.Guests == e.Capacity ? "만석 · 대기 " + UiKit.Short(e.Waiting) + SeatHint(e) :
                 "다음 손님까지 " + e.UntilGuest + " 환호";
-            if (e.Night==1 && e.Guests>=25 && !e.Special) nextHint.text = "겹꽃 · 반짝임 · 버드나무 중 하나를 구매하세요";
         }
 
         static Text Counter(string name, Transform parent, float x, float y, float width, int size)
@@ -403,8 +402,10 @@ namespace Fireworks
             bottomLeftGroup.blocksRaycasts = bottomLeftGroup.alpha > 0f;
         }
 
+        bool festivalComplete;
         public void SetFame(Economy eco, bool last, bool cleared)
         {
+            festivalComplete = cleared;
             long cheers = eco.NightCheers, target = eco.Target;
             nightText.text = cleared ? "자유 공연" : NightDefs.NameKo[eco.Standing];
             nextText.text = last ? "피날레  ·  Enter" : "명성 보상  ·  Enter";

@@ -321,14 +321,26 @@ namespace Fireworks.EditorTools
 
             {
                 var s = new GameSim();
-                s.Eco.AddCheers(1140);
+                s.Eco.AddCheers(1139);
                 s.CheckProgress();
-                bool gated = !s.GoalReached;
-                s.Eco.Gold = 500;
-                foreach (var id in new[] { UpgradeId.Petals, UpgradeId.Trail, UpgradeId.LongTrail, UpgradeId.Willow, UpgradeId.Mat, UpgradeId.Market })
-                    if (s.Eco.TryBuy(id)) s.OnPurchased(id);
+                bool below = !s.GoalReached;
+                s.Eco.AddCheers(1);
                 s.CheckProgress();
-                Check("GIFT", gated && s.GoalReached && s.Eco.Gold == 348, $"gold={s.Eco.Gold}");
+                Check("GIFT", below && s.GoalReached && s.Eco.Levels[(int)UpgradeId.Petals]==1, "first milestone without purchases");
+                var saved = new GameSim();
+                foreach (var id in new[] { UpgradeId.Radius, UpgradeId.AutoLauncher, UpgradeId.Petals, UpgradeId.Six, UpgradeId.Halo })
+                    saved.Eco.Levels[(int)id] = 1;
+                saved.Eco.AddCheers(1327);
+                saved.Eco.Gold = 36;
+                var restored = FestivalSave.Capture(saved).Restore();
+                var again = FestivalSave.Capture(restored).Restore();
+                Check("FAME-RESUME", restored.GoalReached && again.GoalReached && again.Eco.Gold==66 && !again.Eco.Special && again.Eco.Guests<25, "reward once");
+                again.Eco.AddCheers(NightDefs.Target[2]);
+                again.AdvanceNight();
+                again.CheckProgress();
+                bool ready = again.GoalReached;
+                var reward = again.AdvanceNight();
+                Check("FAME-EXCESS", ready && reward.Cheers>=reward.Target && reward.Dust==0 && FestivalSave.Capture(again,reward).Restore().Night==3, "carried applause");
             }
 
             // 청록 해금: 나무의 청록 칸 (60금화)

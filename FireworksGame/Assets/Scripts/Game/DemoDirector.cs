@@ -459,16 +459,13 @@ namespace Fireworks
             ok &= ClickButton("Close") && !hud.DrawerOpen;
             yield return null;
             ok &= gc.Sim.Pending.Count == 0;
-            foreach (var id in new[] { UpgradeId.Mat, UpgradeId.Market, UpgradeId.Trail, UpgradeId.Tip, UpgradeId.Glitter })
-                gc.Buy(id);
-            yield return new WaitForSeconds(5f);
-            e.AddCheers(gc.Sim.NightTarget + 143 - e.NightCheers);
+            e.AddCheers(1327 - e.NightCheers);
             gc.Sim.CheckProgress();
             yield return new WaitForSeconds(0.6f);
             var dust = hud.GetComponentInChildren<Canvas>().transform.Find("NextNight/Dust");
             ok &= dust != null && dust.GetComponent<Text>().text.Contains(UiKit.Num(NightRules.NextDustAt(e.NightCheers, gc.Sim.NightTarget) - e.NightCheers));
             Shot("03_goal");
-            ok &= hud.NextNightVisible && e.Guests == 25 && e.Special;
+            ok &= hud.NextNightVisible && e.Guests < 25 && !e.Special;
             ok &= ClickButton("More") && !hud.NextNightVisible;
             yield return null;
             ok &= ClickButton("Settlement") && hud.NextNightVisible;

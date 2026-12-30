@@ -187,6 +187,13 @@ namespace Fireworks
             Heat = 0;
             SettleAll();
             var r = new NightReward { Night = Night, Cheers = Eco.NightCheers, Target = NightTarget, OldMult = PermMult };
+            // A prior performance can already cover the next milestone. Show the
+            // cumulative result without awarding dust again for the same applause.
+            if (Eco.TotalCheers - Eco.NightCheers >= Eco.GoalTotal)
+            {
+                r.Cheers = Eco.TotalCheers;
+                r.Target = Eco.GoalTotal;
+            }
             r.Dust = NightRules.Stardust(Eco.NightCheers, NightTarget);
             NightsCleared++;
             Stardust += r.Dust;
@@ -658,8 +665,7 @@ namespace Fireworks
 
         public void CheckProgress()
         {
-            if (!FinalCleared && !GoalReached && Eco.NightCheers >= NightTarget &&
-                (Night != 1 || (Eco.Guests >= 25 && Eco.Special)))
+            if (!FinalCleared && !GoalReached && Eco.TotalCheers >= Eco.GoalTotal)
             {
                 GoalReached = true;
                 if (!FirstCompletionGranted)

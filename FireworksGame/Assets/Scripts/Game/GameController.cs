@@ -131,7 +131,7 @@ namespace Fireworks
                     (offlineGold > 0 ? "   ·   자리 비운 동안 +" + UiKit.Num(offlineGold) + "금" : ""));
             else if (FestivalSave.Playtest) hud.Toast("축제 체험  ·  다시 실행하면 처음부터 시작합니다");
             else hud.Toast(NightDefs.NameKo[Sim.Night]);
-            if (Sim.GoalReached) hud.ShowNextNight(true);
+            if (Sim.GoalReached && pendingNight.Night == 0) OnGoal();
             if (Sim.FinalCleared && saveEnabled) ShowCompletion();
             else if (pendingNight.Night != 0) ShowSettlement(pendingNight);
         }
@@ -584,7 +584,9 @@ namespace Fireworks
                 return;
             }
             // 새 밤: 관객은 다시 앉아 기다리고, 하늘에는 밤의 이름이 걸린다
-            StartCoroutine(NightTitle());
+            Sim.CheckProgress();
+            if (Sim.GoalReached) hud.ShowNextNight(true);
+            else StartCoroutine(NightTitle());
         }
 
         System.Collections.IEnumerator NightTitle()

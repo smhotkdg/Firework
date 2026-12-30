@@ -296,8 +296,10 @@ namespace Fireworks
             routeText.text = $"경로 변경    {UpgradeDefs.Get(goal).Name}    {route+1}/3  ›";
             string seats = seat.HasValue ? SeatHint(eco) : "";
             string action = step.HasValue ? $"{UpgradeDefs.Get(goal).Name} 경로   →   {UpgradeDefs.Get(step.Value).Name} {UiKit.Num(eco.NextCost(step.Value))}금" : "특별 연출 완료";
-            treeGoal.text = first ? $"누적 환호 {UiKit.Short(eco.TotalCheers)}/{UiKit.Short(eco.GoalTotal)}    관객 {eco.Guests}/25{seats}    ·    {action}" :
+            treeGoal.text = first ? $"누적 환호 {UiKit.Short(eco.TotalCheers)}/{UiKit.Short(eco.GoalTotal)}{seats}    ·    추천  {action}" :
                 $"{NightDefs.NameKo[eco.Standing]}    누적 환호 {UiKit.Short(eco.TotalCheers)}/{UiKit.Short(eco.GoalTotal)}{seats}";
+            if (eco.TotalCheers >= eco.GoalTotal && !festivalComplete)
+                treeGoal.text = "누적 환호 목표 달성    ·    창을 닫고 Enter로 " + (night == NightDefs.Target.Length-1 ? "피날레 시작" : "명성 보상 받기");
             if (t >= noticeUntil) treeNotice.text = "";
             if (RefreshSpecialties(eco)) return;
             // 안내와 하단 설명 영역은 노드와 겹치지 않게 비운다.
