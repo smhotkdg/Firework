@@ -424,7 +424,7 @@ namespace Fireworks
             if (Sim.Eco.Patterns > oldPatternCount)
             {
                 sfx.PlayUnlock();
-                hud.Banner("공방 도안 완성", Economy.PatternNames[Sim.Eco.Patterns]+"  ·  공방에서 선택할 수 있어요", UiKit.Mint, 2.5f);
+                hud.Banner("공방 도안 완성", Economy.PatternNames[Sim.Eco.Patterns]+"  ·  불꽃 나무 아래에서 선택할 수 있어요", UiKit.Mint, 2.5f);
             }
             int newForm = Skills.Form(Sim.Eco.Levels);
             if (newForm > oldForm)

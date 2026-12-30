@@ -7,7 +7,7 @@ namespace Fireworks
 {
     /// <summary>
     /// 불꽃 나무: 가운데 불씨에서 다섯 갈래로 뻗는 강화 나무.
-    /// 산 칸은 갈래 색으로 차오르고, 살 수 있는 칸은 숨 쉬듯 빛나며, 그다음 칸은 잠김으로 미리 보인다.
+    /// 모든 칸과 선행 경로를 표시하고 누적 환호로 열리는 공방은 공통 명성 표시에서 뻗는다.
     /// </summary>
     public sealed partial class Hud
     {
@@ -32,16 +32,18 @@ namespace Fireworks
             public Text label, badge, cost;
             public int lastLevel = -1;
             public float punch, burstT = 9f;
-            public bool visible, open;
+            public bool open;
         }
 
         sealed class LineView
         {
             public Image img;
-            public NodeView a, b;
+            public NodeView b;
         }
 
         RectTransform treePanel, treeArea, tooltip;
+        static readonly Vector2 ReputationAnchor = new Vector2(710,-55);
+        Text reputationLabel;
         Text treeGuide, treeGold, tipTitle, tipBody, tipCost, treeForm, treeGoal, routeText, treeNotice;
         Button routeButton;
         static readonly UpgradeId[] Routes = { UpgradeId.Layer2, UpgradeId.Glitter, UpgradeId.Willow };
@@ -149,26 +151,39 @@ namespace Fireworks
 
             treeArea = UiKit.Rect("Area", treePanel, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -40), new Vector2(10, 10));
 
-            // 갈래 이름 (네 방향)
-            Vector2[] bpos = { new Vector2(-535, 372), new Vector2(505, 350), new Vector2(-470, -360), new Vector2(420, -360), new Vector2(200, -395) };
-            for (int i = 0; i < bpos.Length; i++)
+            void Heading(string name,float x,float y,Color ink)
             {
-                var bl = UiKit.Label("Branch" + i, treeArea, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), bpos[i], new Vector2(200, 28), 20, TextAnchor.MiddleCenter, BranchCol[i]);
-                UiKit.Pigment(bl, BranchCol[i]);
-                bl.text = BranchName[i];
+                var label = UiKit.Label(name,treeArea,Center,Center,new Vector2(x,y),new Vector2(230,34),23,TextAnchor.MiddleCenter,ink);
+                label.text = name;
+                UiKit.Pigment(label,ink);
             }
+            Heading("별의 궤도",-440,335,inks[0]);
+            Heading("황금 화원",-501,-151,inks[2]);
+            Heading("비단 폭포",-435,-345,inks[1]);
+            Heading("연쇄",210,199,BranchCol[2]);
+            Heading("발사",540,42,BranchCol[4]);
+            Heading(BranchName[1],620,-68,BranchCol[1]);
+            Heading("자동",138,-315,BranchCol[3]);
+            Heading("불꽃 공방",846,313,PurchaseInk);
+            Heading("12단계마다 도안",846,275,QuietInk);
 
             // 가운데 불씨
             rootGlow = UiKit.Img("RootGlow", treeArea, UiKit.SoftDot, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(170, 170), new Color(1f, 0.6f, 0.3f, 0.5f));
             var byId = new Dictionary<UpgradeId, NodeView>();
             var lineLayer = UiKit.Rect("Lines", treeArea, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
             lineLayer.SetAsFirstSibling();
+            var fame = UiKit.Img("Applause",treeArea,UiKit.Circle,Center,Center,ReputationAnchor,
+                new Vector2(94,94),Color.white);
+            UiKit.Pigment(fame,Mats.Hex("#DBE9E3"));
+            fame.raycastTarget = false;
+            reputationLabel = UiKit.Label("Reputation",fame.transform,Center,Center,Vector2.zero,
+                new Vector2(118,68),19,TextAnchor.MiddleCenter,PurchaseInk);
+            UiKit.Pigment(reputationLabel,PurchaseInk);
             foreach (var d in UpgradeDefs.All)
             {
-                if (UpgradeDefs.IsSpecialty(d.Id) || UpgradeDefs.IsWorkshop(d.Id)) continue;
                 var nv = new NodeView { def = d };
-                nv.rt = UiKit.Rect("Node " + d.Id, treeArea, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(d.X, d.Y), new Vector2(84, 84));
-                var col = BranchCol[(int)d.Branch];
+                nv.rt = UiKit.Rect("Node " + d.Id, treeArea, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), TreePosition(d.Id), new Vector2(84, 84));
+                var col = NodeInk(d);
                 nv.glow = UiKit.Img("Glow", nv.rt, UiKit.Ring, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(97, 94), new Color(col.r, col.g, col.b, 0f));
                 nv.burst = UiKit.Img("Burst", nv.rt, UiKit.Ring, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(80, 80), new Color(col.r, col.g, col.b, 0f));
                 nv.fill = UiKit.Img("Fill", nv.rt, UiKit.Circle, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(68, 68), new Color(0.06f, 0.07f, 0.13f, 1f));
@@ -178,8 +193,8 @@ namespace Fireworks
                     new Vector2(0, 10), new Vector2(36, 36), col);
                 nv.icon.raycastTarget = false;
                 nv.label = UiKit.Label("Label", nv.rt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -17), new Vector2(84, 24), 19, TextAnchor.MiddleCenter, UiKit.Cream);
-                nv.badge = UiKit.Label("Badge", nv.rt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 48), new Vector2(110, 22), 18, TextAnchor.MiddleCenter, UiKit.Cream, true);
-                nv.cost = UiKit.Label("Cost", nv.rt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -50), new Vector2(130, 24), 21, TextAnchor.MiddleCenter, UiKit.Cream, true);
+                nv.badge = UiKit.Label("Badge", nv.rt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 52), new Vector2(110, 22), 18, TextAnchor.MiddleCenter, UiKit.Cream, true);
+                nv.cost = UiKit.Label("Cost", nv.rt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -52), new Vector2(130, 24), 19, TextAnchor.MiddleCenter, UiKit.Cream, true);
                 nv.glow.raycastTarget = nv.burst.raycastTarget = nv.ring.raycastTarget = false;
                 foreach (Graphic item in new Graphic[] { nv.fill, nv.ring, nv.glow, nv.icon, nv.badge, nv.cost })
                     UiKit.Pigment(item, item.color);
@@ -203,6 +218,7 @@ namespace Fireworks
             // 부모에서 자식으로 연결
             foreach (var nv in nodes)
             {
+                if (UpgradeDefs.IsWorkshop(nv.def.Id)) AddLine(lineLayer,null,nv);
                 foreach (var p in nv.def.Parents) AddLine(lineLayer, byId[p], nv);
             }
 
@@ -218,7 +234,7 @@ namespace Fireworks
             foreach (var t in new[] { tipTitle, tipBody, tipCost }) t.raycastTarget = false;
             tooltip.gameObject.SetActive(false);
 
-            BuildSpecialties();
+            BuildPatterns();
             treePanel.gameObject.SetActive(false);
         }
 
@@ -227,18 +243,17 @@ namespace Fireworks
             var img = UiKit.Img("Line", layer, UiKit.Stroke, new Vector2(0.5f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(10, 4), Color.white);
             UiKit.Pigment(img, Color.white);
             img.raycastTarget = false;
-            Vector2 pa = a != null ? new Vector2(a.def.X, a.def.Y) : Vector2.zero;
-            Vector2 pb = new Vector2(b.def.X, b.def.Y);
+            Vector2 pa = a != null ? a.rt.anchoredPosition : ReputationAnchor;
+            Vector2 pb = b.rt.anchoredPosition;
             Vector2 d = pb - pa;
             img.rectTransform.anchoredPosition = pa;
             img.rectTransform.sizeDelta = new Vector2(d.magnitude, 5);
             img.rectTransform.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
-            lines.Add(new LineView { img = img, a = a, b = b });
+            lines.Add(new LineView { img = img, b = b });
         }
 
         public void OpenDrawer(bool open)
         {
-            if (!open) specialtyOpen = workshopOpen = false;
             DrawerOpen = open;
             treePanel.gameObject.SetActive(open);
             if (open) treePanel.SetAsLastSibling(); // 다음 밤 버튼·보상 숫자보다 위
@@ -253,11 +268,19 @@ namespace Fireworks
                 route = lastEco.Levels[(int)UpgradeId.LongTrail] > 0 ? 2 :
                     lastEco.Levels[(int)UpgradeId.Tip] > 0 ? 1 : 0;
             // 첫 프레임부터 칸 상태가 맞게 그려지도록 바로 갱신한다
-            if (open && lastEco != null) RefreshDrawer(lastEco, lastNight);
+            if (open && lastEco != null) RefreshDrawer(lastEco, lastEco.Night);
         }
 
         Economy lastEco;
         int lastNight = 1;
+
+        string Effect(UpgradeDef d,int lv)
+        {
+            if (UpgradeDefs.IsWorkshop(d.Id)) return craftEffects[d.Id-UpgradeId.Prism] + " / 단계   ·   공방 합계 12단계마다 직접 발사 도안 추가";
+            if (!UpgradeDefs.IsSpecialty(d.Id)) return Describe(d.Id,lv);
+            return Effects[d.Id-UpgradeId.OrbitReach] + " / 단계   ·   " + Economy.StyleName(Specialty.Style(d.Id)) +
+                "\n구매 시 해당 주력으로 전환됩니다. 선택한 주력의 심화 효과만 적용됩니다.";
+        }
 
         static string LevelText(UpgradeDef d, int lv, int cap)
         {
@@ -284,10 +307,10 @@ namespace Fireworks
             float t = Time.unscaledTime;
             treeGuide.text = eco.HasLegacy ?
                 $"영구 능력    기술자 Lv.{eco.Gifts[(int)Legacy.Engineer]}    메아리 Lv.{eco.Gifts[(int)Legacy.Echo]}    단골손님 Lv.{eco.Gifts[(int)Legacy.Patron]}" :
-                "칸을 눌러 사세요  ·  산 칸 옆으로 새 가지가 열립니다";
+                "색이 있는 칸을 눌러 강화  ·  회색 칸에 마우스를 올려 조건 확인  ·  보유한 주력은 무료 전환";
             treeGold.text = $"{UiKit.Short(eco.Gold)}   +{eco.Income:0.##}/초";
             int form = Skills.Form(eco.Levels);
-            treeForm.text = $"관객 {eco.Guests}/{eco.Capacity}  ·  대기 {UiKit.Num(eco.Waiting)}   /   주력  {Economy.StyleName(eco.Style)}   /   {Skills.FormName[form]}";
+            treeForm.text = $"관객 {eco.Guests}/{eco.Capacity}  ·  대기 {UiKit.Short(eco.Waiting)}   /   주력  {Economy.StyleName(eco.Style)}   /   {Skills.FormName[form]}";
             bool first = night == 1;
             var goal = Routes[route];
             var step = first && !eco.Special ? eco.NextStep(goal) : null;
@@ -301,10 +324,11 @@ namespace Fireworks
             if (eco.TotalCheers >= eco.GoalTotal && !festivalComplete)
                 treeGoal.text = "누적 환호 목표 달성    ·    창을 닫고 Enter로 " + (night == NightDefs.Target.Length-1 ? "피날레 시작" : "명성 보상 받기");
             if (t >= noticeUntil) treeNotice.text = "";
-            if (RefreshSpecialties(eco)) return;
+            RefreshPatterns(eco);
+            reputationLabel.text = "누적 환호\n"+UiKit.Short(eco.TotalCheers);
             // 안내와 하단 설명 영역은 노드와 겹치지 않게 비운다.
             float halfW = root.rect.width * 0.5f;
-            float scale = Mathf.Min(1f, (halfW - 40f) / 800f, (root.rect.height - 350f) / 930f);
+            float scale = Mathf.Min(1f, (halfW - 28f) / 915f, (root.rect.height - 350f) / 760f);
             treeArea.localScale = Vector3.one * scale;
             rootGlow.color = new Color(1f, 0.6f, 0.3f, 0.35f + 0.12f * Mathf.Sin(t * 2f));
 
@@ -313,19 +337,10 @@ namespace Fireworks
                 var d = nv.def;
                 int lv = eco.Levels[(int)d.Id];
                 nv.open = eco.IsOpen(d.Id);
-                bool peek = false;
-                if (!nv.open)
-                    foreach (var p in d.Parents)
-                        if (eco.IsOpen(p)) peek = true;
-                nv.visible = nv.open || peek;
-                nv.rt.gameObject.SetActive(nv.visible);
-                if (!nv.visible) continue;
-
                 if (nv.lastLevel >= 0 && lv > nv.lastLevel) { nv.punch = 1f; nv.burstT = 0f; }
-                if (nv.lastLevel >= 0 && nv.lastLevel == 0 && lv == 0 && nv.open && nv.label.text == "잠김") { nv.punch = 0.6f; }
                 nv.lastLevel = lv;
 
-                var col = BranchCol[(int)d.Branch];
+                var col = NodeInk(d);
                 int cap = eco.CapOf(d.Id);
                 bool full = lv >= d.Max;
                 bool maxed = lv >= cap;
@@ -337,17 +352,17 @@ namespace Fireworks
                 nv.label.rectTransform.anchoredPosition = new Vector2(0, nv.open ? -17 : 0);
                 if (!nv.open)
                 {
-                    nv.label.text = "잠김";
-                    nv.label.color = new Color(1f, 1f, 1f, 0.87f);
-                    nv.fill.color = new Color(.83f,.83f,.83f);
-                    nv.ring.color = new Color(.35f,.35f,.35f,.38f);
+                    nv.label.text = TreeName(d);
+                    nv.label.color = Color.white;
+                    nv.fill.color = new Color(.89f,.89f,.89f);
+                    nv.ring.color = new Color(.35f,.35f,.35f,.52f);
                     nv.glow.color = new Color(col.r, col.g, col.b, 0f);
                     nv.badge.text = "";
                     nv.cost.text = "";
                 }
                 else
                 {
-                    nv.label.text = d.Short;
+                    nv.label.text = TreeName(d);
                     if (lv > 0)
                     {
                         nv.fill.color = col;
@@ -359,15 +374,15 @@ namespace Fireworks
                         nv.label.color = UiKit.Cream;
                     }
                     bool focus = nv == hovered || d.Id == step || d.Id == seat;
-                    float pulse = afford && focus ? 0.5f + 0.5f * Mathf.Sin(t * 4f + d.X * 0.01f) : 0f;
+                    float pulse = afford && focus ? 0.5f + 0.5f * Mathf.Sin(t * 4f + nv.rt.anchoredPosition.x * 0.01f) : 0f;
                     nv.ring.color = new Color(col.r, col.g, col.b, afford ? 0.80f + 0.2f * pulse : (lv > 0 ? 0.9f : 0.4f));
                     if (afford && focus) nv.ring.color = col;
                     nv.glow.color = new Color(col.r, col.g, col.b, afford && focus ? 0.66f + 0.28f * pulse : 0f);
                     nv.badge.text = LevelText(d, lv, cap);
                     nv.badge.color = new Color(col.r, col.g, col.b, 0.95f);
                     if (full) { nv.cost.text = d.Max > 1 ? "최대" : ""; nv.cost.color = QuietInk; }
-                    else if (maxed) { nv.cost.text = UiKit.Short(NightDefs.UnlockAt(d.NightOfLevel(lv))) + " 환호"; nv.cost.color = QuietInk; }
-                    else { nv.cost.text = UiKit.Num(cost) + "금"; nv.cost.color = afford ? PurchaseInk : ShortfallInk; }
+                    else if (maxed) { nv.cost.text = UiKit.Short(NextUnlock(d,lv)) + " 환호"; nv.cost.color = QuietInk; }
+                    else { nv.cost.text = UiKit.Short(cost) + "금"; nv.cost.color = afford ? PurchaseInk : ShortfallInk; }
                 }
 
                 if (lv > 0 && Economy.StyleFor(d.Id) != PathStyle.None)
@@ -383,8 +398,8 @@ namespace Fireworks
                     nv.badge.color = nv.ring.color = col;
                 }
                 nv.punch = Mathf.MoveTowards(nv.punch, 0f, dt * 3f);
-                float hover = hovered == nv ? 1.08f : 1f;
-                nv.rt.localScale = Vector3.one * (hover + 0.35f * nv.punch * nv.punch);
+                float hover = hovered == nv ? 1.04f : 1f;
+                nv.rt.localScale = Vector3.one * (hover + 0.09f * nv.punch * nv.punch);
                 if (nv.burstT < 1f)
                 {
                     nv.burstT += dt * 1.6f;
@@ -397,25 +412,22 @@ namespace Fireworks
 
             foreach (var l in lines)
             {
-                bool vis = l.b.visible && (l.a == null || l.a.visible);
-                l.img.gameObject.SetActive(vis);
-                if (!vis) continue;
-                var col = BranchCol[(int)l.b.def.Branch];
+                var col = NodeInk(l.b.def);
                 bool lit = eco.Levels[(int)l.b.def.Id] > 0;
                 bool active = hovered != null ? OnPath(l.b.def.Id, hovered.def.Id) :
                     step.HasValue && OnPath(l.b.def.Id, goal);
-                l.img.color = active ? col : lit ? new Color(col.r, col.g, col.b, 0.72f) : new Color(col.r, col.g, col.b, l.b.open ? 0.51f : 0.23f);
+                l.img.color = active ? col : lit ? new Color(col.r, col.g, col.b, 0.72f) : new Color(col.r, col.g, col.b, l.b.open ? 0.61f : 0.40f);
                 l.img.rectTransform.sizeDelta = new Vector2(l.img.rectTransform.sizeDelta.x, active ? 10f : lit ? 7f : 5f);
             }
 
             // 설명 창
-            if (hovered != null && hovered.visible)
+            if (hovered != null)
             {
                 var d = hovered.def;
                 int lv = eco.Levels[(int)d.Id];
                 tooltip.gameObject.SetActive(true);
                 tooltip.localScale = Vector3.one * Mathf.Min(1f, (root.rect.width - 40f) / 1160f);
-                var col = BranchCol[(int)d.Branch];
+                var col = NodeInk(d);
                 if (!hovered.open)
                 {
                     tipTitle.text = d.Name;
@@ -427,15 +439,15 @@ namespace Fireworks
                         if (eco.Levels[(int)pid] < d.ParentMin) need += (need.Length > 0 ? ", " : "") + pd.Name + (d.ParentMin > 1 ? " Lv" + d.ParentMin : "");
                     }
                     if (d.UnlockNight > lastNight) need += (need.Length > 0 ? ", " : "") + "누적 환호 " + UiKit.Short(NightDefs.UnlockAt(d.UnlockNight));
-                    tipBody.text = "아직 잠긴 칸\n필요: " + need;
+                    tipBody.text = Effect(d,lv) + "\n필요  " + need;
                     tipCost.text = "";
                 }
                 else
                 {
-                    int cap = d.CapAt(lastNight);
+                    int cap = eco.CapOf(d.Id);
                     tipTitle.text = d.Name + (d.Max > 1 && !d.IsCount ? "   Lv " + lv + "/" + cap : d.IsCount ? "   " + lv + "/" + cap + "대" : "");
                     tipTitle.color = col;
-                    tipBody.text = Describe(d.Id, lv);
+                    tipBody.text = Effect(d,lv);
                     if (d.Applause > 0) tipBody.text += "\n기본 환호 +" + d.Applause;
                     if (lv > 0 && Economy.StyleFor(d.Id) != PathStyle.None) tipBody.text += "\n클릭해 주력 변경 · 무료";
                     if (lv < cap && d.Branch == Branch.Value)
@@ -447,7 +459,7 @@ namespace Fireworks
                             tipBody.text += $"\n입장 +{after.Guests-eco.Guests}명 · +{after.Income-eco.Income:0.00} 금/초";
                     }
                     if (lv >= d.Max) { tipCost.text = d.Max > 1 ? "최대 단계" : "보유"; tipCost.color = new Color(1f, 0.9f, 0.7f, 0.6f); }
-                    else if (lv >= cap) { tipCost.text = "다음 단계  ·  누적 환호 " + UiKit.Short(NightDefs.UnlockAt(d.NightOfLevel(lv))); tipCost.color = new Color(0.7f, 0.85f, 1f, 0.8f); }
+                    else if (lv >= cap) { tipCost.text = "다음 단계  ·  누적 환호 " + UiKit.Short(NextUnlock(d,lv)); tipCost.color = new Color(0.7f, 0.85f, 1f, 0.8f); }
                     else
                     {
                         long cost = eco.NextCost(d.Id);

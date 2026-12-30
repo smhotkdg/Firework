@@ -415,7 +415,7 @@ namespace Fireworks
             Canvas.ForceUpdateCanvases();
             foreach (var b in hud.GetComponentsInChildren<Button>())
             {
-                if (b.name != name) continue;
+                if (b.name != name && !(b.name=="Fill" && b.transform.parent.name=="Node "+name)) continue;
                 var rt = (RectTransform)b.transform;
                 var pointer = new PointerEventData(EventSystem.current) {
                     position = RectTransformUtility.WorldToScreenPoint(null, rt.TransformPoint(rt.rect.center))
@@ -571,16 +571,27 @@ namespace Fireworks
             ok &= !root.Find("Banner").gameObject.activeSelf &&
                 root.Find("NextNight").GetComponent<CanvasGroup>().alpha == 0;
             Shot("tree");
-            ok &= ClickButton("Specialties");
+            // Reach each style through its real ancestors before testing the unified view.
+            foreach (var id in new[] { UpgradeId.Six,UpgradeId.Halo,UpgradeId.Trail,UpgradeId.Tip,
+                UpgradeId.LongTrail,UpgradeId.Willow }) SetLv(id,1);
             yield return null;
             yield return null;
-            ok &= Fits("Tree/SpecialtyPage/OrbitReach") && Fits("Tree/SpecialtyPage/GoldNova");
+            ok &= ClickButton("Willow") && e.Style==Economy.StyleFor(UpgradeId.Willow);
+            var nodeBounds = new System.Collections.Generic.List<Rect>();
+            foreach (var def in UpgradeDefs.All)
+            {
+                string path = "Tree/Area/Node "+def.Id+"/Fill";
+                ok &= Fits(path);
+                var box = ScreenBounds(root.Find(path));
+                foreach (var other in nodeBounds) ok &= !box.Overlaps(other);
+                nodeBounds.Add(box);
+            }
+            log.WriteLine($"Unified tree nodes={nodeBounds.Count} fits={ok}");
             ok &= ClickButton("GoldStalls");
             yield return null;
             ok &= e.Levels[(int)UpgradeId.GoldStalls] == 1 && e.Style == PathStyle.Gold;
-            Shot("specialties");
+            Shot("specialtyPurchase");
             for (int i=0;i<4;i++) SetLv(UpgradeId.Prism+i, i==0 ? 23 : 24);
-            ok &= ClickButton("Workshop");
             yield return null;
             yield return null;
             ok &= ClickButton("Prism");
@@ -589,8 +600,8 @@ namespace Fireworks
             yield return null;
             ok &= e.ChosenPattern==1;
             ok &= !ScreenBounds(root.Find("Tree/Gold")).Overlaps(ScreenBounds(root.Find("Tree/Coin")));
-            Shot("workshop");
-            ok &= ClickButton("Workshop");
+            yield return new WaitForSeconds(.55f);
+            Shot("unified");
             yield return null;
             ok &= hud.DrawerOpen && ClickButton("Close");
             yield return null;
