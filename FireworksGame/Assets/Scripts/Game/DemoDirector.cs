@@ -777,6 +777,8 @@ namespace Fireworks
                 if(d.Id!=UpgradeId.AutoLauncher)SetLv(d.Id,1);
             e.Equip(UpgradeId.Cycle);
             e.Equip(UpgradeId.RoundSong);
+            for(int m=1;m<=MotifDefs.Count;m++)sim.AddMotif((Motif)m);
+            for(int k=0;k<6;k++)sim.Lamps.Add(.18+.11*k);
             gc.Buy(UpgradeId.AutoLauncher);
             yield return new WaitForSeconds(.3f);
             sim.TryFireManual(ShellType.Pink,.45,.54);

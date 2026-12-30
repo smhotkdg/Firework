@@ -119,6 +119,7 @@ namespace Fireworks
             var made = new List<Motif>();
             if (m == Motif.None || Motifs.Contains(m) || MotifDefs.IsCombo(m)) return made;
             Motifs.Add(m);
+            Eco.Forms.Add(m);
             MotifPicks++;
             for (int i = 0; i < ComboDefs.Count; i++)
             {
@@ -449,6 +450,7 @@ namespace Fireworks
             Tick++;
             SpringTick();
             GuestTick();
+            RiverTick();
             Eco.StepIncome();
             due.Clear();
             for (int i = pending.Count - 1; i >= 0; i--)
@@ -619,14 +621,24 @@ namespace Fireworks
         void ResolveBloom(PendingShot s)
         {
             int window = WindowTicksFor(s.Shell, s.Snap)*(s.Shell==ShellType.Gold ? 2 : 1);
+            if(s.Snap.Get(UpgradeId.Fog)>0 && s.V<.32)window+=120;
+            if(Economy.Art(s,UpgradeId.JellyArt))window+=180;
+            if(Economy.Art(s,UpgradeId.AtomArt) && !s.Secondary && !s.Manual && Chain.FindParent(Tick,s.U,s.V,.22,out _)!=null)s.Manual=true;
             bool cloudy=s.Snap.Get(UpgradeId.Cloud)>0 && Cloud.Hit(s);
             bool together=!s.Manual && (s.Snap.Get(UpgradeId.Unison)>0 && beats%8==0 || s.Snap.Get(UpgradeId.Orchestra)>0 && Concert);
             bool drifting=s.Snap.Get(UpgradeId.Breeze)>0;
             if(cloudy)window=Math.Max(window,480);
             double reach=together?2:cloudy?.45:ConnectDistanceFor(s.Snap)*s.Size+(drifting?.12:0);
+            if(Economy.Art(s,UpgradeId.GalaxyArt) || Economy.Art(s,UpgradeId.CometArt))
+            {
+                reach=2;
+                Chain.Merge(s.U,s.V,Economy.Art(s,UpgradeId.GalaxyArt)?.4:.15,Economy.Art(s,UpgradeId.CometArt));
+            }
+            if(Tick<flyUntil || Tick<FishUntil)reach+=.3;
             var res = Chain.Resolve(s.Id,s.BloomTick,s.U,s.V,s.Shell,reach,window,
                 together || cloudy || s.Secondary || s.Shell==ShellType.Rainbow || s.Snap.Get(UpgradeId.Still)>0);
 
+            RiverBloom(s,res);
             double B = Skills.BaseValue(s.Snap.L);
             double A = s.Manual ? s.ManualPower * (s.Frenzy ? Rules.FrenzyMult : 1.0) : Skills.AutoFactor(s.Snap.L) * s.Weight * s.AutoMult;
             double C = 1.0 + 0.25 * Math.Min(res.N - 1, Skills.ChainCap(s.Snap.L));

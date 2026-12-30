@@ -71,7 +71,7 @@ namespace Fireworks
             list.Add(id);
             return true;
         }
-        public int Required(UpgradeId id) => id==UpgradeId.Recall ? 5 : id==UpgradeId.Last ? 12 : id==UpgradeId.Milky ? 30 : id==UpgradeId.Orchestra ? 25 : 0;
+        public int Required(UpgradeId id) => id==UpgradeId.Recall ? 5 : id==UpgradeId.Last ? 12 : id==UpgradeId.Milky ? 30 : id==UpgradeId.Orchestra ? 25 : id==UpgradeId.Friend ? 5 : id==UpgradeId.Parade ? 100 : 0;
         public void Record(UpgradeId id,int value)
         {
             int i=(int)id;

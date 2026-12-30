@@ -147,6 +147,7 @@ namespace Fireworks
         // 0 hidden, 1 anonymous bud, 2 open, 3 owned.
         public static int Disclosure(Economy e,UpgradeDef d)
         {
+            if(!e.Known(d.Id))return 0;
             if(e.Levels[(int)d.Id]>0)return 3;
             if(e.IsOpen(d.Id))return 2;
             if(UpgradeDefs.IsWorkshop(d.Id))return d.Id==UpgradeId.Prism ? 1 : 0;

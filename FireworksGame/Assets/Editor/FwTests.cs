@@ -102,6 +102,23 @@ namespace Fireworks.EditorTools
             log.Clear();
             fails = 0;
             {
+                var s=new GameSim();
+                var d=UpgradeDefs.Get(UpgradeId.HeartArt);
+                s.Eco.GrantFreeLevel(UpgradeId.Petals);
+                Check("SN5-hidden",Hud.Disclosure(s.Eco,d)==0,"unknown form");
+                s.AddMotif(Motif.Heart);
+                Check("SN5-bud",Hud.Disclosure(s.Eco,d)==1,"known form");
+                s.Eco.GrantFreeLevel(UpgradeId.HeartArt);
+                var shot=new PendingShot{Snap=s.CurrentSnapshot()};
+                shot.Snap.M1=Motif.RingHeart;
+                Check("SN5-combo",Economy.Art(shot,UpgradeId.HeartArt),"composite");
+                s.Eco.GrantFreeLevel(UpgradeId.Wish);
+                s.Step();
+                s.TryFireManual(s.Wish1.X,s.Wish1.Y);
+                for(int i=0;i<=Rules.FlightTicks;i++)s.Step();
+                Check("SN5-wish",s.Eco.Spring.progress[(int)UpgradeId.Friend]==1,"wish");
+            }
+            {
                 var sim=new GameSim();
                 var e=sim.Eco;
                 foreach(var id in new[]{UpgradeId.Sakura,UpgradeId.Solo,UpgradeId.Cycle,UpgradeId.Magazine,UpgradeId.Big})

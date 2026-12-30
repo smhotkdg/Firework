@@ -120,6 +120,22 @@ namespace Fireworks
             }
         }
 
+        public void Merge(double u,double v,double radius,bool path=false)
+        {
+            Bundle target=null;
+            foreach(var n in active)
+            {
+                if(path ? Math.Abs(n.U-u)>radius : Dist(u,v,n.U,n.V)>radius)continue;
+                var b=bundles[n.BundleId];
+                if(target==null){target=b;continue;}
+                if(target==b)continue;
+                target.Count+=b.Count;
+                target.ManualCount+=b.ManualCount;
+                foreach(var c in b.Colors)if(!target.Colors.Contains(c))target.Colors.Add(c);
+                foreach(var p in active)if(p.BundleId==b.Id)p.BundleId=target.Id;
+            }
+        }
+
         public bool Broken(Node node,long tick)
         {
             if(!bundles.TryGetValue(node.BundleId,out var b) || b.Count<5)return false;

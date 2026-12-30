@@ -55,6 +55,7 @@ namespace Fireworks
         Daisy, Palm, Peony, Bouquet,
         Sakura, Bleed, Wash, Bridge, Mirror, Solo, Cycle, Trinity, Aurora, Recall, Big, Beat, Tempo, Ripple, High, Refund, Ember, Last,
         Meteor, FullMoon, Frequent, Cloud, Breeze, Still, CatchStar, Milky, Photo, CheerTeam, Snacks, Family, Couple, Balcony, Word, Request, RoundSong, Unison, Baton, FourColors, ChorusFast, Soloist, Rest, Orchestra,
+        Wish, Little, Diary, Friend, Lantern, Wave, Ferry, Fish, Fog, Parade, HeartArt, StarArt, CrossArt, JellyArt, ButterflyArt, GalaxyArt, StrobeArt, SmileArt, AtomArt, CometArt,
     }
 
     /// <summary>나무의 네 갈래. 색과 방향이 갈래를 알려 준다.</summary>
@@ -253,6 +254,26 @@ namespace Fireworks
             Bud(UpgradeId.Soloist, "풍물", "독주자", BudKind.규칙, 8, 1, 65000, 1620, 925, "한 줄은 선택하지 않은 다른 주력으로 쏜다", UpgradeId.Baton),
             Bud(UpgradeId.Rest, "풍물", "쉼표", BudKind.규칙, 8, 1, 65000, 1805, 790, "하늘이 2초 동안 비면 다음 자동 발사가 3배 강해진다", UpgradeId.Soloist),
             Bud(UpgradeId.Orchestra, "풍물", "대합주", BudKind.과제, 8, 1, 65000, 1805, 945, "자동 발사대 25대를 모으면 열림. 60초마다 8초 합동 공연", UpgradeId.Rest),
+            Bud(UpgradeId.Wish, "두 아이", "아이의 소원", BudKind.규칙, 2, 1, 125, 1300, 255, "45초마다 아이가 하늘 한 곳을 가리킨다. 그곳에 꽃을 피우면 20초치 수입", UpgradeId.Petals),
+            Bud(UpgradeId.Little, "두 아이", "작은 불꽃", BudKind.규칙, 2, 1, 125, 1300, 410, "다섯 번 쏠 때마다 아이들이 작은 불꽃을 쏘아 연쇄를 이어 준다", UpgradeId.Petals),
+            Bud(UpgradeId.Diary, "두 아이", "그림일기", BudKind.규칙, 2, 1, 125, 1485, 275, "연쇄 기록을 넘으면 아이가 그린 모양으로 마지막 꽃이 한 번 더 핀다", UpgradeId.Little),
+            Bud(UpgradeId.Friend, "두 아이", "새 친구", BudKind.과제, 2, 1, 125, 1485, 430, "소원을 다섯 번 들어주면 열림. 소원이 한 번에 두 개씩 나온다", UpgradeId.Wish),
+            Bud(UpgradeId.Lantern, "유등 강", "유등", BudKind.규칙, 3, 1, 650, -1560, 170, "낮게 핀 꽃이 등불을 남긴다. 열 개가 모이면 떠올라 하늘의 꽃을 잇는다", UpgradeId.Mat),
+            Bud(UpgradeId.Wave, "유등 강", "잔물결", BudKind.규칙, 3, 1, 650, -1560, 325, "꽃이 수면에 비치면 물결이 퍼지고, 닿은 등불을 다시 켠다", UpgradeId.Lantern),
+            Bud(UpgradeId.Ferry, "유등 강", "나룻배", BudKind.규칙, 5, 1, 5500, -1745, 190, "강을 오가는 배가 불꽃을 쏜다. 쏘는 위치가 계속 달라진다", UpgradeId.Lantern),
+            Bud(UpgradeId.Fish, "유등 강", "물고기 떼", BudKind.규칙, 5, 1, 5500, -1745, 345, "밝은 꽃을 보고 물고기가 뛰어오른다. 물보라가 옆 꽃까지 이어 준다", UpgradeId.Wave),
+            Bud(UpgradeId.Fog, "유등 강", "물안개", BudKind.규칙, 7, 1, 30000, -1930, 210, "수면 가까운 꽃빛이 안개에 오래 남아 다음 꽃을 기다려 준다", UpgradeId.Ferry),
+            Bud(UpgradeId.Parade, "유등 강", "유등 행렬", BudKind.과제, 7, 1, 30000, -1930, 365, "유등 100개를 띄우면 열림. 등불이 줄지어 흐르며 자동 발사대를 하나씩 깨운다", UpgradeId.Fog),
+            Bud(UpgradeId.HeartArt, "모양 특기", "하트", BudKind.규칙, 4, 1, 1800, -780, 1730, "터진 뒤 5초 동안 관객 소비 2배", UpgradeId.Petals),
+            Bud(UpgradeId.StarArt, "모양 특기", "별", BudKind.규칙, 4, 1, 1800, -780, 1885, "다섯 끝에 불씨가 남아 다음 꽃의 시작점이 된다", UpgradeId.Petals),
+            Bud(UpgradeId.CrossArt, "모양 특기", "크로셋", BudKind.규칙, 6, 1, 13000, -595, 1750, "네 갈래 끝이 각각 가장 가까운 꽃과 이어진다", UpgradeId.Petals),
+            Bud(UpgradeId.JellyArt, "모양 특기", "해파리", BudKind.규칙, 6, 1, 13000, -595, 1905, "촉수가 내려오는 동안 연쇄가 끊기지 않는다", UpgradeId.Petals),
+            Bud(UpgradeId.ButterflyArt, "모양 특기", "나비", BudKind.규칙, 9, 1, 260000, -410, 1770, "핀 뒤 3초 동안 날아가 멀리 있는 꽃과 이어진다", UpgradeId.Petals),
+            Bud(UpgradeId.GalaxyArt, "모양 특기", "은하", BudKind.규칙, 9, 1, 260000, -410, 1925, "주변 꽃을 끌어당겨 한 연쇄로 모은다", UpgradeId.Petals),
+            Bud(UpgradeId.StrobeArt, "모양 특기", "점멸", BudKind.규칙, 9, 1, 260000, -225, 1790, "세 번 깜빡이고, 그때마다 연결 시간이 새로 시작된다", UpgradeId.Petals),
+            Bud(UpgradeId.SmileArt, "모양 특기", "웃는 얼굴", BudKind.규칙, 10, 1, 720000, -225, 1945, "다음 소원과 신청곡이 바로 나온다", UpgradeId.Petals),
+            Bud(UpgradeId.AtomArt, "모양 특기", "원자", BudKind.규칙, 10, 1, 720000, -40, 1810, "궤도에 닿은 자동 꽃을 직접 쏜 꽃으로 친다", UpgradeId.Petals),
+            Bud(UpgradeId.CometArt, "모양 특기", "혜성", BudKind.규칙, 10, 1, 720000, -40, 1965, "꼬리가 지나간 길의 꽃을 모두 잇는다", UpgradeId.Petals),
         };
 
         static UpgradeDefs()
