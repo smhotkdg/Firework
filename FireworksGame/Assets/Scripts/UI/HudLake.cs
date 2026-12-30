@@ -70,7 +70,7 @@ namespace Fireworks
             closing.color = new Color(1,.86f,.92f,.52f);
             landing.color = ready || hit ? UiKit.Mint : new Color(1,.71f,.85f,.93f);
             ((RectTransform)cue.transform.parent).anchoredPosition = Vector2.down * (size.y*.5f + 33);
-            cue.text = hit ? "적중!  환호 ×2" : flying ? "불꽃 상승 중" :
+            cue.text = hit ? "적중!  환호 ×2" : flying ? "꽃불 상승 중" :
                 left < Rules.FlightTicks - PetalRound.Margin ? "다음 꽃 준비" :
                 !aimed ? "원 안을 조준" : !sim.ManualReady ? "장전 중" : ready ? "지금 발사!" : "잠시 대기";
             cue.color = landing.color;

@@ -21,6 +21,7 @@ namespace Fireworks
         RectTransform progressFill;
         Image upgradeDot, cooldownFill, coinIcon;
         RectTransform shellRow;
+        Text roundCount;
         /// <summary>탄창 칸 (장전된 발 수)과 폭주 게이지.</summary>
         readonly List<Image> ammoPips = new List<Image>();
         Image heatBg, heatFill;
@@ -66,13 +67,13 @@ namespace Fireworks
         {
             var seat = e.NextSeat();
             if (!seat.HasValue) return "";
-            return $"  ·  {UpgradeDefs.Get(seat.Value).Name}\u00a0{UiKit.Num(e.NextCost(seat.Value))}금";
+            return $"  ·  {UpgradeDefs.Get(seat.Value).Name}\u00a0{UiKit.Num(e.NextCost(seat.Value))}냥";
         }
         CanvasGroup settlementGroup, resumeGroup;
         Text nextHint;
         public void SetAudience(Economy e)
         {
-            audience.text = $"관객 {UiKit.Num(e.Guests)}/{UiKit.Num(e.Capacity)}   ·   초당 {e.Income:0.##}금";
+            audience.text = $"관객 {UiKit.Num(e.Guests)}/{UiKit.Num(e.Capacity)}   ·   초당 {e.Income:0.##}냥";
             nextHint.text = e.Guests == e.Capacity ? "만석 · 대기 " + UiKit.Short(e.Waiting) + SeatHint(e) :
                 "다음 손님까지 " + e.UntilGuest + " 환호";
         }
@@ -135,12 +136,18 @@ namespace Fireworks
         void BuildCorners()
         {
             // Each line owns a fixed height. A long income or combo count cannot push another line.
-            var tl = UiKit.Rect("TopLeft",root,Vector2.up,Vector2.up,new Vector2(26,-18),new Vector2(462,178));
+            var tl = UiKit.Rect("TopLeft",root,Vector2.up,Vector2.up,new Vector2(48,-38),new Vector2(462,178));
             if (FestivalSave.Lake)
                 UiKit.Img("Night backdrop",tl,UiKit.Round,Vector2.up,Vector2.up,new Vector2(-14,12),
                     new Vector2(490,196),new Color(.06f,.03f,.13f,.91f),true);
             topLeftGroup = tl.gameObject.AddComponent<CanvasGroup>();
+            SpringUI.Box("Readout",tl,new Vector2(0,-18),new Vector2(480,164),new Color(.075f,.078f,.19f,.78f));
+            SpringUI.Box("Edge",tl,new Vector2(-116,74),new Vector2(246,51),Mats.Hex("#B98A45"));
+            SpringUI.Box("Plaque",tl,new Vector2(-116,74),new Vector2(241,46),Mats.Hex("#1E1730"));
             nightText = Counter("Night",tl,0,0,222,26);
+            nightText.font=SpringUI.Title;
+            nightText.alignment=TextAnchor.MiddleCenter;
+            UiKit.Pigment(nightText,Mats.Hex("#FBE6B8"));
             cheersText = Counter("Cheers",tl,0,32,440,23);
             UiKit.Img("BarBg",tl,UiKit.Round,Vector2.up,Vector2.up,new Vector2(0,-68),new Vector2(408,4),new Color(1,1,1,.2f),true);
             progressFill = UiKit.Img("BarFill",tl,UiKit.Stroke,Vector2.up,Vector2.up,new Vector2(0,-65),new Vector2(0,10),UiKit.Mint).rectTransform;
@@ -150,19 +157,29 @@ namespace Fireworks
             // 왼쪽 아래: 금화와 강화 단축키 (220×48)
             var bl = UiKit.Rect("BottomLeft", root, new Vector2(0, 0), new Vector2(0, 0), new Vector2(26, 22), new Vector2(220, 48));
             bottomLeftGroup = bl.gameObject.AddComponent<CanvasGroup>();
+            SpringUI.Box("Purse",bl,new Vector2(8,0),new Vector2(254,65),new Color(.075f,.078f,.19f,.78f));
+            SpringUI.Box("TreePaper",bl,new Vector2(340,0),new Vector2(200,65),SpringUI.Paper);
             coinIcon = UiKit.Img("Coin", bl, UiKit.Ring, new Vector2(0, 1), new Vector2(0, 0.5f), new Vector2(0, -14), new Vector2(16, 16), Mats.Hex("#FFC462"));
             UiKit.Img("CoinCore", coinIcon.transform, UiKit.Stroke, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(7, 7), Mats.Hex("#C98A2E"));
             goldText = UiKit.Label("Gold", bl, new Vector2(0, 1), new Vector2(0, 0.5f), new Vector2(24, -14), new Vector2(180, 28), 24, TextAnchor.MiddleLeft, UiKit.Cream, true);
             upgradeHint = UiKit.Label("UpgradeHint", bl, new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(160, 18), 15, TextAnchor.LowerLeft, new Color(1f, 0.9f, 0.7f, 0.75f));
-            upgradeHint.text = "U  불꽃 나무";
+            upgradeHint.text = "벚나무 열기  U";
+            upgradeHint.rectTransform.anchoredPosition=new Vector2(350,-6);
+            upgradeHint.rectTransform.sizeDelta=new Vector2(200,60);
+            upgradeHint.alignment=TextAnchor.MiddleCenter;
+            upgradeHint.fontSize=23;UiKit.Pigment(upgradeHint,SpringUI.Ink);
+            coinIcon.rectTransform.sizeDelta=Vector2.one*34;coinIcon.sprite=UiKit.Circle;
+            SpringUI.Box("Square",coinIcon.transform,Vector2.zero,Vector2.one*12,SpringUI.Ochre);
             upgradeHint.raycastTarget = true;
             var treeButton = upgradeHint.gameObject.AddComponent<Button>();
             treeButton.transition = Selectable.Transition.None;
             treeButton.onClick.AddListener(() => TagClicked?.Invoke());
-            upgradeDot = UiKit.Img("Dot", bl, UiKit.Circle, new Vector2(0, 0), new Vector2(0.5f, 0.5f), new Vector2(108, 9), new Vector2(7, 7), UiKit.Mint);
+            upgradeDot = UiKit.Img("Dot", bl, UiKit.Circle, new Vector2(0, 0), new Vector2(0.5f, 0.5f), new Vector2(365, 24), new Vector2(7, 7), UiKit.Mint);
 
             // 오른쪽 아래: 발사 힌트, 재사용 대기, 탄종 (188×50)
             var br = UiKit.Rect("BottomRight", root, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-26, 22), new Vector2(188, 50));
+            SpringUI.Box("Load",br,new Vector2(-58,10),new Vector2(345,105),new Color(.075f,.078f,.19f,.78f));
+            roundCount=SpringUI.Type("Count",br,new Vector2(-101,-9),new Vector2(110,32),"",20,SpringUI.Pink);
             echoHint = UiKit.Label("Echo", br, Vector2.one, Vector2.one, new Vector2(-122, 25),
                 new Vector2(210, 24), 17, TextAnchor.MiddleRight, UiKit.Mint);
             fireHint = UiKit.Label("FireHint", br, new Vector2(1, 0), new Vector2(1, 0), new Vector2(0, 10), new Vector2(188, 24), 19, TextAnchor.LowerRight, UiKit.Cream);
@@ -290,14 +307,14 @@ namespace Fireworks
                 "다음 축제에 남길 능력을 선택하세요";
             UiKit.Label("Note", content, mid, mid, new Vector2(0,94), new Vector2(1060,56),
                 18, TextAnchor.MiddleCenter, UiKit.Mint).text =
-                "능력을 선택하면 완주 기록을 보관하고 첫 무대로 돌아갑니다. 도감과 모든 영구 능력은 유지됩니다.\n금화 · 장비 · 관객 · 별가루는 초기화됩니다.";
-            string[] names = { "불꽃 기술자", "메아리", "단골손님" };
+                "능력을 선택하면 완주 기록을 보관하고 첫 무대로 돌아갑니다. 도감과 모든 영구 능력은 유지됩니다.\n냥 · 장비 · 관객 · 별가루는 초기화됩니다.";
+            string[] names = { "꽃불 기술자", "메아리", "단골손님" };
             int engineer = eco.Gifts[(int)Legacy.Engineer], echo = eco.Gifts[(int)Legacy.Echo];
             int patron = eco.Gifts[(int)Legacy.Patron];
             string[] effects = {
                 $"시작 발사대 {engineer} → {engineer+1}대\n자동 환호 2배" + (engineer > 0 ? " 유지" : ""),
                 $"수동 4발마다 위력 +{(echo+1)*50}%\n관객 수입 0.25초분 추가",
-                $"관객 1인당 기본 소비\n{0.25+patron*0.05:0.00} → {0.30+patron*0.05:0.00}금/초"
+                $"관객 1인당 기본 소비\n{0.25+patron*0.05:0.00} → {0.30+patron*0.05:0.00}냥/초"
             };
             for (int i = 0; i < names.Length; i++)
             {
@@ -307,7 +324,7 @@ namespace Fireworks
                 if (k == (int)Legacy.Engineer && engineer >= UpgradeDefs.Get(UpgradeId.AutoLauncher).Max)
                 {
                     button.interactable = false;
-                    button.GetComponentInChildren<Text>().text = "불꽃 기술자   ·   최대 단계";
+                    button.GetComponentInChildren<Text>().text = "꽃불 기술자   ·   최대 단계";
                 }
                 button.onClick.AddListener(() => choose((Legacy)k));
             }
@@ -451,19 +468,25 @@ namespace Fireworks
             var cc = Color.Lerp(UiKit.Vermilion, FrenzyPink, frenzyGlow);
             cooldownFill.color = full ? cc : new Color(cc.r, cc.g, cc.b, 0.45f);
 
-            shellRow.gameObject.SetActive(maxCharges > 1);
+            shellRow.gameObject.SetActive(true);
+            roundCount.text=$"{charges} / {maxCharges}";
             float t = Time.unscaledTime;
             for (int i = 0; i < ammoPips.Count; i++)
             {
                 var pip = ammoPips[i];
-                bool on = i < maxCharges;
+                bool on = true;
                 pip.enabled = on;
                 if (!on) continue;
                 // 오른쪽부터 채운다. 폭주 중에는 모두 분홍으로 깜빡인다
-                bool loaded = i < charges;
+                bool loaded = i < Mathf.RoundToInt(5f*charges/Mathf.Max(1,maxCharges));
+                pip.sprite=SpringUI.Bud;
+                float a=i*72f;
+                pip.rectTransform.localRotation=Quaternion.Euler(0,0,a);
+                pip.rectTransform.anchoredPosition=new Vector2(-265,-25)+(Vector2)(pip.rectTransform.localRotation*Vector3.up*19);
+                pip.GetComponent<SketchTone>().enabled=false;
                 Color c = frenzy ? Color.Lerp(FrenzyPink, Color.white, 0.5f + 0.5f * Mathf.Sin(t * 20f + i)) : loaded ? UiKit.Vermilion : new Color(1f, 1f, 1f, 0.16f);
-                pip.color = c;
-                pip.rectTransform.sizeDelta = Vector2.one * (loaded || frenzy ? 13f : 9f);
+                pip.color = loaded?SpringUI.Pink:c;
+                pip.rectTransform.sizeDelta = new Vector2(28,37);
             }
             heatBg.enabled = heatOn;
             heatFill.enabled = heatOn;
@@ -618,9 +641,9 @@ namespace Fireworks
                 case UpgradeId.Volley:
                     return "한 번 당기면 " + (1 + lv) + " → " + (2 + lv) + "발이 연달아 나갑니다\n조준점 둘레로 퍼져 서로 연쇄를 잇습니다";
                 case UpgradeId.Frenzy:
-                    return lv == 0 ? "쉬지 않고 " + Rules.HeatMax + "번 당기면 불꽃 폭주 3초\n탄창 무한 · 0.1초 연사 · 점수 ×1.5" : "폭주 시간 " + (2 + lv) + "초 → " + (3 + lv) + "초";
+                    return lv == 0 ? "쉬지 않고 " + Rules.HeatMax + "번 당기면 꽃불 폭주 3초\n탄창 무한 · 0.1초 연사 · 점수 ×1.5" : "폭주 시간 " + (2 + lv) + "초 → " + (3 + lv) + "초";
                 case UpgradeId.Cyan:
-                    return "가운데가 빈 이중 고리 불꽃\n손 발이 빨강·청록을 번갈아 쏩니다 · 다른 색이 이어지면 ×1.5";
+                    return "가운데가 빈 이중 고리 꽃불\n손 발이 빨강·청록을 번갈아 쏩니다 · 다른 색이 이어지면 ×1.5";
                 case UpgradeId.Linger:
                     return "모든 꽃의 연결 시간 +0.15초\n지금 +" + (0.15 * lv).ToString("0.00") + "초";
                 case UpgradeId.Harmony:

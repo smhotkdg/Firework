@@ -10,7 +10,7 @@ namespace Fireworks
         Text patternGoal;
         readonly Button[] designs = new Button[12];
         readonly Text[] designLabels = new Text[12];
-        readonly string[] craftEffects = { "모든 환호 +3%", "직접 발사 환호 +5.5%", "자동 발사 환호 +5%", "관객당 초당 +0.02금" };
+        readonly string[] craftEffects = { "모든 환호 +3%", "직접 발사 환호 +5.5%", "자동 발사 환호 +5%", "관객당 초당 +0.02냥" };
         int pinned;
 
         void BuildPatterns()

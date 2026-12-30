@@ -29,6 +29,8 @@ namespace Fireworks
             {
                 var t = UiKit.Label("Label",pausePanel,Center,Vector2.up*.5f,new Vector2(x,y),
                     new Vector2(380,42),font,TextAnchor.MiddleLeft,color);
+                t.fontSize = Mathf.Max(21,font);
+                if(font<30) t.fontStyle = FontStyle.Bold;
                 t.text = text;
                 return t;
             }
@@ -38,6 +40,7 @@ namespace Fireworks
                 bool resume = name == "Resume";
                 Color accent = resume ? teal : name == "Reset" ? rust : blue;
                 UiKit.Pigment(b.image, resume ? teal : Color.Lerp(Color.white, accent, .14f));
+                label.fontStyle = FontStyle.Bold;
                 UiKit.Pigment(label, resume ? Color.white : accent);
                 b.FocusInk(resume ? Color.white : accent);
                 return b;
@@ -48,7 +51,7 @@ namespace Fireworks
             DrawFestivalMark(new Vector2(-434,239),47,jade,15);
             Label("F I R E W O R K S",-506,147,17,jade);
             Label("일시정지",-508,91,44,paper);
-            string[] actions = { "조준", "발사", "탄종 변경", "불꽃 나무", "감상 모드", "완주 보상" };
+            string[] actions = { "조준", "발사", "탄종 변경", "벚나무", "감상 모드", "완주 보상" };
             string[] keys = { "마우스  /  L 스틱", "클릭  /  Space  /  A", "휠  /  1 · 2  /  LB · RB", "U  /  Tab  /  X", "H", "N" };
             for (int i = 0; i < actions.Length; i++)
             {
@@ -64,7 +67,7 @@ namespace Fireworks
             UiKit.Pigment(Label("화면",-98,66,28,paper), blue);
             Block("Separator",207,103,610,2,"#777777");
             Block("Footer divider",207,-246,610,2,"#777777");
-            string[] names = { "전체 음량   M", "효과음", "환경음", "화면 모드   F11", "해상도", "불꽃 밝기", "섬광 감소" };
+            string[] names = { "전체 음량   M", "효과음", "환경음", "화면 모드   F11", "해상도", "꽃불 밝기", "섬광 감소" };
             int[] rows = { 263,203,143, -6,-66,-126,-186 };
             for (int i=0; i<names.Length; i++)
             {
@@ -74,6 +77,7 @@ namespace Fireworks
                 var pos = new Vector2(320,y);
                 settings[i] = UiKit.Label(id.ToString(),pausePanel,Center,Center,pos,new Vector2(244,38),21,TextAnchor.MiddleCenter,paper);
                 Color ink = i < 3 ? teal : blue;
+                settings[i].fontStyle = FontStyle.Bold;
                 UiKit.Pigment(settings[i], ink);
                 if (id == Option.Effects || id == Option.Ambience || id == Option.Brightness)
                 {

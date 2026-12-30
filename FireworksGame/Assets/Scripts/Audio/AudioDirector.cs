@@ -41,9 +41,9 @@ namespace Fireworks
             boomB = Make("boomB", 3.2f, t => Boom(t, r, 0.82f));
             crackle = MakeCrackle(1.6f, r);
             coin = Make("coin", 0.25f, t => Chime(t, 1568f, 2093f, 9f) * 0.5f);
-            buy = Make("buy", 0.7f, t => Chime(t, 784f, 1175f, 5f) * 0.35f + Chime(t - 0.09f, 1175f, 1568f, 5f) * 0.35f + Chime(t - 0.18f, 1568f, 2349f, 4f) * 0.35f);
-            unlock = Make("unlock", 1.2f, t => Chime(t, 659f, 988f, 3f) * 0.3f + Chime(t - 0.15f, 988f, 1319f, 3f) * 0.3f);
-            link = Make("link", 0.6f, Shimmer);
+            buy = Make("silk string", .81f,t=>Pluck(t,392f));
+            unlock = Make("bamboo",1.2f,t=>Chime(t,659+3*Mathf.Sin(31*t),1318,3)*Mathf.Clamp01(18*t)*.35f);
+            link = Make("link", .65f, t=>Pluck(t,523.25f)*.65f);
             cheer = MakeCheer(1.8f, r);
             ambience = MakeAmbience(12f, r);
 
@@ -297,6 +297,11 @@ namespace Fireworks
             return c;
         }
 
+        static float Pluck(float t,float freq)
+        {
+            float a=2*Mathf.PI*freq*t*(1+.022f*Mathf.Exp(-38*t)+.002f*Mathf.Sin(29*t));
+            return Mathf.Min(1,t*530)*Mathf.Exp(-4.6f*t)*(.54f*Mathf.Sin(a)+Mathf.Exp(-8*t)*(.34f*Mathf.Sin(2.01f*a)+.15f*Mathf.Sin(3.02f*a)));
+        }
         static float Chime(float t, float f1, float f2, float decay)
         {
             if (t < 0) return 0;

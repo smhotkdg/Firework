@@ -682,7 +682,7 @@ namespace Fireworks
                     else
                     {
                         Eco.Gold += 30;
-                        Notice?.Invoke("첫 공연 선물 · 금화 30");
+                        Notice?.Invoke("첫 공연 선물 · 냥 30");
                     }
                 }
                 GoalReachedEvent?.Invoke();

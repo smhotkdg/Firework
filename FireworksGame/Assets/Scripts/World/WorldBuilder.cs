@@ -9,6 +9,7 @@ namespace Fireworks
     public sealed class WorldBuilder
     {
         public Transform Root;
+        public SpringBank Spring;
         public Stall FirstStall;
         readonly Stall[] market = new Stall[3];
         SceneLighting.StaticLight bargeLight;
@@ -16,6 +17,7 @@ namespace Fireworks
 
         public void SyncGuests(int guests)
         {
+            if(Spring && !Spring.MarketOpen)return;
             if (guests >= 5 && !FirstStall.IsLit) FirstStall.LightUp();
             for (int i = 0; i < market.Length; i++)
                 if (guests >= (i == 0 ? 10 : 25) && !market[i].IsLit) market[i].LightUp();
@@ -75,6 +77,7 @@ namespace Fireworks
             BuildLeftBank();
             BuildDock();
             BuildReeds();
+            if(!FestivalSave.Lake){Spring=Root.gameObject.AddComponent<SpringBank>();Spring.Plant(Camera.main);}
         }
 
         void BuildSky()
@@ -83,9 +86,9 @@ namespace Fireworks
             mb.Sphere(Vector3.zero, Vector3.one * 1000f, 48, Color.white);
             var mat = new Material(Shader.Find("FW/Sky"));
             // SetColor 는 선형 색공간에서 자동으로 변환하므로 sRGB 값을 그대로 넘긴다
-            mat.SetColor("_SkyZenith", Mats.Hex("#081232"));
-            mat.SetColor("_SkyHorizon", Mats.Hex("#2A2458"));
-            mat.SetColor("_SkyLow", Mats.Hex("#0B1030"));
+            mat.SetColor("_SkyZenith", Mats.Hex("#101735"));
+            mat.SetColor("_SkyHorizon", Mats.Hex("#7A5684"));
+            mat.SetColor("_SkyLow", Mats.Hex("#2B2F62"));
             var go = mb.Build("Sky", Root, mat);
             go.transform.position = new Vector3(0, 1.55f, -4.8f);
         }
@@ -95,9 +98,9 @@ namespace Fireworks
             var mb = new MeshBuilder();
             mb.Quad(new Vector3(-700, 0, -6), new Vector3(-700, 0, 320), new Vector3(700, 0, 320), new Vector3(700, 0, -6), Color.white);
             var mat = new Material(Shader.Find("FW/Water"));
-            mat.SetColor("_WaterDeep", Mats.Hex("#081628"));
-            mat.SetColor("_WaterFar", Mats.Hex("#102C48"));
-            mat.SetColor("_WaterSky", Mats.Hex("#1E2250"));
+            mat.SetColor("_WaterDeep", Mats.Hex("#141B3C"));
+            mat.SetColor("_WaterFar", Mats.Hex("#59497E"));
+            mat.SetColor("_WaterSky", Mats.Hex("#59497E"));
             mb.Build("River", Root, mat);
         }
 
@@ -128,11 +131,11 @@ namespace Fireworks
         void BuildMountains()
         {
             var far = new MeshBuilder();
-            Ridge(far, 250f, 14f, 44f, 0.006f, 11.3f, Mats.Hex("#2E2A5C"), Mats.Hex("#241F4A"));
+            Ridge(far, 250f, 14f, 44f, 0.006f, 11.3f, Mats.Hex("#40406F"), Mats.Hex("#40406F"));
             far.Build("Mountains Far", Root, Mats.NewProp(0, 0.35f, 0.3f));
 
             var near = new MeshBuilder();
-            Ridge(near, 175f, 6f, 24f, 0.009f, 4.7f, Mats.Hex("#1D2650"), Mats.Hex("#182444"));
+            Ridge(near, 175f, 6f, 24f, 0.009f, 4.7f, Mats.Hex("#2B2D57"), Mats.Hex("#2B2D57"));
             near.Build("Mountains Near", Root, Mats.NewProp(0, 0.3f, 0.5f));
         }
 

@@ -52,7 +52,7 @@ namespace Fireworks
                 string when = data.utc > 0 ? new DateTime(data.utc,DateTimeKind.Utc).ToLocalTime().ToString("yyyy.MM.dd  HH:mm") : "시간 미상";
                 string state = data.final ? "완주" : data.pendingNight.Night != 0 ? "정산 보상 대기" :
                     data.pendingForms?.Length > 0 ? "진화 보상 대기" : "공연 중";
-                detail.text = $"{source}   ·   {when}\n{NightDefs.NameKo[data.night]}    /    {UiKit.Num(data.gold)}금    /    {state}";
+                detail.text = $"{source}   ·   {when}\n{NightDefs.NameKo[data.night]}    /    {UiKit.Num(data.gold)}냥    /    {state}";
                 note.text = "기본 저장을 읽지 못했습니다. 복구 시 기존 파일을 따로 보관합니다.";
             }
             else if (damaged)

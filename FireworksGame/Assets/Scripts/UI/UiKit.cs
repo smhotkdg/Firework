@@ -14,7 +14,7 @@ namespace Fireworks
         static Font text;
         static Sprite circle, ring, round, softDot, stroke;
         public static Font TextFont => text != null ? text :
-            (text = Resources.Load<Font>("Gaegu-Bold") ?? Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"));
+            (text = SpringUI.Body ?? Resources.Load<Font>("Gaegu-Bold") ?? Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"));
 
         // Only selected marks on the upgrade and settings sheets retain their own ink.
         public static void Pigment(Graphic item, Color ink)
@@ -34,6 +34,7 @@ namespace Fireworks
         {
             var sheet = Img(name, parent, Round, anchor, pivot, pos, size, new Color(.026f,.026f,.026f,.985f), true);
             sheet.GetComponent<SketchTone>().paper = true;
+            Pigment(sheet,SpringUI.Paper);
             return sheet;
         }
 
@@ -97,8 +98,8 @@ namespace Fireworks
         {
             var rt = Rect(name, parent, anchor, pivot, pos, size);
             var t = rt.gameObject.AddComponent<Text>();
-            t.font = TextFont;
-            t.fontSize = Mathf.RoundToInt(fontSize * (fontSize < 23 ? 1.17f : 1.08f));
+            t.font = fontSize>=30 ? SpringUI.Title : TextFont;
+            t.fontSize = Mathf.Max(18,fontSize);
             t.alignment = align;
             t.color = col;
             t.raycastTarget = false;

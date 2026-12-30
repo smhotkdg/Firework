@@ -30,6 +30,13 @@ namespace Fireworks
             tubeBody = new GameObject("Tube").transform;
             tubeBody.SetParent(tubePivot, false);
             BuildBarrel();
+            var seal=new MeshBuilder(); seal.Emit=.65f;
+            for(int k=0;k<5;k++)
+            {
+                var petal=Quaternion.AngleAxis(k*72,Vector3.forward)*Vector3.up*.046f;
+                seal.Sphere(new Vector3(0,.236f,-.166f)+petal,new Vector3(.034f,.034f,.012f),9,SpringUI.Pink);
+            }
+            seal.Build("Plum seal",tubeBody,Mats.Prop);
 
             // 심지
             var wk = new MeshBuilder();
@@ -105,7 +112,7 @@ namespace Fireworks
         void BuildBarrel()
         {
             var m = new MeshBuilder();
-            Color enamel = Mats.Hex("#273758"), lip = Mats.Hex("#FFDB91");
+            Color enamel = Mats.Hex("#283E77"), lip = Mats.Hex("#FFDB91");
             // Revolve a continuous outer wall, lip and recessed inner wall.
             Vector3 At(float r,float y,float a) => new Vector3(r*Mathf.Sin(a),y,-r*Mathf.Cos(a));
             void Band(float y,float r,float top,float end,Color c,float sheen)

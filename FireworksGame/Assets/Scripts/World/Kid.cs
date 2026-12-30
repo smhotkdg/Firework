@@ -26,7 +26,13 @@ namespace Fireworks
             body.SetParent(transform, false);
             body.localPosition = new Vector3(0, 0.33f, 0);
 
+            top=girl ? Mats.Hex("#FFE8AB") : Mats.Hex("#88C7C4");
+            bottom=girl ? Mats.Hex("#F584A3") : Mats.Hex("#465DA6");
             var torso = new MeshBuilder();
+            torso.Emit=.32f;
+            torso.Cylinder(Vector3.up*-.22f,Vector3.up*.14f,girl?.32f:.22f,.15f,16,bottom);
+            torso.Cylinder(Vector3.up*.345f,Vector3.up*.376f,.152f,.123f,16,Color.white);
+            torso.Box(new Vector3(0,.16f,-.141f),new Vector3(.33f,.05f,.025f),Mats.Hex("#BD4155"));
             torso.Sphere(new Vector3(0, 0.2f, 0), new Vector3(0.17f, 0.23f, 0.13f), 12, top);
             if (girl) torso.Cylinder(new Vector3(0, 0.12f, 0), new Vector3(0, 0.19f, 0), 0.172f, 0.172f, 12, Mats.Hex("#F2D27A"), false);
             torso.Sphere(new Vector3(0, 0.0f, 0.02f), new Vector3(0.16f, 0.1f, 0.15f), 10, bottom);

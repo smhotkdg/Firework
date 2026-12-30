@@ -160,7 +160,7 @@ namespace Fireworks
             new UpgradeDef { Id = UpgradeId.Magazine, Name = "탄창", Short = "탄창", Branch = Branch.Fire, First = 260, X = -85, Y = -275, Applause = 0, Max = 4, Rate = 3, Parents = P(UpgradeId.Ignite) },
             new UpgradeDef { Id = UpgradeId.Rapid, Name = "빠른연사", Short = "연사", Branch = Branch.Fire, First = 700, X = -190, Y = -395, Applause = 0, Max = 4, Rate = 2.8, Parents = P(UpgradeId.Magazine) },
             new UpgradeDef { Id = UpgradeId.Volley, Name = "연발", Short = "연발", Branch = Branch.Fire, First = 2400, X = 95, Y = -275, Applause = 0, Max = 4, Rate = 3.4, Parents = P(UpgradeId.Ignite), ParentMin = 2 },
-            new UpgradeDef { Id = UpgradeId.Frenzy, Name = "불꽃폭주", Short = "폭주", Branch = Branch.Fire, First = 30000, X = 0, Y = -395, Applause = 0, Max = 4, Rate = 4, Parents = P(UpgradeId.Magazine, UpgradeId.Volley) },
+            new UpgradeDef { Id = UpgradeId.Frenzy, Name = "꽃불폭주", Short = "폭주", Branch = Branch.Fire, First = 30000, X = 0, Y = -395, Applause = 0, Max = 4, Rate = 4, Parents = P(UpgradeId.Magazine, UpgradeId.Volley) },
             new UpgradeDef { Id = UpgradeId.Six, Name = "여섯갈래", Short = "여섯", Branch = Branch.Bloom, First = 8, X = -150, Y = 65, Applause = 6, Parents = P(UpgradeId.Petals) },
             new UpgradeDef { Id = UpgradeId.Halo, Name = "열두빛고리", Short = "고리", Branch = Branch.Bloom, First = 35, X = -310, Y = 165, Applause = 12, Parents = P(UpgradeId.Six) },
             new UpgradeDef { Id = UpgradeId.Tip, Name = "금빛끝", Short = "금빛", Branch = Branch.Bloom, First = 22, X = -295, Y = 305, Applause = 8, Parents = P(UpgradeId.Trail) },
@@ -325,7 +325,7 @@ namespace Fireworks
             "굵은 꼬리를 단 혜성 다발",
             "금빛 고리를 두른 분홍 하트",
             "별의 다섯 끝에서 유성이 쏟아진다",
-            "금빛 잎줄기 아래로 쏟아지는 불꽃 폭포",
+            "금빛 잎줄기 아래로 쏟아지는 꽃불 폭포",
             "은하 몸통과 반짝이 날개의 나비",
             "금빛 궤도가 감싸는 얼음 결정",
             "깜빡이며 엇갈려 도는 두 바람개비",
@@ -394,7 +394,7 @@ namespace Fireworks
     public static class NightDefs
     {
         public static readonly long[] Target = { 0, 1140, 950000, 17000000, 340000000, 4200000000, 42000000000, 300000000000, 1600000000000, 6900000000000, 23000000000000 };
-        public static readonly string[] NameKo = { "", "골목 불꽃", "동네 명물", "강변 무대", "야시장 축제", "수상 공연", "항구의 별", "도시 축제", "전국 순회", "세계 박람회", "전설의 불꽃" };
+        public static readonly string[] NameKo = { "", "꽃망울 골목", "마을 봄밤", "강변 누각", "달빛 나루", "유등 강", "삼짇날 잔치", "풍물 마당", "팔도 꽃놀이", "궁궐의 밤", "만개한 봄밤" };
         public static long UnlockAt(int rank) => Target[Math.Clamp(rank-1,0,Target.Length-1)];
         public const long CyanUnlockCheers = 600;
     }

@@ -37,7 +37,7 @@ namespace Fireworks
         void BuildJuice()
         {
             var tl = topLeftGroup.transform;
-            cpsText = Counter("Cps",tl,230,0,228,21);
+            cpsText = Counter("Cps",tl,255,0,200,21);
             cpsText.text = "";
             permText = Counter("Perm",tl,0,142,462,19);
             permText.text = "";
@@ -135,7 +135,7 @@ namespace Fireworks
         {
             rollGold = Roll(rollGold, targetGold, dt);
             rollCheers = Roll(rollCheers, targetCheers, dt);
-            goldText.text = UiKit.Short((long)rollGold);
+            goldText.text = UiKit.Short((long)rollGold)+"냥";
             cheersText.text = "누적 환호  " + UiKit.Short((long)rollCheers) +
                 (targetNightGoal > 0 ? " / " + UiKit.Short(targetNightGoal) : "");
 

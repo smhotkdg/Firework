@@ -127,7 +127,7 @@ namespace Fireworks
             if (Mouse.current != null) lastMouse = Mouse.current.position.ReadValue();
             hud.SetCornersVisible(0, 0);
             if (review?.State == SaveReview.Status.Ready)
-                hud.Toast($"이어하기  ·  {NightDefs.NameKo[Sim.Eco.Standing]}   /   {UiKit.Num(Sim.Eco.Gold)}금" +
+                hud.Toast($"이어하기  ·  {NightDefs.NameKo[Sim.Eco.Standing]}   /   {UiKit.Num(Sim.Eco.Gold)}냥" +
                     (offlineGold > 0 ? "   ·   자리 비운 동안 +" + UiKit.Num(offlineGold) + "금" : ""));
             else if (FestivalSave.Playtest) hud.Toast("축제 체험  ·  다시 실행하면 처음부터 시작합니다");
             else hud.Toast(NightDefs.NameKo[Sim.Night]);
@@ -383,7 +383,7 @@ namespace Fireworks
 
         void OnFrenzy()
         {
-            hud.Banner("불꽃 폭주!", "꾹 누르고 있으세요  ·  " + (Skills.FrenzyTicks(Sim.Eco.Levels) / Rules.TickRate) + "초 동안 탄창 무한  ·  점수 ×" + M(Rules.FrenzyMult), new Color(1f, 0.55f, 0.8f), 1.4f);
+            hud.Banner("꽃불 폭주!", "꾹 누르고 있으세요  ·  " + (Skills.FrenzyTicks(Sim.Eco.Levels) / Rules.TickRate) + "초 동안 탄창 무한  ·  점수 ×" + M(Rules.FrenzyMult), new Color(1f, 0.55f, 0.8f), 1.4f);
             sfx.PlayJackpot(0f);
             sfx.PlayCheer(-0.5f, 0.45f);
             sfx.PlayCheer(0.5f, 0.45f);
@@ -435,12 +435,12 @@ namespace Fireworks
             if (Sim.Eco.Patterns > oldPatternCount)
             {
                 sfx.PlayUnlock();
-                hud.Banner("공방 도안 완성", Economy.PatternNames[Sim.Eco.Patterns]+"  ·  불꽃 나무 아래에서 선택할 수 있어요", UiKit.Mint, 2.5f);
+                hud.Banner("공방 도안 완성", Economy.PatternNames[Sim.Eco.Patterns]+"  ·  벚나무 아래에서 선택할 수 있어요", UiKit.Mint, 2.5f);
             }
             int newForm = Skills.Form(Sim.Eco.Levels);
             if (newForm > oldForm)
             {
-                hud.Banner("불꽃 진화 · " + Skills.FormName[newForm], Skills.FormName[oldForm] + " → " + Skills.FormName[newForm] + "  ·  다음 발부터 새 모양으로 핍니다", new Color(1f, 0.85f, 0.55f), 2.4f);
+                hud.Banner("꽃불 진화 · " + Skills.FormName[newForm], Skills.FormName[oldForm] + " → " + Skills.FormName[newForm] + "  ·  다음 발부터 새 모양으로 핍니다", new Color(1f, 0.85f, 0.55f), 2.4f);
                 sfx.PlayUnlock();
                 sfx.PlayCheer(0f, 0.4f);
                 previewPending = true;
@@ -534,9 +534,9 @@ namespace Fireworks
                 "축제 배율  ×" + M(r.OldMult) + "  →  ×" + M(r.NewMult),
             };
             var choices = Sim.MotifChoices();
-            string title = r.Final ? "전설의 불꽃" : NightDefs.NameKo[r.Night+1] + " 달성";
-            string sub = r.Final ? "강 양쪽이 모두 불꽃을 올려다봅니다  ·  이제 자유 공연" : "누적 환호  " + UiKit.Short(Sim.Eco.TotalCheers) + "   ·   다음 목표  " + UiKit.Short(Sim.Eco.GoalTotal);
-            OpenPick(title, sub, lines, choices, choices.Count > 0 ? "새 불꽃 모양을 하나 고르세요  ·  카드에 올리면 하늘에 미리 핍니다  ·  1 2 3" : "도감을 모두 모았습니다");
+            string title = r.Final ? "만개한 봄밤" : NightDefs.NameKo[r.Night+1] + " 달성";
+            string sub = r.Final ? "강 양쪽이 모두 꽃불을 올려다봅니다  ·  이제 자유 공연" : "누적 환호  " + UiKit.Short(Sim.Eco.TotalCheers) + "   ·   다음 목표  " + UiKit.Short(Sim.Eco.GoalTotal);
+            OpenPick(title, sub, lines, choices, choices.Count > 0 ? "새 꽃불 모양을 하나 고르세요  ·  카드에 올리면 하늘에 미리 핍니다  ·  1 2 3" : "도감을 모두 모았습니다");
             sfx.PlayUnlock();
             sfx.PlayCheer(-0.5f, 0.5f);
             sfx.PlayCheer(0.5f, 0.5f);
@@ -884,7 +884,7 @@ namespace Fireworks
         void OnShellUnlocked(ShellType s)
         {
             sfx.PlayUnlock();
-            hud.Banner("새 불꽃 · " + ShellDefs.ShortKo[(int)s], "이제 손 발이 빨강과 청록을 번갈아 핍니다  ·  다른 색이 이어지면 ×1.5", Color.Lerp(ShellDefs.MainColor(s), Color.white, 0.25f), 2.2f);
+            hud.Banner("새 꽃불 · " + ShellDefs.ShortKo[(int)s], "이제 손 발이 빨강과 청록을 번갈아 핍니다  ·  다른 색이 이어지면 ×1.5", Color.Lerp(ShellDefs.MainColor(s), Color.white, 0.25f), 2.2f);
             hud.PulseShellRow();
         }
 
@@ -892,9 +892,9 @@ namespace Fireworks
         {
             var choices = Sim.MotifChoices();
             if (choices.Count == 0) { tierPicks.Clear(); SaveNow(); return; }
-            OpenPick("불꽃 진화 · " + Skills.FormName[form], Skills.FormDesc[form],
+            OpenPick("꽃불 진화 · " + Skills.FormName[form], Skills.FormDesc[form],
                 new List<string> { Skills.FormName[form - 1] + "  →  " + Skills.FormName[form] },
-                choices, "진화 보상  ·  새 불꽃 모양을 하나 고르세요  ·  1 2 3");
+                choices, "진화 보상  ·  새 꽃불 모양을 하나 고르세요  ·  1 2 3");
         }
 
         void OnGoal()
@@ -902,7 +902,7 @@ namespace Fireworks
             foreach (var k in kids) { k.StandUp(); k.Cheering = true; }
             hud.ShowNextNight(true);
             hud.Banner(Sim.IsFinalNight ? "피날레 준비 완료" : NightDefs.NameKo[Sim.Night+1]+" 달성!",
-                Sim.IsFinalNight ? "불꽃 나무에서 주력을 고르고 피날레를 시작하세요  ·  Enter" :
+                Sim.IsFinalNight ? "벚나무에서 주력을 고르고 피날레를 시작하세요  ·  Enter" :
                 "Enter로 명성 보상 받기  ·  누적 환호와 강화는 유지됩니다", UiKit.Cream, 2.4f);
             sfx.PlayCheer(-0.6f, 0.5f);
             sfx.PlayCheer(0.6f, 0.5f);
@@ -952,10 +952,15 @@ namespace Fireworks
             if (lastGuests != Sim.Eco.Guests)
             {
                 if (lastGuests > 0 && Sim.Eco.Guests <= 10 && !hud.DrawerOpen)
-                    hud.Toast($"관객 +{Sim.Eco.Guests-lastGuests}명   ·   초당 {Sim.Eco.Income:0.00}금");
+                    hud.Toast($"관객 +{Sim.Eco.Guests-lastGuests}명   ·   초당 {Sim.Eco.Income:0.00}냥");
                 lastGuests = Sim.Eco.Guests;
                 crowd.Sync(lastGuests);
                 world.SyncGuests(lastGuests);
+            }
+            if(world.Spring)
+            {
+                world.Spring.SetAct(Sim.Eco.Standing);
+                world.SyncGuests(Sim.Eco.Guests);
             }
             hud.SetAudience(Sim.Eco);
             hud.SetFame(Sim.Eco, Sim.IsFinalNight, Sim.FinalCleared);
@@ -1009,7 +1014,7 @@ namespace Fireworks
             {
                 int n = 0;
                 foreach (var ud in UpgradeDefs.All) if (Sim.Eco.CanBuy(ud.Id)) n++;
-                hud.ShowTag(true, Sim.Eco.Levels[(int)UpgradeId.Petals] == 0 ? "세 갈래 구매  ·  U" : "불꽃 나무  ·  " + n + "칸  ·  U", Perf.WorldToScreen(launcher.TagAnchor), true);
+                hud.ShowTag(true, Sim.Eco.Levels[(int)UpgradeId.Petals] == 0 ? "세 갈래 구매  ·  U" : "벚나무  ·  " + n + "칸  ·  U", Perf.WorldToScreen(launcher.TagAnchor), true);
             }
             else hud.ShowTag(false, "", Vector2.zero, false);
             hud.RefreshDrawer(Sim.Eco, Sim.Night);
