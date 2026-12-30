@@ -367,6 +367,7 @@ namespace Fireworks
             fireBuffer = 0f;
             drawerChangedFrame = Time.frameCount;
             if (paused || hud.PickOpen || hud.LegacyOpen) return;
+            if(hud.DrawerOpen)previewPending=false;
             hud.OpenDrawer(!hud.DrawerOpen);
             hud.RefreshDrawer(Sim.Eco, Sim.Night);
         }
@@ -963,7 +964,7 @@ namespace Fireworks
             hud.SetCheersPerSecond(CheersPerSecond());
 
             // 진화 시연: 나무를 닫으면 하늘 가운데에 새 모양을 한 번 보여 준다 (점수 없음)
-            if (previewPending && !hud.DrawerOpen)
+            if (previewPending && (!hud.DrawerOpen || hud.PreviewReady))
             {
                 previewPending = false;
                 var pSnap = Sim.CurrentSnapshot();
@@ -972,6 +973,12 @@ namespace Fireworks
                 float pDepth = PerfSpace.DepthZ[1];
                 var pPos = Perf.SkyToWorld(0.5, 0.62, pDepth);
                 float pR = Perf.VToWorld(PerfSpace.VisualRadiusV(pSnap.RadiusLevel), pDepth);
+                if (hud.DrawerOpen)
+                {
+                    var ray=cam.ScreenPointToRay(hud.WindowPoint);
+                    pPos=ray.GetPoint((pDepth-ray.origin.z)/ray.direction.z);
+                    pR=Perf.VToWorld(.055f,pDepth);
+                }
                 fx.SpawnBurst(ShellType.Red, pPos, pR, BurstLook.From(pSnap), previewId++);
 
                 foreach (var k in kids) { k.LookAt(pPos); k.React(1, false); }

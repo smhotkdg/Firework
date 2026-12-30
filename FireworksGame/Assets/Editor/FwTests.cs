@@ -713,6 +713,16 @@ namespace Fireworks.EditorTools
             CheckSpecialties();
             CheckFame();
             CheckShows();
+            {
+                var e = new Economy();
+                int State(UpgradeId id) => Hud.Disclosure(e,UpgradeDefs.Get(id));
+                Check("BUD-FIRST",State(UpgradeId.Petals)==2 && State(UpgradeId.Six)==1 && State(UpgradeId.Halo)==0,"no hints beyond next");
+                Check("BUD-ONE",State(UpgradeId.Prism)==1 && State(UpgradeId.Craftsmen)==0,"one workshop bud");
+                e.GrantFreeLevel(UpgradeId.Petals);
+                Check("BUD-OPEN", State(UpgradeId.Six)==2 && State(UpgradeId.Halo)==1 && State(UpgradeId.Saturn)==0,"open without gold");
+                e.AddCheers(1140);
+                Check("BUD-SPLIT",State(UpgradeId.Craftsmen)==2,"workshop");
+            }
             foreach (var l in log) Debug.Log("[FwTests] " + l);
             Debug.Log($"[FwTests] {(fails == 0 ? "ALL PASSED" : fails + " FAILED")} ({log.Count} checks)");
             return fails == 0;

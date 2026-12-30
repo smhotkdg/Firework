@@ -1,4 +1,5 @@
 using UnityEngine;
+using static Fireworks.SpringUI;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
@@ -10,8 +11,26 @@ namespace Fireworks
         Vector2 treePan;
         float treeZoom = 1;
         Text zoomText;
-        static readonly Vector2 MapSize = new Vector2(2200,1130);
-        static readonly Vector2 MapCenter = new Vector2(-150,0);
+        Vector2 MapSize = new Vector2(2200,1130);
+        Vector2 MapCenter,fitFrom,fitCenter,fitSize,fitTarget;
+        bool follow=true;
+        float fitStart;
+
+        void FitBounds(Vector2 min,Vector2 max)
+        {
+            var desired=Vector2.Max(new Vector2(890,630),max-min+new Vector2(220,270));
+            if(follow && (desired!=fitTarget || fitCenter!=(max+min)*.5f))
+            {
+                fitCenter=(max+min)*.5f;fitTarget=desired;fitFrom=MapCenter;fitSize=MapSize;
+                fitStart=Time.unscaledTime+.25f;
+            }
+            if(follow)
+            {
+                float f=Mathf.SmoothStep(0,1,(Time.unscaledTime-fitStart)/.4f);
+                MapSize=Vector2.Lerp(fitSize,fitTarget,f);
+                MapCenter=Vector2.Lerp(fitFrom,fitCenter,f);
+            }
+        }
 
         void BuildMap()
         {
@@ -19,6 +38,7 @@ namespace Fireworks
             treeWindow.sizeDelta = new Vector2(-48,-336);
             treeWindow.anchorMin = Vector2.zero;
             treeWindow.anchorMax = Vector2.one;
+            treeWindow.offsetMin=new Vector2(12,90);treeWindow.offsetMax=new Vector2(-486,-115);
             treeWindow.gameObject.AddComponent<RectMask2D>();
             var surface = treeWindow.gameObject.AddComponent<Image>();
             surface.color = Color.clear;
@@ -34,14 +54,9 @@ namespace Fireworks
             });
             drag.triggers.Add(move);
             treeArea = UiKit.Rect("Area",treeWindow,Center,Center,Vector2.zero,MapSize);
-            Button Control(string name,float x,float width,string value,out Text label) =>
-                UiKit.Btn(name,treePanel,Vector2.one,Vector2.one,new Vector2(x,-26),
-                    new Vector2(width,50),value,21,out label);
-            Control("ZoomOut",-580,58,"-",out _).onClick.AddListener(()=>ZoomMap(Vector2.zero,-1));
-            Control("FitTree",-352,216,"",out zoomText).onClick.AddListener(ResetMap);
-            Control("ZoomIn",-282,58,"+",out _).onClick.AddListener(()=>ZoomMap(Vector2.zero,1));
-            UiKit.Label("ZoomHelp",treePanel,Vector2.one,Vector2.one,new Vector2(-282,-80),
-                new Vector2(336,25),17,TextAnchor.MiddleRight,Color.white).text="휠로 확대 · 빈 곳을 끌어 이동";
+            ActionButton("ZoomOut",side,new Vector2(-172,-469),new Vector2(66,60),"-",Ink,Ivory,()=>ZoomMap(Vector2.zero,-1));
+            zoomText=ActionButton("FitTree",side,new Vector2(0,-469),new Vector2(245,60),"",Ivory,Ink,ResetMap).GetComponentInChildren<Text>();
+            ActionButton("ZoomIn",side,new Vector2(172,-469),new Vector2(66,60),"+",Ink,Ivory,()=>ZoomMap(Vector2.zero,1));
         }
 
         Vector2 LocalPoint(Vector2 screen)
@@ -60,14 +75,14 @@ namespace Fireworks
 
         void ResetMap()
         {
-            treeZoom=1;
+            follow=true;treeZoom=1;
             treePan=Vector2.zero;
             LayoutMap();
         }
 
         void ZoomMap(Vector2 point,float steps)
         {
-            float next = Mathf.Clamp(treeZoom*Mathf.Pow(1.25f,steps),1,3.5f);
+            follow=false;float next = Mathf.Clamp(treeZoom*Mathf.Pow(1.25f,steps),1,3.5f);
             // Keep the same position in the skill tree under the pointer until an edge is reached.
             treePan = point+(treePan-point)*(next/treeZoom);
             treeZoom = next;
@@ -76,7 +91,7 @@ namespace Fireworks
 
         void PanMap(Vector2 delta)
         {
-            treePan+=delta;
+            follow=false;treePan+=delta;
             LayoutMap();
         }
 

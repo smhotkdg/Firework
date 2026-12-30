@@ -27,49 +27,49 @@ namespace Fireworks
             if (UpgradeDefs.IsShow(id))
             {
                 int k = id-UpgradeId.Saturn;
-                return new Vector2(-685-155*(k%4), k<4 ? 372 : k<8 ? -372 : 0);
+                return new Vector2(-830-184*(k%4), (k<4 ? 970 : k<8 ? 120 : 533)+28*(k%4));
             }
             if (UpgradeDefs.IsSpecialty(id))
             {
                 int k = id - UpgradeId.OrbitReach;
                 // The central anchors run Halo, Glitter, Willow from top to bottom.
                 int row = k<4 ? 0 : k<8 ? 2 : 1;
-                return new Vector2(k%4 < 2 ? -685 : -840, 496-124*(row*3+k%2*2));
+                return new Vector2(k%4 < 2 ? -814 : -999, 1110-424*row-278*(k%2)+16*(k/2%2));
             }
             if (UpgradeDefs.IsWorkshop(id))
-                return new Vector2(846, 169-154*(id-UpgradeId.Prism));
+                return new Vector2(826+78*(id-UpgradeId.Prism), 1065-152*(id-UpgradeId.Prism));
             return id switch
             {
                 UpgradeId.Petals => Vector2.zero,
-                UpgradeId.Six => new Vector2(-180,263),
-                UpgradeId.Halo => new Vector2(-530,356),
-                UpgradeId.Radius => new Vector2(-245,88),
-                UpgradeId.Layer2 => new Vector2(-390,152),
-                UpgradeId.Crown => new Vector2(-530,155),
-                UpgradeId.Split => new Vector2(-245,-50),
-                UpgradeId.Trail => new Vector2(-140,-178),
-                UpgradeId.Tip => new Vector2(-354,-135),
-                UpgradeId.Glitter => new Vector2(-530,-12),
-                UpgradeId.LongTrail => new Vector2(-325,-291),
-                UpgradeId.Willow => new Vector2(-530,-340),
-                UpgradeId.Cyan => new Vector2(-42,402),
-                UpgradeId.Linger => new Vector2(90,307),
-                UpgradeId.Harmony => new Vector2(90,175),
-                UpgradeId.ChainCap => new Vector2(224,290),
-                UpgradeId.Mat => new Vector2(144,0),
-                UpgradeId.Market => new Vector2(300,0),
-                UpgradeId.Value => new Vector2(470,-39),
-                UpgradeId.Gold => new Vector2(470,-176),
-                UpgradeId.Jackpot => new Vector2(625,-176),
-                UpgradeId.Boat => new Vector2(470,-314),
-                UpgradeId.AutoLauncher => new Vector2(141,-194),
-                UpgradeId.Reload => new Vector2(295,-142),
-                UpgradeId.Tuning => new Vector2(295,-288),
-                UpgradeId.Ignite => new Vector2(290,140),
-                UpgradeId.Magazine => new Vector2(448,285),
-                UpgradeId.Rapid => new Vector2(610,285),
-                UpgradeId.Volley => new Vector2(448,141),
-                UpgradeId.Frenzy => new Vector2(610,141),
+                UpgradeId.Six => new Vector2(-230,320),
+                UpgradeId.Halo => new Vector2(-630,935),
+                UpgradeId.Radius => new Vector2(-295,565),
+                UpgradeId.Layer2 => new Vector2(-460,727),
+                UpgradeId.Crown => new Vector2(-630,701),
+                UpgradeId.Split => new Vector2(-290,811),
+                UpgradeId.Trail => new Vector2(-320,123),
+                UpgradeId.Tip => new Vector2(-478,385),
+                UpgradeId.LongTrail => new Vector2(-490,130),
+                UpgradeId.Glitter => new Vector2(-630,517),
+                UpgradeId.Willow => new Vector2(-656,115),
+                UpgradeId.Cyan => new Vector2(-116,637),
+                UpgradeId.Linger => new Vector2(-96,873),
+                UpgradeId.Harmony => new Vector2(70,766),
+                UpgradeId.ChainCap => new Vector2(18,1035),
+                UpgradeId.Mat => new Vector2(207,256),
+                UpgradeId.Market => new Vector2(424,359),
+                UpgradeId.Value => new Vector2(579,481),
+                UpgradeId.Gold => new Vector2(659,315),
+                UpgradeId.Jackpot => new Vector2(868,383),
+                UpgradeId.Boat => new Vector2(831,228),
+                UpgradeId.AutoLauncher => new Vector2(370,67),
+                UpgradeId.Reload => new Vector2(555,164),
+                UpgradeId.Tuning => new Vector2(633,17),
+                UpgradeId.Ignite => new Vector2(24,410),
+                UpgradeId.Magazine => new Vector2(254,674),
+                UpgradeId.Rapid => new Vector2(435,933),
+                UpgradeId.Volley => new Vector2(397,562),
+                UpgradeId.Frenzy => new Vector2(580,765),
                 _ => new Vector2(UpgradeDefs.Get(id).X, UpgradeDefs.Get(id).Y)
             };
         }
@@ -88,9 +88,9 @@ namespace Fireworks
             };
         }
 
-        static readonly string[] shortNames = { "궤도","별잇기","교차","천구","여운","소나기","장막","쌍폭포",
+        static readonly string[] shortNames = { "궤도","별잇기","교차환","천구","빗여운","소나기","장막","쌍폭포",
             "장터","꽃지기","잔치","화관","조색","혜성","합주","장인" };
-        static string TreeName(UpgradeDef d) => d.Id < UpgradeId.OrbitReach || UpgradeDefs.IsShow(d.Id) ? d.Short : shortNames[d.Id-UpgradeId.OrbitReach];
+        static string TreeName(UpgradeDef d) => d.Id==UpgradeId.Crossing ? "엇혜성" : d.Id < UpgradeId.OrbitReach || UpgradeDefs.IsShow(d.Id) ? d.Short : shortNames[d.Id-UpgradeId.OrbitReach];
         static long NextUnlock(UpgradeDef d,int lv) => UpgradeDefs.IsWorkshop(d.Id) ?
             Economy.WorkshopGoal(lv) : NightDefs.UnlockAt(d.NightOfLevel(lv));
     }

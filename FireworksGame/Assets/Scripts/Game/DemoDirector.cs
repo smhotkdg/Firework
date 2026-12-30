@@ -451,10 +451,12 @@ namespace Fireworks
             if (node != null) ExecuteEvents.Execute(node.gameObject, new PointerEventData(EventSystem.current), ExecuteEvents.pointerEnterHandler);
             yield return new WaitForSeconds(0.4f);
             Shot("01_seats");
-            ok &= node != null && ClickButton("Route");
+            long before=e.Gold;
+            ok &= node!=null && ClickButton("Mat") && e.Gold==before && e.Levels[(int)UpgradeId.Mat]==0;
             yield return null;
-            var route = hud.GetComponentInChildren<Canvas>().transform.Find("Tree/Route");
-            ok &= route != null && route.GetComponentInChildren<Text>().text.Contains("반짝임");
+            yield return new WaitForSeconds(.24f);
+            ok &= ClickButton("Purchase") && e.Levels[(int)UpgradeId.Mat]==1;
+            yield return new WaitForSeconds(1.3f);
             Shot("02_route");
             ok &= ClickButton("Close") && !hud.DrawerOpen;
             yield return null;
@@ -567,7 +569,7 @@ namespace Fireworks
             ok &= hud.NextNightVisible && ClickButton("UpgradeTag");
             yield return new WaitForSeconds(0.45f);
             Canvas.ForceUpdateCanvases();
-            ok &= Fits("Tree/Close") && Fits("Tree/Viewport/Area/Node AutoLauncher/Fill");
+            ok &= Fits("Tree/Side/Close") && Fits("Tree/Viewport/Area/Node AutoLauncher/Fill");
             ok &= !root.Find("Banner").gameObject.activeSelf &&
                 root.Find("NextNight").GetComponent<CanvasGroup>().alpha == 0;
             Shot("tree");
@@ -577,47 +579,52 @@ namespace Fireworks
             yield return null;
             yield return null;
             ok &= ClickButton("Willow") && e.Style==Economy.StyleFor(UpgradeId.Willow);
+            yield return new WaitForSeconds(1.3f);
             var nodeBounds = new System.Collections.Generic.List<Rect>();
             foreach (var def in UpgradeDefs.All)
             {
                 string path = "Tree/Viewport/Area/Node "+def.Id+"/Fill";
+                if (Hud.Disclosure(e,def)==0) {ok &= !root.Find(path).gameObject.activeInHierarchy;continue;}
                 ok &= Fits(path);
                 var box = ScreenBounds(root.Find(path));
-                foreach (var other in nodeBounds) ok &= !box.Overlaps(other);
+                foreach (var other in nodeBounds) if(box.Overlaps(other)){log.WriteLine("Overlap "+path);ok=false;}
                 nodeBounds.Add(box);
             }
             log.WriteLine($"Unified tree nodes={nodeBounds.Count} fits={ok}");
-            ok &= ClickButton("GoldStalls");
+            ok &= ClickButton("GoldStalls") && ClickButton("GoldStalls");
             yield return null;
             ok &= e.Levels[(int)UpgradeId.GoldStalls] == 1 && e.Style == PathStyle.Gold;
             Shot("specialtyPurchase");
             for (int i=0;i<4;i++) SetLv(UpgradeId.Prism+i, i==0 ? 23 : 24);
             yield return null;
             yield return null;
-            ok &= ClickButton("Prism");
+            ok &= ClickButton("Prism") && ClickButton("Prism");
             yield return null;
             ok &= e.Patterns == 8 && ClickButton("Pattern1");
             yield return null;
             ok &= e.ChosenPattern==1;
-            ok &= !ScreenBounds(root.Find("Tree/Gold")).Overlaps(ScreenBounds(root.Find("Tree/Coin")));
-            yield return new WaitForSeconds(.55f);
+            ok &= !ScreenBounds(root.Find("Tree/Side/Gold")).Overlaps(ScreenBounds(root.Find("Tree/Side/Coin")));
+            yield return new WaitForSeconds(1.4f);
             Shot("unified");
+            log.WriteLine("Purchases="+ok);
             var saturn = root.Find("Tree/Viewport/Area/Node Saturn/Fill");
             var original = ScreenBounds(saturn);
             for(int i=0;i<4;i++) hud.MapInput(original.center,120,Vector2.zero);
             yield return null;
             var zoomed = ScreenBounds(saturn);
-            ok &= zoomed.width>original.width*2 && ClickButton("Saturn");
+            ok &= zoomed.width>original.width*2 && ClickButton("Saturn") && ClickButton("Saturn");
             yield return null;
             ok &= e.Levels[(int)UpgradeId.Saturn]==1 && ClickButton("Saturn") && e.PinnedShow==1;
             yield return new WaitForSeconds(.5f);
             Shot("zoomed");
             var middle = new Vector2(Screen.width*.5f,Screen.height*.5f);
+            log.WriteLine("Zoomed="+ok);
             var beforePan = ScreenBounds(saturn);
             hud.MapInput(middle,0,new Vector2(-44,0));
             Canvas.ForceUpdateCanvases();
             ok &= ScreenBounds(saturn).x < beforePan.x-15;
             hud.MapInput(middle,-120,Vector2.zero);
+            log.WriteLine("Pan="+ok);
             ok &= ScreenBounds(saturn).width < zoomed.width && ClickButton("FitTree");
             yield return null;
             ok &= Vector2.Distance(ScreenBounds(saturn).center,original.center)<1;

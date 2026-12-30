@@ -54,9 +54,9 @@ namespace Fireworks
         }, 0));
         public static Sprite Round => round != null ? round : (round = MakeRound());
 
-        delegate float Shape(float x, float y);
+        public delegate float Shape(float x, float y);
 
-        static Sprite MakeSprite(int size, Shape f, int border)
+        public static Sprite MakeSprite(int size, Shape f, int border)
         {
             var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
             var px = new Color32[size * size];
