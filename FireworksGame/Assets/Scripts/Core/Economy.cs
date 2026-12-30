@@ -126,7 +126,7 @@ namespace Fireworks
         public int ValueLevel => Levels[(int)UpgradeId.Value];
 
         public int Level(UpgradeId id) => Levels[(int)id];
-        public int Capacity => Level(UpgradeId.Boat) > 0 ? 25 << Level(UpgradeId.Boat) :
+        int Seats => Level(UpgradeId.Boat) > 0 ? 25 << Level(UpgradeId.Boat) :
             Level(UpgradeId.Market) > 0 ? 25 : Level(UpgradeId.Mat) > 0 ? 10 : 5;
         public long Demand => TotalCheers < 240 ? 2 + TotalCheers / 30 :
             TotalCheers < 1140 ? 10 + (TotalCheers - 240) / 60 : 25 + (TotalCheers - 1140) / 120;
@@ -134,13 +134,13 @@ namespace Fireworks
         public long Waiting => Demand - Guests;
         public long UntilGuest => TotalCheers < 240 ? 30 - TotalCheers % 30 :
             TotalCheers < 1140 ? 60 - (TotalCheers - 240) % 60 : 120 - (TotalCheers - 1140) % 120;
-        int Cents => Level(UpgradeId.Craftsmen)*2 + (Style == PathStyle.Gold ? Level(UpgradeId.GoldStalls)*3 : 0) + (25 + 5 * Gifts[(int)Legacy.Patron] + 5 * Level(UpgradeId.Market)) * (5 + Level(UpgradeId.Gold)) / 5;
-        public double Income => TotalCheers == 0 ? 0 : Guests * Cents / 100.0;
+        int BaseCents => Level(UpgradeId.Craftsmen)*2 + (Style == PathStyle.Gold ? Level(UpgradeId.GoldStalls)*3 : 0) + (25 + 5 * Gifts[(int)Legacy.Patron] + 5 * Level(UpgradeId.Market)) * (5 + Level(UpgradeId.Gold)) / 5;
+        public double Income => TotalCheers == 0 ? 0 : Audience * Cents / 100.0;
         public bool Special => Level(UpgradeId.Glitter) + Level(UpgradeId.Layer2) + Level(UpgradeId.Willow) > 0;
         public UpgradeId? NextSeat()
         {
             if (Guests < Capacity) return null;
-            var id = Capacity < 10 ? UpgradeId.Mat : Capacity < 25 ? UpgradeId.Market : UpgradeId.Boat;
+            var id = Seats < 10 ? UpgradeId.Mat : Seats < 25 ? UpgradeId.Market : UpgradeId.Boat;
             return IsOpen(id) && !IsMaxed(id) ? id : null;
         }
 
@@ -162,7 +162,7 @@ namespace Fireworks
         {
             if (TotalCheers == 0) return 0;
             const int unit = 100 * Rules.TickRate;
-            Remainder += (long)Guests * Cents * ticks;
+            Remainder += (long)Audience * Cents * ticks;
             long earned = Remainder / unit;
             Gold = Sum(Gold, earned);
             Remainder %= unit;

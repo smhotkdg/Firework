@@ -127,6 +127,32 @@ namespace Fireworks.EditorTools
                 for(int i=0;i<180;i++)sim.Step();
                 Check("SN3-pink",count==2 && chain==2,"single echo");
             }
+            {
+                var sim=new GameSim();
+                var e=sim.Eco;
+                foreach(var id in new[]{UpgradeId.Meteor,UpgradeId.Family,UpgradeId.Couple,UpgradeId.Request})
+                    e.GrantFreeLevel(id);
+                e.Equip(UpgradeId.Family);
+                int seats=e.Capacity;
+                var max=new Economy{Style=PathStyle.Gold,TotalCheers=1000000000};
+                foreach(var d in UpgradeDefs.All)max.Levels[(int)d.Id]=d.Max;
+                max.Equip(UpgradeId.Family);
+                Debug.Log("SN4 income family="+max.Income);
+                max.Equip(UpgradeId.Couple);
+                max.WordTicks=max.CheerTicks=1;
+                Debug.Log("SN4 income peak="+max.Income);
+                e.Equip(UpgradeId.Couple);
+                Check("SN4-seat",seats>e.Capacity && !e.Enabled(UpgradeId.Family),"switch");
+                sim.Step();
+                Check("SN4-request",sim.Request==0,"empty");
+                e.GrantFreeLevel(UpgradeId.Saturn);
+                for(int i=0;i<61;i++)sim.Step();
+                Check("SN4-owned",sim.Request==1,"Saturn");
+                double t=(sim.Tick+Rules.FlightTicks)/360.0;
+                sim.TryFireManual(.1+.8*t,.87-.45*t);
+                for(int i=0;i<Rules.FlightTicks+1;i++)sim.Step();
+                Check("SN4-hit",e.Spring.progress[(int)UpgradeId.Milky]==1 && e.Gold>=7,"meteor");
+            }
             FestivalTuning.Load();
             {
                 var round = new PetalRound();

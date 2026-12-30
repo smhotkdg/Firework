@@ -25,6 +25,7 @@ namespace Fireworks
         void Prepare(PendingShot s,int seq)
         {
             var snap=s.Snap;
+            if(s.Manual){conductorX=s.U;conductorY=s.V;}
             if(snap.Get(UpgradeId.Solo)>0 && seq%5==4)
             {
                 s.ManualPower*=3;

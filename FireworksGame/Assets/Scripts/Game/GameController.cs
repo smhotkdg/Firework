@@ -950,6 +950,8 @@ namespace Fireworks
             }
             if (Sim.Petals != null)
                 hud.UpdateLake(Sim, Perf, aimU, aimV, !paused && !hud.Hidden && !hud.PickOpen && !hud.LegacyOpen && !hud.DrawerOpen);
+            if(world.Spring)world.Spring.MoonVisible(!Sim.Moon.Open || hud.Hidden || paused || hud.DrawerOpen);
+            hud.Guests(Sim,Perf,Sim.Petals==null && !paused && !hud.Hidden && !hud.PickOpen && !hud.LegacyOpen && !hud.DrawerOpen);
             hud.SetReticle(screen, PredictPx(), cand, !paused && !hud.Hidden && !hud.PickOpen && !hud.LegacyOpen);
 
             // HUD

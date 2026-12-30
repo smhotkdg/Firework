@@ -448,6 +448,7 @@ namespace Fireworks
         {
             Tick++;
             SpringTick();
+            GuestTick();
             Eco.StepIncome();
             due.Clear();
             for (int i = pending.Count - 1; i >= 0; i--)
@@ -489,7 +490,12 @@ namespace Fireworks
             int n = AutoCount;
             if (n <= 0) return;
             int lanes = AutoRules.ActiveLanes(n);
-            int period = AutoPeriodTicks;
+            Eco.Record(UpgradeId.Orchestra,n);
+            int period = Math.Max(1,AutoPeriodTicks/((Tick<fastUntil || Concert)?2:1));
+            if(laneActive[0] && Tick>=laneNext[0] && ++beats%8==0 && Eco.Enabled(UpgradeId.Unison))
+            {
+                for(int k=0;k<lanes;k++)laneNext[k]=Tick;
+            }
             for (int lane = 0; lane < lanes; lane++)
             {
                 if (!laneActive[lane])
@@ -560,6 +566,7 @@ namespace Fireworks
             Prepare(s,autoSequence++);
             s.Snap.Show = Eco.ShowFor(id/9);
             ChooseMotifs(ref s.Snap, s.Id, false);
+            Ensemble(s,lane);
             pending.Add(s);
             Launched?.Invoke(s);
         }
@@ -612,13 +619,19 @@ namespace Fireworks
         void ResolveBloom(PendingShot s)
         {
             int window = WindowTicksFor(s.Shell, s.Snap)*(s.Shell==ShellType.Gold ? 2 : 1);
-            var res = Chain.Resolve(s.Id, s.BloomTick, s.U, s.V, s.Shell, ConnectDistanceFor(s.Snap)*s.Size, window,s.Secondary || s.Shell==ShellType.Rainbow);
+            bool cloudy=s.Snap.Get(UpgradeId.Cloud)>0 && Cloud.Hit(s);
+            bool together=!s.Manual && (s.Snap.Get(UpgradeId.Unison)>0 && beats%8==0 || s.Snap.Get(UpgradeId.Orchestra)>0 && Concert);
+            bool drifting=s.Snap.Get(UpgradeId.Breeze)>0;
+            if(cloudy)window=Math.Max(window,480);
+            double reach=together?2:cloudy?.45:ConnectDistanceFor(s.Snap)*s.Size+(drifting?.12:0);
+            var res = Chain.Resolve(s.Id,s.BloomTick,s.U,s.V,s.Shell,reach,window,
+                together || cloudy || s.Secondary || s.Shell==ShellType.Rainbow || s.Snap.Get(UpgradeId.Still)>0);
 
             double B = Skills.BaseValue(s.Snap.L);
             double A = s.Manual ? s.ManualPower * (s.Frenzy ? Rules.FrenzyMult : 1.0) : Skills.AutoFactor(s.Snap.L) * s.Weight * s.AutoMult;
             double C = 1.0 + 0.25 * Math.Min(res.N - 1, Skills.ChainCap(s.Snap.L));
             double D = (res.Parent != null && res.Parent.Shell != s.Shell) ? Skills.ColorBonus(s.Snap.L) : 1.0;
-            double G = ColorBloom(s,res,ref D), F = 1.0; // M2 이후: 금색, 피날레
+            double G = ColorBloom(s,res,ref D), F = GuestsBloom(s,res); // M2 이후: 금색, 피날레
             // 영구 배율(밤 완주·별가루) × 도감 칸 수
             double R = (s.Snap.Perm > 0 ? s.Snap.Perm : 1.0) * (1.0 + MotifDefs.ValuePerMotif * s.Snap.MotifCount + MotifDefs.ValuePerCombo * s.Snap.ComboCount);
             bool jackpot = !s.Secondary && RollJackpot(s);

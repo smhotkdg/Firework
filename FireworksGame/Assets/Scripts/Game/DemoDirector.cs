@@ -776,10 +776,11 @@ namespace Fireworks
             foreach(var d in UpgradeDefs.All)
                 if(d.Id!=UpgradeId.AutoLauncher)SetLv(d.Id,1);
             e.Equip(UpgradeId.Cycle);
+            e.Equip(UpgradeId.RoundSong);
             gc.Buy(UpgradeId.AutoLauncher);
             yield return new WaitForSeconds(.3f);
             sim.TryFireManual(ShellType.Pink,.45,.54);
-            yield return new WaitForSeconds(.85f);
+            yield return new WaitForSeconds(1.19f);
             Shot("stage");
             hud.OpenDrawer(true);
             yield return new WaitForSeconds(.6f);

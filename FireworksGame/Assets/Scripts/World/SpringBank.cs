@@ -9,6 +9,7 @@ namespace Fireworks
         Transform sprig, moon;
         int act;
         public bool MarketOpen=>act>0;
+        public void MoonVisible(bool visible){if(moon)moon.gameObject.SetActive(visible);}
         public void SetAct(int rank)
         {
             act=rank>=8?2:rank>=5?1:0;

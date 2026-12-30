@@ -267,7 +267,9 @@ namespace Fireworks
                 bool far=treeArea.localScale.x<.74f;
                 bool title=d.Spring && UpgradeDefs.All[(int)d.Id-1].Region!=d.Region;
                 n.label.enabled=!bud && (!far || title);
-                n.label.fontSize=far ? 40 : 20;
+                n.label.resizeTextForBestFit=!far;
+                n.label.fontSize=far ? 36 : 20;
+                n.label.rectTransform.sizeDelta=new Vector2(far ? 200:154,64);
                 n.label.fontStyle=far ? FontStyle.Bold : FontStyle.Normal;
                 string value=paid ? (d.Max>1?n.prior+"/"+d.Max:"") : UiKit.Short(eco.NextCost(d.Id))+"냥";
                 n.label.text=bud?"":far ? d.Region : TreeName(d)+(d.Spring ? "\n" : "  ")+

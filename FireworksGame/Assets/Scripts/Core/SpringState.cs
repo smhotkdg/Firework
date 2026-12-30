@@ -7,12 +7,13 @@ namespace Fireworks
     [Serializable]
     public sealed class SpringState
     {
+        public int starRank;
         public List<UpgradeId> choices = new List<UpgradeId>();
         public int[] progress = new int[UpgradeDefs.All.Length];
         public List<ShellType> palette = new List<ShellType>();
 
         public SpringState Copy() => new SpringState {
-            choices=new List<UpgradeId>(choices), progress=(int[])progress.Clone(), palette=new List<ShellType>(palette)
+            starRank=starRank, choices=new List<UpgradeId>(choices), progress=(int[])progress.Clone(), palette=new List<ShellType>(palette)
         };
 
         public static int Group(UpgradeId id)
@@ -21,6 +22,9 @@ namespace Fireworks
             {
                 case UpgradeId.Solo: case UpgradeId.Cycle: return 1;
                 case UpgradeId.Ripple: case UpgradeId.High: return 2;
+                case UpgradeId.Breeze: case UpgradeId.Still: return 3;
+                case UpgradeId.Family: case UpgradeId.Couple: return 4;
+                case UpgradeId.RoundSong: case UpgradeId.Unison: return 5;
                 default: return 0;
             }
         }
@@ -31,7 +35,7 @@ namespace Fireworks
             palette ??= new List<ShellType>();
             progress ??= Array.Empty<int>();
             var groups=new HashSet<int>();
-            if(progress.Length>UpgradeDefs.All.Length || Array.Exists(progress,p=>p<0) ||
+            if(starRank<0 || starRank>10 || progress.Length>UpgradeDefs.All.Length || Array.Exists(progress,p=>p<0) ||
                 palette.Count>6 || new HashSet<ShellType>(palette).Count!=palette.Count ||
                 palette.Exists(s=>(uint)s>5)) throw new InvalidDataException("봄밤 기록 오류");
             Array.Resize(ref progress,UpgradeDefs.All.Length);
@@ -67,7 +71,7 @@ namespace Fireworks
             list.Add(id);
             return true;
         }
-        public int Required(UpgradeId id) => id==UpgradeId.Recall ? 5 : id==UpgradeId.Last ? 12 : 0;
+        public int Required(UpgradeId id) => id==UpgradeId.Recall ? 5 : id==UpgradeId.Last ? 12 : id==UpgradeId.Milky ? 30 : id==UpgradeId.Orchestra ? 25 : 0;
         public void Record(UpgradeId id,int value)
         {
             int i=(int)id;
