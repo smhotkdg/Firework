@@ -29,11 +29,58 @@ namespace Fireworks
         /// <summary>현재 밤 (단계 상한과 해금에 쓴다).</summary>
         public int Night = 1;
         public bool KeepOldGoal;
+        public int ChosenPattern; // zero follows the newest unlocked pattern
+        public static readonly string[] PatternNames = { "기본", "초승달", "물수제비", "클로버", "나선 은하", "파도", "눈송이",
+            "여덟 꽃잎", "쌍둥이별", "별비", "왕관", "연꽃", "오로라" };
+        public int Craft => Level(UpgradeId.Prism)+Level(UpgradeId.CometDust)+Level(UpgradeId.Chorus)+Level(UpgradeId.Craftsmen);
+        public int Patterns => Craft/12;
+        public int Pattern => ChosenPattern > 0 && ChosenPattern <= Patterns ? ChosenPattern : Patterns;
+        public bool SelectPattern(int pattern)
+        {
+            if (pattern < 0 || pattern > Patterns) return false;
+            ChosenPattern = pattern;
+            return true;
+        }
         static readonly long[] OldTargets = { 0,1140,140000,690000,2900000,14000000,56000000,
             190000000,900000000,3300000000,23000000000 };
-        public long Target => KeepOldGoal && Night < OldTargets.Length ? OldTargets[Night] : NightDefs.Target[Night];
+        public long CarriedGoal;
+        // Night is the saved reward cursor. Purchasing follows lifetime applause in this festival,
+        // even if a player keeps performing without claiming rewards.
+        public int Standing
+        {
+            get
+            {
+                int rank = Night;
+                while (rank < NightDefs.Target.Length-1 && TotalCheers >= NightDefs.Target[rank]) rank++;
+                return rank;
+            }
+        }
+        public long CurrentGoal => KeepOldGoal && Night < OldTargets.Length ? OldTargets[Night] : CarriedGoal;
+        public long Target => CurrentGoal > 0 ? CurrentGoal :
+            Math.Max(1, NightDefs.Target[Night] - Math.Max(0,TotalCheers-NightCheers));
+        public long GoalTotal => CurrentGoal > 0 ? Math.Max(0,TotalCheers-NightCheers)+CurrentGoal : NightDefs.Target[Night];
 
-        public int CapOf(UpgradeId id) => UpgradeDefs.Get(id).CapAt(Night);
+        // Four steps per reputation band, starting at the band boundary.
+        public static long WorkshopGoal(int level)
+        {
+            int band = 2 + Math.Clamp(level,0,35)/4;
+            long start = NightDefs.Target[band-1], end = NightDefs.Target[band];
+            return start + (end-start)/5 * (level%4);
+        }
+
+        public int WorkshopCap
+        {
+            get
+            {
+                int rank = Standing;
+                if (rank < 2) return 0;
+                int top = (rank-1)*4, cap = top-3;
+                while (cap < top && TotalCheers >= WorkshopGoal(cap)) cap++;
+                return cap;
+            }
+        }
+
+        public int CapOf(UpgradeId id) => UpgradeDefs.IsWorkshop(id) ? WorkshopCap : UpgradeDefs.Get(id).CapAt(Standing);
         /// <summary>끝까지 다 올렸다 (밤이 지나도 더 오르지 않는다).</summary>
         public bool IsFullyMaxed(UpgradeId id) => Levels[(int)id] >= UpgradeDefs.Get(id).Max;
 
@@ -49,7 +96,7 @@ namespace Fireworks
         public long Waiting => Demand - Guests;
         public long UntilGuest => TotalCheers < 240 ? 30 - TotalCheers % 30 :
             TotalCheers < 1140 ? 60 - (TotalCheers - 240) % 60 : 120 - (TotalCheers - 1140) % 120;
-        int Cents => (Style == PathStyle.Gold ? Level(UpgradeId.GoldStalls)*3 : 0) + (25 + 5 * Gifts[(int)Legacy.Patron] + 5 * Level(UpgradeId.Market)) * (5 + Level(UpgradeId.Gold)) / 5;
+        int Cents => Level(UpgradeId.Craftsmen)*2 + (Style == PathStyle.Gold ? Level(UpgradeId.GoldStalls)*3 : 0) + (25 + 5 * Gifts[(int)Legacy.Patron] + 5 * Level(UpgradeId.Market)) * (5 + Level(UpgradeId.Gold)) / 5;
         public double Income => TotalCheers == 0 ? 0 : Guests * Cents / 100.0;
         public bool Special => Level(UpgradeId.Glitter) + Level(UpgradeId.Layer2) + Level(UpgradeId.Willow) > 0;
         public UpgradeId? NextSeat()
@@ -104,7 +151,7 @@ namespace Fireworks
             return UpgradeDefs.Get(id).Cost(paid);
         }
 
-        public bool IsOpen(UpgradeId id) => UpgradeDefs.Get(id).UnlockNight <= Night && UpgradeDefs.ParentsMet(UpgradeDefs.Get(id), Levels);
+        public bool IsOpen(UpgradeId id) => UpgradeDefs.Get(id).UnlockNight <= Standing && UpgradeDefs.ParentsMet(UpgradeDefs.Get(id), Levels);
 
         public bool CanBuy(UpgradeId id) => !IsMaxed(id) && IsOpen(id) && Gold >= NextCost(id);
 

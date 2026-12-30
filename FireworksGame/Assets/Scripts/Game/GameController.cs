@@ -101,6 +101,13 @@ namespace Fireworks
             Hud.CardHint = CardHint;
             Hud.AutoRateFn = n => Sim.AutoBasePerSecond(n);
             hud.BuyRequested += Buy;
+            hud.PatternSelected += id =>
+            {
+                if (!Sim.Eco.SelectPattern(id)) return;
+                previewPending = true;
+                sfx.PlayBuy();
+                SaveNow();
+            };
             hud.TagClicked += ToggleDrawer;
             hud.ReplayFinale += BeginFinale;
             hud.SkipFinale += EndFinale;
@@ -111,7 +118,7 @@ namespace Fireworks
             hud.CoinArrived += () => sfx.PlayCoinTick();
             hud.KeepPlayingRequested += () => {
                 hud.ShowNextNight(false, true);
-                hud.Toast(Sim.IsFinalNight ? "Enter · 피날레  /  N · 정산 보기" : "Enter · 다음 밤  /  N · 정산 보기");
+                hud.Toast(Sim.IsFinalNight ? "Enter · 피날레  /  N · 정산 보기" : "Enter · 명성 보상  /  N · 보상 보기");
             };
             hud.MotifPicked += OnMotifPicked;
             hud.MotifHovered += PreviewMotif;
@@ -120,9 +127,9 @@ namespace Fireworks
             if (Mouse.current != null) lastMouse = Mouse.current.position.ReadValue();
             hud.SetCornersVisible(0, 0);
             if (review?.State == SaveReview.Status.Ready)
-                hud.Toast($"이어하기  ·  {Sim.Night}번째 밤   /   {UiKit.Num(Sim.Eco.Gold)}금" +
+                hud.Toast($"이어하기  ·  {NightDefs.NameKo[Sim.Eco.Standing]}   /   {UiKit.Num(Sim.Eco.Gold)}금" +
                     (offlineGold > 0 ? "   ·   자리 비운 동안 +" + UiKit.Num(offlineGold) + "금" : ""));
-            else if (FestivalSave.Playtest) hud.Toast("첫날 체험  ·  다시 실행하면 처음부터 시작합니다");
+            else if (FestivalSave.Playtest) hud.Toast("축제 체험  ·  다시 실행하면 처음부터 시작합니다");
             else hud.Toast(NightDefs.NameKo[Sim.Night]);
             if (Sim.GoalReached) hud.ShowNextNight(true);
             if (Sim.FinalCleared && saveEnabled) ShowCompletion();
@@ -410,9 +417,15 @@ namespace Fireworks
                 return;
             }
             float oldPx = PredictPx();
+            int oldPatternCount = Sim.Eco.Patterns;
             int oldForm = Skills.Form(Sim.Eco.Levels);
             if (!Sim.Eco.TryBuy(id)) return;
             if (UpgradeDefs.Get(id).Branch == Branch.Bloom) previewPending = true;
+            if (Sim.Eco.Patterns > oldPatternCount)
+            {
+                sfx.PlayUnlock();
+                hud.Banner("공방 도안 완성", Economy.PatternNames[Sim.Eco.Patterns]+"  ·  공방에서 선택할 수 있어요", UiKit.Mint, 2.5f);
+            }
             int newForm = Skills.Form(Sim.Eco.Levels);
             if (newForm > oldForm)
             {
@@ -466,7 +479,7 @@ namespace Fireworks
             return best;
         }
 
-        bool IsShopVisible(UpgradeDef d) => d.UnlockNight <= Sim.Night && Sim.Eco.TotalCheers >= d.UnlockTotalCheers;
+        bool IsShopVisible(UpgradeDef d) => d.UnlockNight <= Sim.Eco.Standing && Sim.Eco.TotalCheers >= d.UnlockTotalCheers;
 
         void OnAutoMilestone(int n, double mult)
         {
@@ -505,13 +518,13 @@ namespace Fireworks
             var lines = new List<string>
             {
                 "환호  " + UiKit.Num(r.Cheers) + "  /  " + UiKit.Num(r.Target) + (ratio >= 2 ? "   (목표의 " + (ratio < 100 ? ratio.ToString("0.#") : UiKit.Num((long)ratio)) + "배)" : ""),
-                "밤 완주  ×" + M(NightRules.ClearMult),
+                "명성 보너스  ×" + M(NightRules.ClearMult),
                 r.Dust > 0 ? "별가루 +" + r.Dust + "   (하나당 +" + Mathf.RoundToInt((float)(NightRules.DustValue * 100)) + "%)" : $"별가루 +0   ·   첫 1개는 {NightRules.NextDustAt(0, r.Target):N0} 환호부터",
-                "밤 배율  ×" + M(r.OldMult) + "  →  ×" + M(r.NewMult),
+                "축제 배율  ×" + M(r.OldMult) + "  →  ×" + M(r.NewMult),
             };
             var choices = Sim.MotifChoices();
-            string title = r.Final ? "마지막 밤 완주!" : "NIGHT " + r.Night.ToString("00") + " 완주";
-            string sub = r.Final ? "강 양쪽이 모두 불꽃을 올려다봅니다  ·  이제 자유 공연" : "다음 밤  ·  " + NightDefs.NameKo[Sim.Night];
+            string title = r.Final ? "전설의 불꽃" : NightDefs.NameKo[r.Night+1] + " 달성";
+            string sub = r.Final ? "강 양쪽이 모두 불꽃을 올려다봅니다  ·  이제 자유 공연" : "누적 환호  " + UiKit.Short(Sim.Eco.TotalCheers) + "   ·   다음 목표  " + UiKit.Short(Sim.Eco.GoalTotal);
             OpenPick(title, sub, lines, choices, choices.Count > 0 ? "새 불꽃 모양을 하나 고르세요  ·  카드에 올리면 하늘에 미리 핍니다  ·  1 2 3" : "도감을 모두 모았습니다");
             sfx.PlayUnlock();
             sfx.PlayCheer(-0.5f, 0.5f);
@@ -577,7 +590,7 @@ namespace Fireworks
         System.Collections.IEnumerator NightTitle()
         {
             yield return new WaitForSecondsRealtime(1.2f);
-            hud.Banner("NIGHT " + Sim.Night.ToString("00"), NightDefs.NameKo[Sim.Night] + "  ·  목표 " + UiKit.Num(Sim.NightTarget) + "  ·  밤 배율 ×" + M(Sim.PermMult), UiKit.Cream, 2.6f);
+            hud.Banner(NightDefs.NameKo[Sim.Eco.Standing], "누적 환호 목표 " + UiKit.Short(Sim.Eco.GoalTotal) + "  ·  축제 배율 ×" + M(Sim.PermMult), UiKit.Cream, 2.6f);
             sfx.PlayCheer(0f, 0.4f);
         }
 
@@ -873,9 +886,9 @@ namespace Fireworks
         {
             foreach (var k in kids) { k.StandUp(); k.Cheering = true; }
             hud.ShowNextNight(true);
-            hud.Banner(Sim.Night == 1 ? "첫 밤 완성!" : "NIGHT " + Sim.Night.ToString("00") + " 완성!",
+            hud.Banner(Sim.IsFinalNight ? "피날레 준비 완료" : NightDefs.NameKo[Sim.Night+1]+" 달성!",
                 Sim.IsFinalNight ? "불꽃 나무에서 주력을 고르고 피날레를 시작하세요  ·  Enter" :
-                "계속 쏘면 별가루가 쌓여요  ·  준비되면 다음 밤으로 (Enter)", UiKit.Cream, 2.4f);
+                "Enter로 명성 보상 받기  ·  누적 환호와 강화는 유지됩니다", UiKit.Cream, 2.4f);
             sfx.PlayCheer(-0.6f, 0.5f);
             sfx.PlayCheer(0.6f, 0.5f);
             sfx.PlayUnlock();
@@ -930,7 +943,7 @@ namespace Fireworks
                 world.SyncGuests(lastGuests);
             }
             hud.SetAudience(Sim.Eco);
-            hud.SetNight(Sim.Night, Sim.Eco.NightCheers, Sim.NightTarget, Sim.IsFinalNight, Sim.FinalCleared);
+            hud.SetFame(Sim.Eco, Sim.IsFinalNight, Sim.FinalCleared);
             var cheapest = CheapestAffordable();
             hud.SetGold(Sim.Eco.Gold, cheapest.HasValue);
             hud.SetCheersPerSecond(CheersPerSecond());

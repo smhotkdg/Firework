@@ -49,6 +49,7 @@ namespace Fireworks
         OrbitReach, OrbitLink, OrbitPair, OrbitZenith,
         RainDrift, RainHand, RainVeil, RainEncore,
         GoldStalls, GoldAuto, GoldCrowd, GoldNova,
+        Prism, CometDust, Chorus, Craftsmen,
     }
 
     /// <summary>나무의 네 갈래. 색과 방향이 갈래를 알려 준다.</summary>
@@ -69,6 +70,7 @@ namespace Fireworks
         public double CapPerNight;
         public int CapAt(int night)
         {
+            if (UpgradeDefs.IsWorkshop(Id)) return Math.Clamp((night-1)*4, 0, Max);
             if (UpgradeDefs.IsSpecialty(Id)) return Math.Clamp(night - UnlockNight + 1, 0, Max);
             if (CapBase < 0) return Max;
             return Math.Min(Max, CapBase + (int)Math.Floor(CapPerNight * (night - 1) + 1e-9));
@@ -97,6 +99,7 @@ namespace Fireworks
         /// <summary>이 단계가 처음 열리는 밤.</summary>
         public int NightOfLevel(int level)
         {
+            if (UpgradeDefs.IsWorkshop(Id)) return 2 + level/4;
             if (UpgradeDefs.IsSpecialty(Id)) return UnlockNight + level;
             if (CapBase < 0 || level < CapBase || CapPerNight <= 0) return Math.Max(1, UnlockNight);
             return 1 + (int)Math.Ceiling((level + 1 - CapBase) / CapPerNight - 1e-9);
@@ -111,7 +114,12 @@ namespace Fireworks
 
     public static class UpgradeDefs
     {
-        public static bool IsSpecialty(UpgradeId id) => id >= UpgradeId.OrbitReach;
+        public static bool IsSpecialty(UpgradeId id) => id >= UpgradeId.OrbitReach && id <= UpgradeId.GoldNova;
+        public static bool IsWorkshop(UpgradeId id) => id >= UpgradeId.Prism;
+
+        static UpgradeDef Workshop(UpgradeId id, string name, double first) =>
+            new UpgradeDef { Id=id, Name=name, Short=name, Branch=Branch.Bloom,
+                First=first, Rate=1.34, Max=36, UnlockNight=2 };
 
         static UpgradeDef Specialty(UpgradeId id, string name, UpgradeId parent, int night, int price) =>
             new UpgradeDef { Id = id, Name = name, Short = name, Branch = Branch.Bloom,
@@ -164,6 +172,10 @@ namespace Fireworks
             Specialty(UpgradeId.GoldAuto, "꽃지기", UpgradeId.Glitter, 4, 1300),
             Specialty(UpgradeId.GoldCrowd, "꽃잔치", UpgradeId.GoldStalls, 6, 8400),
             Specialty(UpgradeId.GoldNova, "금빛 화관", UpgradeId.GoldAuto, 8, 55000),
+            Workshop(UpgradeId.Prism, "빛의 조색", 75),
+            Workshop(UpgradeId.CometDust, "혜성 가루", 90),
+            Workshop(UpgradeId.Chorus, "합주 악보", 120),
+            Workshop(UpgradeId.Craftsmen, "장인 조합", 155),
         };
 
         static UpgradeDefs()
@@ -360,8 +372,9 @@ namespace Fireworks
 
     public static class NightDefs
     {
-        public static readonly long[] Target = { 0, 1140, 330000, 2200000, 24000000, 160000000, 1200000000, 5800000000, 49000000000, 220000000000, 570000000000 };
-        public static readonly string[] NameKo = { "", "부두의 두 손님", "맞은편에서 온 답장", "세 갈래 꽃", "야시장 개장", "물 위의 별", "등대의 신호", "다리 위의 합창", "별을 짜는 사람", "강을 따라 번진 빛", "불꽃이 머무는 밤" };
+        public static readonly long[] Target = { 0, 1140, 950000, 17000000, 340000000, 4200000000, 42000000000, 300000000000, 1600000000000, 6900000000000, 23000000000000 };
+        public static readonly string[] NameKo = { "", "골목 불꽃", "동네 명물", "강변 무대", "야시장 축제", "수상 공연", "항구의 별", "도시 축제", "전국 순회", "세계 박람회", "전설의 불꽃" };
+        public static long UnlockAt(int rank) => Target[Math.Clamp(rank-1,0,Target.Length-1)];
         public const long CyanUnlockCheers = 600;
     }
 

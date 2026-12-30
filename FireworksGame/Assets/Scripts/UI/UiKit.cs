@@ -143,6 +143,15 @@ namespace Fireworks
             return b;
         }
 
+        public static string Short(long v)
+        {
+            if (v < 10000) return Num(v);
+            long unit = v >= 10000000000000000L ? 10000000000000000L : v >= 1000000000000L ? 1000000000000L :
+                v >= 100000000 ? 100000000 : 10000;
+            string suffix = unit == 10000 ? "만" : unit == 100000000 ? "억" : unit == 1000000000000L ? "조" : "경";
+            return (decimal.Floor((decimal)v*100/unit)/100).ToString("0.##") + suffix;
+        }
+
         public static string Num(long v) => v.ToString("#,0");
     }
 }

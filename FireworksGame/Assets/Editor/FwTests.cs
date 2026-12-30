@@ -699,9 +699,28 @@ namespace Fireworks.EditorTools
 
             CheckFirstNight();
             CheckSpecialties();
+            CheckFame();
             foreach (var l in log) Debug.Log("[FwTests] " + l);
             Debug.Log($"[FwTests] {(fails == 0 ? "ALL PASSED" : fails + " FAILED")} ({log.Count} checks)");
             return fails == 0;
+        }
+
+        static void CheckFame()
+        {
+            var sim = new GameSim();
+            var e = sim.Eco;
+            e.Gold = 1000000000;
+            var id = UpgradeId.Prism;
+            bool locked = !e.TryBuy(id);
+            e.AddCheers(NightDefs.Target[1]);
+            Check("FAME-1", locked && e.Night==1 && e.Standing==2 && e.TryBuy(id) && !e.TryBuy(id), "reputation before reward");
+            e.AddCheers(Economy.WorkshopGoal(1)-e.TotalCheers);
+            Check("FAME-2", e.TryBuy(id) && !e.SelectPattern(1), "fractional unlock");
+            e.AddCheers(NightDefs.Target[9]);
+            for(int i=0;i<4;i++) while(e.Levels[(int)id+i]<6 && e.TryBuy(id+i)) {}
+            var shot = sim.CurrentSnapshot();
+            Check("FAME-3", shot.Pattern==2 && e.SelectPattern(1) && sim.CurrentSnapshot().Pattern==1 && shot.Pattern==2, "pattern snapshot");
+            Check("FAME-4", FestivalSave.Capture(sim).Restore().Eco.ChosenPattern==1 && e.SelectPattern(0) && e.Pattern==2, "pin and release");
         }
 
         static void CheckSpecialties()
@@ -737,7 +756,7 @@ namespace Fireworks.EditorTools
             var legacy = FestivalSave.Capture(old.Restore()).Restore();
             bool kept = legacy.GoalReached && legacy.Eco.RadiusLevel==8 && legacy.NightTarget==690000;
             legacy.AdvanceNight();
-            Check("OLD-GOAL", kept && legacy.NightTarget==NightDefs.Target[4],"keep current, then migrate");
+            Check("OLD-GOAL", kept && legacy.Eco.GoalTotal==NightDefs.Target[4],"keep current, then migrate");
         }
 
         static void CheckFirstNight()
@@ -759,7 +778,7 @@ namespace Fireworks.EditorTools
                 e.Guests == 6 && e.NextSeat() == null, "waiting guest enters");
             e.AddCheers(1163);
             Check("SEAT-10", e.NextSeat() == UpgradeId.Market && e.TryBuy(UpgradeId.Market) &&
-                e.Guests == 25 && e.NextSeat() == null, "boat locked on night 1");
+                e.Guests == 25 && e.NextSeat() == UpgradeId.Boat, "boat unlocked by cumulative cheers");
             Check("DUST-EDGE", NightRules.NextDustAt(1283, 1140) == 2457 &&
                 NightRules.Stardust(2456, 1140) == 0 && NightRules.Stardust(2457, 1140) == 1, "first dust");
             foreach (var target in NightDefs.Target)

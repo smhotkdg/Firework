@@ -37,9 +37,9 @@ namespace Fireworks
         void BuildJuice()
         {
             var tl = topLeftGroup.transform;
-            cpsText = UiKit.Label("Cps", tl, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, -106), new Vector2(300, 20), 16, TextAnchor.MiddleLeft, new Color(1f, 0.9f, 0.7f, 0.7f), true);
+            cpsText = Counter("Cps",tl,230,0,228,21);
             cpsText.text = "";
-            permText = UiKit.Label("Perm", tl, new Vector2(0, 1), new Vector2(0, 1), new Vector2(175, -106), new Vector2(450, 20), 16, TextAnchor.MiddleLeft, new Color(1f, 0.82f, 0.5f, 0.8f), true);
+            permText = Counter("Perm",tl,0,142,462,19);
             permText.text = "";
 
             for (int i = 0; i < coins.Length; i++)
@@ -108,11 +108,11 @@ namespace Fireworks
 
         Text permText;
 
-        /// <summary>영구 배율과 도감 칸 수 ("밤 배율 ×2.25 · 도감 3").</summary>
+        /// <summary>영구 배율과 도감 칸 수 ("명성 ×2.25 · 도감 3").</summary>
         public void SetPerm(double mult, int motifs, int combos = 0)
         {
             string s = "";
-            if (mult > 1.0001) s = "밤 배율 ×" + (mult < 100 ? mult.ToString("0.##") : UiKit.Num((long)mult));
+            if (mult > 1.0001) s = "축제 ×" + (mult < 100 ? mult.ToString("0.##") : UiKit.Num((long)mult));
             if (motifs > 0) s += (s.Length > 0 ? "  ·  " : "") + "도감 " + motifs;
             if (combos > 0) s += "  ·  조합 " + combos;
             permText.text = s;
@@ -120,7 +120,7 @@ namespace Fireworks
 
         public void SetCheersPerSecond(double cps)
         {
-            cpsText.text = cps >= 1 ? "환호/초 " + UiKit.Num((long)cps) : "";
+            cpsText.text = cps >= 1 ? "환호/초 " + UiKit.Short((long)cps) : "";
         }
 
         static double Roll(double shown, long target, float dt)
@@ -135,8 +135,9 @@ namespace Fireworks
         {
             rollGold = Roll(rollGold, targetGold, dt);
             rollCheers = Roll(rollCheers, targetCheers, dt);
-            goldText.text = UiKit.Num((long)rollGold);
-            cheersText.text = UiKit.Num((long)rollCheers) + " / " + UiKit.Num(targetNightGoal);
+            goldText.text = UiKit.Short((long)rollGold);
+            cheersText.text = "누적 환호  " + UiKit.Short((long)rollCheers) +
+                (targetNightGoal > 0 ? " / " + UiKit.Short(targetNightGoal) : "");
 
             coinTickCooldown -= dt;
             foreach (var c in coins)

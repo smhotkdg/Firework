@@ -52,13 +52,13 @@ namespace Fireworks
                 string when = data.utc > 0 ? new DateTime(data.utc,DateTimeKind.Utc).ToLocalTime().ToString("yyyy.MM.dd  HH:mm") : "시간 미상";
                 string state = data.final ? "완주" : data.pendingNight.Night != 0 ? "정산 보상 대기" :
                     data.pendingForms?.Length > 0 ? "진화 보상 대기" : "공연 중";
-                detail.text = $"{source}   ·   {when}\n{data.night}번째 밤    /    {UiKit.Num(data.gold)}금    /    {state}";
+                detail.text = $"{source}   ·   {when}\n{NightDefs.NameKo[data.night]}    /    {UiKit.Num(data.gold)}금    /    {state}";
                 note.text = "기본 저장을 읽지 못했습니다. 복구 시 기존 파일을 따로 보관합니다.";
             }
             else if (damaged)
             {
                 title.text = "사용할 수 있는 저장이 없습니다";
-                detail.text = "저장 폴더에서 다른 백업을 확인한 뒤 다시 읽어 주세요.\n첫날부터 시작하면 기존 파일을 별도로 보관합니다.";
+                detail.text = "저장 폴더에서 다른 백업을 확인한 뒤 다시 읽어 주세요.\n처음부터 시작하면 기존 파일을 별도로 보관합니다.";
             }
             else
             {
@@ -73,7 +73,7 @@ namespace Fireworks
             Option("OpenFolder",-95,"저장 폴더").onClick.AddListener(() =>
                 Application.OpenURL(new Uri(System.IO.Path.GetDirectoryName(FestivalSave.FileName) + "/").AbsoluteUri));
             if (!recover && !damaged) return;
-            var apply = Option("ApplyRecovery",-285,recover ? "복구 후 이어하기" : "첫날부터 시작");
+            var apply = Option("ApplyRecovery",-285,recover ? "복구 후 이어하기" : "처음부터 시작");
             apply.image.color = Mats.Hex("#28605E");
             bool confirmed = false;
             apply.onClick.AddListener(() =>
@@ -81,7 +81,7 @@ namespace Fireworks
                 if (damaged && !confirmed)
                 {
                     confirmed = true;
-                    title.text = "첫날부터 다시 시작할까요?";
+                    title.text = "처음부터 다시 시작할까요?";
                     apply.GetComponentInChildren<Text>().text = "새 저장 확정";
                     return;
                 }

@@ -1,0 +1,70 @@
+== Active ==
+night  1:    1.5 min  lastbuy 100%  (total    1.5)  target        1,140  dust +3  perm x1.95  auto 3  buys 15  form 2  motifs 3  combos 0  fire 1/0/0/0/0  gold 32
+pattern 1 at 6.3 min
+night  2:    4.9 min  lastbuy 100%  (total    6.4)  target      937,443  dust +0  perm x2.93  auto 7  buys 50  form 3  motifs 5  combos 0  fire 3/0/0/0/0  gold 20
+pattern 2 at 10.4 min
+night  3:    6.6 min  lastbuy  99%  (total   13.0)  target   16,045,281  dust +0  perm x4.39  auto 11  buys 95  form 3  motifs 6  combos 0  fire 4/2/1/0/0  gold 329
+pattern 3 at 15.5 min
+pattern 4 at 21.0 min
+night  4:    8.7 min  lastbuy  96%  (total   21.7)  target  322,969,929  dust +0  perm x6.58  auto 15  buys 143  form 4  motifs 8  combos 3  fire 5/3/2/1/0  gold 4,883
+pattern 5 at 28.4 min
+night  5:   10.4 min  lastbuy  96%  (total   32.1)  target 3,859,049,203  dust +0  perm x9.87  auto 19  buys 183  form 4  motifs 9  combos 4  fire 6/4/4/2/0  gold 11,907
+pattern 6 at 37.9 min
+night  6:   12.3 min  lastbuy  98%  (total   44.4)  target 37,793,689,484  dust +0  perm x14.81  auto 22  buys 220  form 4  motifs 10  combos 6  fire 7/4/4/3/1  gold 19,092
+pattern 7 at 46.0 min
+pattern 8 at 57.1 min
+night  7:   14.7 min  lastbuy  93%  (total   59.1)  target 257,968,307,877  dust +0  perm x22.21  auto 25  buys 250  form 4  motifs 11  combos 6  fire 8/4/4/4/2  gold 137,623
+pattern 9 at 69.7 min
+night  8:   17.3 min  lastbuy 100%  (total   76.4)  target 1,299,703,417,649  dust +0  perm x33.32  auto 28  buys 280  form 5  motifs 13  combos 8  fire 8/4/4/4/2  gold 24,407
+pattern 10 at 85.0 min
+night  9:   19.0 min  lastbuy  95%  (total   95.5)  target 5,299,442,663,053  dust +0  perm x49.98  auto 30  buys 303  form 6  motifs 15  combos 10  fire 8/4/4/4/3  gold 570,148
+pattern 11 at 113.7 min
+night 10:   22.6 min  lastbuy  91%  (total  118.0)  target 16,097,822,201,320  dust +0  perm x74.96  auto 31  buys 316  form 6  motifs 15  combos 10  fire 8/4/4/4/3  gold 1,300,053
+After 10 min: 239 purchases, longest gap 135.0s
+== Casual ==
+night  1:    2.2 min  lastbuy 100%  (total    2.2)  target        1,140  dust +2  perm x1.8  auto 3  buys 15  form 2  motifs 3  combos 0  fire 1/0/0/0/0  gold 33
+pattern 1 at 7.3 min
+night  2:    6.1 min  lastbuy 100%  (total    8.3)  target      943,961  dust +0  perm x2.7  auto 8  buys 55  form 3  motifs 5  combos 0  fire 3/1/0/0/0  gold 11
+pattern 2 at 11.5 min
+night  3:    6.9 min  lastbuy  97%  (total   15.3)  target   16,046,146  dust +0  perm x4.05  auto 12  buys 99  form 3  motifs 6  combos 0  fire 4/2/1/0/0  gold 1,130
+pattern 3 at 17.1 min
+pattern 4 at 22.9 min
+night  4:    9.0 min  lastbuy  95%  (total   24.2)  target  322,933,303  dust +0  perm x6.08  auto 16  buys 145  form 4  motifs 8  combos 3  fire 5/3/2/1/0  gold 5,292
+pattern 5 at 30.8 min
+night  5:   10.8 min  lastbuy  94%  (total   35.0)  target 3,858,769,821  dust +0  perm x9.11  auto 19  buys 184  form 4  motifs 9  combos 4  fire 6/4/4/2/0  gold 19,326
+pattern 6 at 40.9 min
+night  6:   15.3 min  lastbuy  97%  (total   50.3)  target 37,799,124,795  dust +0  perm x13.67  auto 23  buys 223  form 4  motifs 10  combos 6  fire 7/4/4/3/1  gold 35,516
+pattern 7 at 51.8 min
+pattern 8 at 65.5 min
+night  7:   19.3 min  lastbuy  90%  (total   69.6)  target 257,980,489,109  dust +0  perm x20.5  auto 27  buys 253  form 4  motifs 11  combos 6  fire 8/4/4/4/2  gold 267,663
+pattern 9 at 83.3 min
+night  8:   22.9 min  lastbuy  99%  (total   92.6)  target 1,299,892,550,448  dust +0  perm x30.75  auto 29  buys 284  form 5  motifs 13  combos 8  fire 8/4/4/4/3  gold 92,937
+pattern 10 at 101.1 min
+night  9:   25.2 min  lastbuy  94%  (total  117.7)  target 5,298,377,387,770  dust +0  perm x46.13  auto 31  buys 308  form 6  motifs 15  combos 10  fire 8/4/4/4/3  gold 963,541
+pattern 11 at 125.7 min
+night 10:   34.7 min  lastbuy  98%  (total  152.4)  target 16,097,955,853,264  dust +0  perm x69.2  auto 32  buys 324  form 6  motifs 15  combos 10  fire 8/4/4/4/4  gold 524,036
+After 10 min: 256 purchases, longest gap 199.0s
+== Idle ==
+night  1:    1.5 min  lastbuy 100%  (total    1.5)  target        1,140  dust +3  perm x1.95  auto 3  buys 15  form 2  motifs 3  combos 0  fire 1/0/0/0/0  gold 32
+pattern 1 at 7.6 min
+night  2:    7.9 min  lastbuy 100%  (total    9.4)  target      937,443  dust +0  perm x2.93  auto 9  buys 61  form 3  motifs 5  combos 0  fire 3/1/0/0/0  gold 52
+pattern 2 at 13.4 min
+night  3:    8.6 min  lastbuy 100%  (total   18.0)  target   16,045,465  dust +0  perm x4.39  auto 13  buys 106  form 3  motifs 6  combos 0  fire 4/2/2/0/0  gold 84
+pattern 3 at 19.6 min
+pattern 4 at 27.5 min
+night  4:   12.2 min  lastbuy  97%  (total   30.2)  target  322,943,744  dust +0  perm x6.58  auto 17  buys 153  form 4  motifs 8  combos 3  fire 5/4/3/1/0  gold 4,982
+pattern 5 at 39.4 min
+night  5:   16.0 min  lastbuy 100%  (total   46.1)  target 3,859,308,562  dust +0  perm x9.87  auto 21  buys 193  form 4  motifs 9  combos 4  fire 6/4/4/3/1  gold 2,355
+pattern 6 at 54.5 min
+night  6:   25.6 min  lastbuy  94%  (total   71.7)  target 37,796,438,666  dust +0  perm x14.81  auto 26  buys 229  form 4  motifs 10  combos 6  fire 7/4/4/4/2  gold 109,705
+pattern 7 at 72.6 min
+pattern 8 at 96.9 min
+night  7:   37.5 min  lastbuy  94%  (total  109.2)  target 257,946,529,792  dust +0  perm x22.21  auto 30  buys 259  form 4  motifs 11  combos 6  fire 8/4/4/4/3  gold 296,446
+pattern 9 at 128.5 min
+night  8:   40.3 min  lastbuy  90%  (total  149.5)  target 1,299,862,884,578  dust +0  perm x33.32  auto 31  buys 289  form 5  motifs 13  combos 8  fire 8/4/4/4/4  gold 1,186,964
+pattern 10 at 162.8 min
+night  9:   46.8 min  lastbuy  92%  (total  196.3)  target 5,299,351,881,962  dust +0  perm x49.98  auto 34  buys 315  form 6  motifs 15  combos 10  fire 8/4/4/4/4  gold 2,295,358
+pattern 11 at 202.9 min
+pattern 12 at 247.2 min
+night 10:   58.3 min  lastbuy  87%  (total  254.6)  target 16,098,014,281,231  dust +0  perm x74.96  auto 34  buys 334  form 6  motifs 15  combos 10  fire 8/4/4/4/4  gold 4,854,727
+After 10 min: 268 purchases, longest gap 443.6s

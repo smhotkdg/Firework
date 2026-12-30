@@ -29,15 +29,16 @@ namespace Fireworks.EditorTools
         }
 
         /// <summary>보정: 활발한 플레이 기준 밤마다 이 시간(분)이 걸리도록 목표를 잡는다.</summary>
-        static readonly double[] Minutes = { 0, 0, 2.5, 3, 3.5, 3.5, 4, 4, 4.5, 5, 5 };
+        static readonly double[] Minutes = { 0, 0, 5, 7, 9, 11, 13, 15, 17, 19, 22 };
 
         static GameSim Run(Style style, StringBuilder sb, double[] calibrate, GameSim start = null, RunTrace trace = null)
         {
             var sim = start ?? new GameSim();
             sb.AppendLine("== " + style + " ==");
-            long maxTicks = 60L * 60 * 60 * 4; // 4시간
+            long maxTicks = 60L * 60 * 60 * 12; // 12시간
             long nightStart = 0;
-            int buys = 0;
+            int buys = 0, afterTen = 0;
+            long longestGap = 0;
             int k = 0;
             int lastForm = 0;
             long lastBuy = 0;
@@ -49,7 +50,7 @@ namespace Fireworks.EditorTools
             {
                 if (calibrate != null && sim.Night > 1 && sim.Tick - nightStart >= (long)(calibrate[sim.Night] * 3600))
                 {
-                    long t = Nice(sim.Eco.NightCheers);
+                    long t = Nice(sim.Eco.TotalCheers);
                     NightDefs.Target[sim.Night] = t;
                     found.Add(t);
                     sim.GoalReached = true;
@@ -85,6 +86,13 @@ namespace Fireworks.EditorTools
                         if (best == null) break;
                         if (!sim.Eco.TryBuy(best.Id)) throw new System.InvalidOperationException("Purchase failed");
                         trace?.Buy(sim, best.Id);
+                        if (UpgradeDefs.IsWorkshop(best.Id) && sim.Eco.Craft%12==0)
+                            sb.AppendLine($"pattern {sim.Eco.Patterns} at {sim.Tick/3600.0:F1} min");
+                        if (sim.Tick > 36000)
+                        {
+                            longestGap = System.Math.Max(longestGap,sim.Tick-System.Math.Max(lastBuy,36000));
+                            afterTen++;
+                        }
                         lastBuy = sim.Tick;
                         sim.OnPurchased(best.Id);
                         buys++;
@@ -105,6 +113,8 @@ namespace Fireworks.EditorTools
                 }
             }
             if (calibrate != null) { sb.AppendLine("targets: " + string.Join(", ", found)); UpgradeDef.CostTargets = NightDefs.Target; }
+            longestGap = System.Math.Max(longestGap,sim.Tick-System.Math.Max(lastBuy,36000));
+            sb.AppendLine($"After 10 min: {afterTen} purchases, longest gap {longestGap/60.0:F1}s");
             if (!sim.FinalCleared) sb.AppendLine($"stopped at night {sim.Night}, cheers {sim.Eco.NightCheers:#,0} / {sim.NightTarget:#,0}");
             return sim;
         }

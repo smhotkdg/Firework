@@ -21,11 +21,12 @@ namespace Fireworks
 
         void BuildSpecialties()
         {
+            BuildWorkshop();
             var toggle = UiKit.Btn("Specialties",treePanel,Vector2.one,Vector2.one,
                 new Vector2(-268,-26),new Vector2(250,50),"",21,out specialtyToggle);
             UiKit.Pigment(toggle.image,Mats.Hex("#DAEAE2"));
             UiKit.Pigment(specialtyToggle,PurchaseInk);
-            toggle.onClick.AddListener(() => { specialtyOpen = !specialtyOpen; hovered = null; });
+            toggle.onClick.AddListener(() => { workshopOpen = false; specialtyOpen = !specialtyOpen; hovered = null; });
             specialtyPanel = UiKit.Rect("SpecialtyPage",treePanel,Center,Center,new Vector2(0,-40),new Vector2(1600,760));
             for (int i=0;i<3;i++)
             {
@@ -56,7 +57,7 @@ namespace Fireworks
                     UiKit.Pigment(prices[k],QuietInk);
                     if (i == 0)
                         UiKit.Label("Opening",specialtyPanel,Center,Center,new Vector2(-363+327*col,345),
-                            new Vector2(300,38),21,TextAnchor.MiddleCenter,Color.white).text = def.UnlockNight+"번째 밤부터";
+                            new Vector2(300,38),21,TextAnchor.MiddleCenter,Color.white).text = "누적 환호 "+UiKit.Short(NightDefs.UnlockAt(def.UnlockNight));
                 }
             }
             UiKit.Label("Rules",specialtyPanel,Center,Center,new Vector2(0,-354),new Vector2(1560,48),
@@ -70,8 +71,11 @@ namespace Fireworks
             for (int k=0;k<perks.Length;k++) if (eco.CanBuy(UpgradeId.OrbitReach+k)) available++;
             specialtyToggle.text = specialtyOpen ? "←  불꽃 나무" :
                 available > 0 ? $"주력 심화   +{available}  ›" : "주력 심화   ›";
-            treeArea.gameObject.SetActive(!specialtyOpen);
+            treeArea.gameObject.SetActive(!specialtyOpen && !workshopOpen);
+            workshop.gameObject.SetActive(workshopOpen);
             specialtyPanel.gameObject.SetActive(specialtyOpen);
+            RefreshWorkshop(eco);
+            if (workshopOpen) return true;
             if (!specialtyOpen) return false;
             tooltip.gameObject.SetActive(false);
             routeButton.gameObject.SetActive(false);
@@ -99,8 +103,8 @@ namespace Fireworks
                 perks[k].image.color = open ? Color.Lerp(Color.white,inks[k/4],lv>0?.17f:.06f) : new Color(.87f,.87f,.87f);
                 titles[k].text = $"{d.Name}   {lv}/{d.Max}";
                 prices[k].color = can ? PurchaseInk : open && !eco.IsMaxed(id) ? ShortfallInk : QuietInk;
-                prices[k].text = lv == d.Max ? "완성" : eco.Night < d.UnlockNight ? d.UnlockNight+"번째 밤에 열림" :
-                    !open ? UpgradeDefs.Get(d.Parents[0]).Name+" 필요" : eco.IsMaxed(id) ? d.NightOfLevel(lv)+"번째 밤에 다음 단계" :
+                prices[k].text = lv == d.Max ? "완성" : eco.Standing < d.UnlockNight ? UiKit.Short(NightDefs.UnlockAt(d.UnlockNight)-eco.TotalCheers)+" 환호 남음" :
+                    !open ? UpgradeDefs.Get(d.Parents[0]).Name+" 필요" : eco.IsMaxed(id) ? "누적 "+UiKit.Short(NightDefs.UnlockAt(d.NightOfLevel(lv)))+" 환호" :
                     can ? UiKit.Num(eco.NextCost(id))+"금으로 강화" : UiKit.Num(eco.NextCost(id)-eco.Gold)+"금 부족";
             }
             return true;

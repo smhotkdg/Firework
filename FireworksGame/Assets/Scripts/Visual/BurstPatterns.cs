@@ -32,6 +32,40 @@ namespace Fireworks
             return d.normalized;
         }
 
+        // Secondary, hand-fired silhouettes. Sample the curves without consuming the shell RNG.
+        void WorkshopPattern(Vector3 center, float radius, int pattern, float flash)
+        {
+            int n = 48 + 4*pattern;
+            const float tau = 2*Mathf.PI;
+            for (int i=0;i<n;i++)
+            {
+                float t = (float)i/n, a = t*tau;
+                float x = Mathf.Cos(a), y = Mathf.Sin(a), side = i%2==0 ? 1 : -1;
+                var ray = new Vector2(x,y);
+                Vector2 v;
+                switch (pattern)
+                {
+                    case 1: v = new Vector2(.72f*x + .28f*Mathf.Abs(x),y); break;
+                    case 2: v = new Vector2(1.25f*Mathf.Cos(2*a),.32f*Mathf.Sin(2*a)+side*.33f); break;
+                    case 3: v = ray*(.22f+.85f*Mathf.Abs(Mathf.Sin(2*a))); break;
+                    case 4: v = new Vector2(Mathf.Cos(2*a),Mathf.Sin(2*a))*side*(.2f+t); break;
+                    case 5: v = new Vector2(2.6f*t-1.3f,.45f*Mathf.Sin(3*a)+.22f*side); break;
+                    case 6: v = ray*(.24f+.95f*Mathf.Pow(Mathf.Abs(Mathf.Cos(3*a)),4)); break;
+                    case 7: v = ray*(.85f+.33f*Mathf.Cos(8*a)); break;
+                    case 8: v = ray*(.45f+.14f*Mathf.Cos(5*a))+new Vector2(.68f,.28f)*side; break;
+                    case 9: v = new Vector2((i%9-4)*.29f,1.2f-2*t+.22f*Mathf.Sin(i%9)); break;
+                    case 10: v = new Vector2(2.3f*t-1.15f,.36f+.5f*Mathf.Cos(4*a)+.35f*side); break;
+                    case 11: v = new Vector2(x,1.2f*y)*(.65f+.53f*Mathf.Sin(5*a)); break;
+                    default: v = new Vector2(2.7f*t-1.35f,.62f*Mathf.Sin(2*a)+.24f*side+.18f*Mathf.Cos(5*a)); break;
+                }
+                var hue = Color.HSVToRGB(Mathf.Repeat(.08f*pattern+t*(pattern==12 ? 1f : .17f),1),.68f,1);
+                AddStar(new Star { p0=center, v0=(Vector3)v*radius*3.25f, k=2.1f,
+                    vt = pattern==9 ? Vector3.down*radius*1.6f : Vector3.zero,
+                    birth=Now+.49f+.21f*t, life=1.32f, trail=.12f, w=2.75f, inten=3.2f*flash,
+                    c0=Lin(hue), c1=Lin(Color.white), flags=FHot });
+            }
+        }
+
         void Signature(Vector3 center, float radius, BurstLook look, float flash)
         {
             if (look.Echo)
@@ -130,6 +164,8 @@ namespace Fireworks
         {
             brng = new System.Random(seed);
             Signature(c, R, look, flash);
+            if (look.Pattern > 0 && flash >= .5f && starCount < 12000)
+                WorkshopPattern(c,R,look.Pattern,flash);
             if (look.Rays > 0 && look.M1 == Motif.None && look.M2 == Motif.None &&
                 !look.Split && !look.Crown && look.Form < 4)
             {

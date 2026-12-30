@@ -15,6 +15,7 @@ namespace Fireworks
         public double Perm;
         public int MotifCount;
         public int ComboCount;
+        public int Pattern;
         public int RadiusLevel => L[(int)UpgradeId.Radius];
         public int ValueLevel => L[(int)UpgradeId.Value];
         public int Get(UpgradeId id) => L[(int)id];
@@ -197,7 +198,7 @@ namespace Fireworks
                 FinaleReward = r;
                 FinaleStyle = Eco.Style;
             }
-            else { Night++; Eco.KeepOldGoal = false; }
+            else { Night++; Eco.KeepOldGoal = false; Eco.CarriedGoal = 0; }
             Eco.NightCheers = 0;
             GoalReached = false;
             Chain.Clear();
@@ -331,7 +332,7 @@ namespace Fireworks
         public static int WindowTicksFor(ShellType shell) => Rules.BaseWindowTicks + ShellDefs.WindowBonusTicks(shell);
         public static int WindowTicksFor(ShellType shell, ShotSnapshot snap) => WindowTicksFor(shell) + Skills.WindowBonusTicks(snap.L) + 12 * Specialty.Level(snap, UpgradeId.RainDrift);
 
-        public ShotSnapshot CurrentSnapshot() => new ShotSnapshot { Style = Eco.Style, L = (int[])Eco.Levels.Clone() };
+        public ShotSnapshot CurrentSnapshot() => new ShotSnapshot { Style = Eco.Style, Pattern = Eco.Pattern, L = (int[])Eco.Levels.Clone() };
 
         /// <summary>손 발사 (버튼 하나): 색은 저절로 번갈아 바뀐다.</summary>
         public PendingShot TryFireManual(double u, double v) => TryFireManual(NextManualShell(), u, v);
@@ -601,7 +602,9 @@ namespace Fireworks
             double J = jackpot ? Skills.JackpotMult(s.Snap.L) : 1.0;
             bool petalHit = Petals != null && Petals.TryCatch(s);
             double mult = C * D * G * F * R * J * (petalHit ? 2 : 1)
-                * Specialty.Bonus(s.Snap, s.Manual, res.N, D > 1);
+                * Specialty.Bonus(s.Snap, s.Manual, res.N, D > 1)
+                * (1 + .03*s.Snap.Get(UpgradeId.Prism)
+                    + (s.Manual ? .055*s.Snap.Get(UpgradeId.CometDust) : .05*s.Snap.Get(UpgradeId.Chorus)));
             long units = (long)Math.Round(B * A * mult * 1000) + pendingMilliCheers;
             long cheers = units / 1000;
             pendingMilliCheers = units % 1000;
@@ -666,12 +669,12 @@ namespace Fireworks
                     if (Eco.Levels[(int)UpgradeId.Petals] == 0)
                     {
                         Eco.GrantFreeLevel(UpgradeId.Petals);
-                        Notice?.Invoke("첫 밤 선물 · 꽃잎 수 1단계");
+                        Notice?.Invoke("첫 공연 선물 · 꽃잎 수 1단계");
                     }
                     else
                     {
                         Eco.Gold += 30;
-                        Notice?.Invoke("첫 밤 선물 · 금화 30");
+                        Notice?.Invoke("첫 공연 선물 · 금화 30");
                     }
                 }
                 GoalReachedEvent?.Invoke();

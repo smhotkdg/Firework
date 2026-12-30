@@ -503,7 +503,7 @@ namespace Fireworks
             SetLv(UpgradeId.Mat, 1);
             SetLv(UpgradeId.Ignite, 5);
             e.Gold = 1000000000000000L;
-            e.AddCheers(1200);
+            e.AddCheers(2_500_000_000_000L);
             gc.Sim.CyanUnlocked = true;
             bool ok = true;
             bool Fits(string path)
@@ -530,6 +530,15 @@ namespace Fireworks
                     hud.Banner("5연쇄!", "×2.5  ·  최고 배율", UiKit.Mint, 1f);
                     yield return new WaitForSeconds(0.18f);
                     Canvas.ForceUpdateCanvases();
+                    var counters = root.Find("TopLeft").GetComponentsInChildren<Text>();
+                    ok &= counters.Length >= 4;
+                    foreach (var a in counters)
+                        foreach (var b in counters)
+                            if (a != b && a.text.Length>0 && b.text.Length>0 && ScreenBounds(a.transform).Overlaps(ScreenBounds(b.transform)))
+                            {
+                                log.WriteLine($"Overlap {a.name} {b.name}");
+                                ok = false;
+                            }
                     var ring = root.Find("Reticle");
                     Vector2 point = ring.position;
                     ok &= ring.gameObject.activeInHierarchy && !root.Find("Toast").GetComponent<Text>().enabled;
@@ -573,7 +582,18 @@ namespace Fireworks
             yield return null;
             ok &= e.Levels[(int)UpgradeId.GoldStalls] == 1 && e.Style == PathStyle.Gold;
             Shot("specialties");
-            ok &= ClickButton("Specialties");
+            for (int i=0;i<4;i++) SetLv(UpgradeId.Prism+i, i==0 ? 23 : 24);
+            ok &= ClickButton("Workshop");
+            yield return null;
+            yield return null;
+            ok &= ClickButton("Prism");
+            yield return null;
+            ok &= e.Patterns == 8 && ClickButton("Pattern1");
+            yield return null;
+            ok &= e.ChosenPattern==1;
+            ok &= !ScreenBounds(root.Find("Tree/Gold")).Overlaps(ScreenBounds(root.Find("Tree/Coin")));
+            Shot("workshop");
+            ok &= ClickButton("Workshop");
             yield return null;
             ok &= hud.DrawerOpen && ClickButton("Close");
             yield return null;
@@ -666,8 +686,30 @@ namespace Fireworks
             Application.Quit(ok ? 0 : 1);
         }
 
+        IEnumerator WorkshopReview()
+        {
+            yield return new WaitForSeconds(.6f);
+            var e = gc.Sim.Eco;
+            gc.Sim.Night = 10;
+            e.AddCheers(18_000_000_000_000L);
+            for (int i=0;i<4;i++) SetLv(UpgradeId.Prism+i,36);
+            bool ok = e.Patterns == 12;
+            foreach (int p in new[] { 1, 4, 6, 11, 12 })
+            {
+                ok &= e.SelectPattern(p);
+                yield return Fire(ShellType.Red,.5f,.55f);
+                yield return new WaitForSeconds(1.95f);
+                Shot("pattern"+p);
+                yield return new WaitForSeconds(1.6f);
+            }
+            log.WriteLine(ok ? "WORKSHOP PASS" : "WORKSHOP FAIL");
+            log.Close();
+            Application.Quit(ok ? 0 : 1);
+        }
+
         IEnumerator Run()
         {
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-fwcraft") >= 0) { yield return WorkshopReview(); yield break; }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-fwpier") >= 0) { yield return PierReview(); yield break; }
             if (FestivalSave.Lake) { yield return LakeReview(); yield break; }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-fwlayout") >= 0) { yield return LayoutReview(); yield break; }
