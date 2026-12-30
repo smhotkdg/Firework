@@ -80,11 +80,16 @@ namespace Fireworks
             if(!FestivalSave.Lake){Spring=Root.gameObject.AddComponent<SpringBank>();Spring.Plant(Camera.main);}
         }
 
+        Material springSky;
+        public void Tint(ShellType shell)
+        {
+            if(springSky)springSky.SetColor("_SkyHorizon",Color.Lerp(Mats.Hex("#7A5684"),ShellDefs.MainColor(shell),.14f));
+        }
         void BuildSky()
         {
             var mb = new MeshBuilder();
             mb.Sphere(Vector3.zero, Vector3.one * 1000f, 48, Color.white);
-            var mat = new Material(Shader.Find("FW/Sky"));
+            var mat = springSky = new Material(Shader.Find("FW/Sky"));
             // SetColor 는 선형 색공간에서 자동으로 변환하므로 sRGB 값을 그대로 넘긴다
             mat.SetColor("_SkyZenith", Mats.Hex("#101735"));
             mat.SetColor("_SkyHorizon", Mats.Hex("#7A5684"));

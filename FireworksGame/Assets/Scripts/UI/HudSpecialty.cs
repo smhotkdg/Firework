@@ -24,6 +24,7 @@ namespace Fireworks
 
         static Vector2 TreePosition(UpgradeId id)
         {
+            if (id>UpgradeId.Bouquet) return new Vector2(UpgradeDefs.Get(id).X,UpgradeDefs.Get(id).Y);
             if (UpgradeDefs.IsShow(id))
             {
                 int k = id-UpgradeId.Saturn;
@@ -90,7 +91,7 @@ namespace Fireworks
 
         static readonly string[] shortNames = { "궤도","별잇기","교차환","천구","빗여운","소나기","장막","쌍폭포",
             "장터","꽃지기","잔치","화관","조색","혜성","합주","장인" };
-        static string TreeName(UpgradeDef d) => d.Id==UpgradeId.Crossing ? "엇혜성" : d.Id < UpgradeId.OrbitReach || UpgradeDefs.IsShow(d.Id) ? d.Short : shortNames[d.Id-UpgradeId.OrbitReach];
+        static string TreeName(UpgradeDef d) => d.Id==UpgradeId.Crossing ? "엇혜성" : d.Spring || d.Id < UpgradeId.OrbitReach || UpgradeDefs.IsShow(d.Id) ? d.Short : shortNames[d.Id-UpgradeId.OrbitReach];
         static long NextUnlock(UpgradeDef d,int lv) => UpgradeDefs.IsWorkshop(d.Id) ?
             Economy.WorkshopGoal(lv) : NightDefs.UnlockAt(d.NightOfLevel(lv));
     }

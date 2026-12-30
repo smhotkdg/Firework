@@ -201,7 +201,7 @@ namespace Fireworks
             switch (shell)
             {
                 case ShellType.Cyan: Ring(c, R, look); break;
-                default: Peony(c, R, look); break;
+                default: Peony(c, R, look, main, shell==ShellType.Rainbow); break;
             }
             bDensity = density;
             ApplyForm(shell, c, R, look);
@@ -215,9 +215,17 @@ namespace Fireworks
             });
         }
 
-        void Peony(Vector3 c, float R, BurstLook L)
+        public void SnowBloom(Vector3 c,float radius,BurstLook look,int seed)
         {
-            var red = ShellDefs.MainColor(ShellType.Red);
+            brng=new System.Random(seed);
+            modInten=.6f;
+            bDensity=.7f;
+            Peony(c,radius,look,Color.white,false);
+            modInten=bDensity=1;
+        }
+
+        void Peony(Vector3 c, float R, BurstLook L,Color red,bool rainbow)
+        {
             const float k = 2.4f;
             int n = Dn(36 + 22 * L.Petals);
             float trail = (0.2f + 0.075f * L.Trail) * (L.Form >= 1 ? 1.25f : 1f);
@@ -231,6 +239,7 @@ namespace Fireworks
             float emberChance = 0.08f + 0.05f * L.Trail;
             for (int i = 0; i < n; i++)
             {
+                if(rainbow)c0=Lin(Color.HSVToRGB((i*.618f)%1,.75f,1));
                 var d = Fib(i, n, 0.12f, brng);
                 float sp = R * k * BR(0.95f, 1.05f);
                 var s = new Star

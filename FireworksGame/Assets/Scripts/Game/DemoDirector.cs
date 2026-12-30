@@ -765,8 +765,38 @@ namespace Fireworks
             Application.Quit(ok ? 0 : 1);
         }
 
+        IEnumerator SpringTrial()
+        {
+            var sim=gc.Sim;
+            sim.Night=10;
+            var e=sim.Eco;
+            e.TotalCheers=NightDefs.UnlockAt(10)+53;
+            e.NightCheers=53;
+            e.Gold=1000000000;
+            foreach(var d in UpgradeDefs.All)
+                if(d.Id!=UpgradeId.AutoLauncher)SetLv(d.Id,1);
+            e.Equip(UpgradeId.Cycle);
+            gc.Buy(UpgradeId.AutoLauncher);
+            yield return new WaitForSeconds(.3f);
+            sim.TryFireManual(ShellType.Pink,.45,.54);
+            yield return new WaitForSeconds(.85f);
+            Shot("stage");
+            hud.OpenDrawer(true);
+            yield return new WaitForSeconds(.6f);
+            Shot("tree");
+            yield return null;
+            log.WriteLine("SPRING PASS");
+            log.Close();
+            Application.Quit(0);
+        }
+
         IEnumerator Run()
         {
+            if(Array.IndexOf(Environment.GetCommandLineArgs(),"-fwspring")>=0)
+            {
+                yield return SpringTrial();
+                yield break;
+            }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-fwshows") >= 0) { yield return ShowReview(); yield break; }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-fwcraft") >= 0) { yield return WorkshopReview(); yield break; }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-fwpier") >= 0) { yield return PierReview(); yield break; }

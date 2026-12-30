@@ -75,6 +75,7 @@ namespace Fireworks
             Panel(0,-102,416,414,Ivory);
             tipTitle=Type("Name",side,new Vector2(0,52),new Vector2(350,60),"",36,Rose,TextAnchor.MiddleLeft,true);
             tipBody=Type("Effect",side,new Vector2(0,-68),new Vector2(350,170),"",23,Ink,TextAnchor.UpperLeft);
+            tipBody.horizontalOverflow=HorizontalWrapMode.Wrap;
             tipCost=Type("Price",side,new Vector2(0,-183),new Vector2(360,58),"",21,Grey,TextAnchor.MiddleLeft);
             buyFlower=ActionButton("Purchase",side,new Vector2(0,-256),new Vector2(358,66),"꽃 피우기",Rose,Ivory,()=>Purchase(selected));
             treeGuide=Type("Sub",left,new Vector2(0,480),new Vector2(610,56),"",22,Grey,TextAnchor.MiddleLeft);
@@ -135,7 +136,7 @@ namespace Fireworks
             var id=v.def.Id;
             if(repeat || (v.prior>0 && Switchable(id)))Purchase(v);
         }
-        bool Switchable(UpgradeId id)=>Economy.StyleFor(id)!=PathStyle.None || UpgradeDefs.IsShow(id);
+        bool Switchable(UpgradeId id)=>UpgradeDefs.Get(id).Selectable || Economy.StyleFor(id)!=PathStyle.None || UpgradeDefs.IsShow(id);
         void Purchase(NodeView v)
         {
             if(v==null || v.state<2 || !lastEco.IsOpen(v.def.Id))return;
@@ -164,6 +165,7 @@ namespace Fireworks
         }
         string Effect(UpgradeDef d,int lv)
         {
+            if(d.Spring)return d.Region+"  ·  "+d.Kind+"\n"+d.Effect;
             if (UpgradeDefs.IsShow(d.Id))
             {
                 string how = lv==0 ? "구매하면 해당 주력으로 전환됩니다." : "클릭해 고정 · 다시 클릭하면 이 주력의 연출을 순서대로 발사";
@@ -196,12 +198,14 @@ namespace Fireworks
             bool switchable=lv>0 && Switchable(d.Id);
             bool can=e.CanBuy(d.Id);
             long cost=e.IsMaxed(d.Id) ? 0 : e.NextCost(d.Id);
-            tipCost.text=switchable ? "무료로 변경할 수 있어요" : lv>=d.Max ? "활짝 피었어요" :
+            tipCost.text=d.Kind==BudKind.과제 && lv==0 ? "달성하면 무료로 피워요" : switchable ? "무료로 변경할 수 있어요" : lv>=d.Max ? "활짝 피었어요" :
                 lv>=e.CapOf(d.Id) ? "다음 단계  ·  환호 "+UiKit.Short(NextUnlock(d,lv)) :
                 can ? "피우면 "+UiKit.Short(e.Gold-cost)+"냥이 남아요" : UiKit.Short(cost-e.Gold)+"냥 부족";
             buyFlower.interactable=can||switchable;
             buyFlower.GetComponentInChildren<Text>().text=switchable ?
+                d.Selectable ? (e.Enabled(d.Id) ? (d.Kind==BudKind.병풍 ? "접기" : "선택 중") : "선택하기") :
                 (UpgradeDefs.IsShow(d.Id) ? (e.PinnedShow==UpgradeDefs.ShowNumber(d.Id) ? "순환하기":"연출 고정"):"주력으로 쓰기") :
+                d.Kind==BudKind.과제 && lv==0 ? (can ? "과제 완료" : "진행  "+e.Spring.progress[(int)d.Id]+" / "+e.Required(d.Id)) :
                 cost>0 ? UiKit.Short(cost)+"냥으로 꽃 피우기" : lv>=d.Max ? "보유 중" : "다음 단계 기다리기";
         }
 
@@ -260,9 +264,14 @@ namespace Fireworks
                 n.selection.enabled=selected==n || hovered==n;
                 n.bloom.enabled=paid&&d.Id!=UpgradeId.Petals;
                 n.label.rectTransform.anchoredPosition=new Vector2(0,-61);
-                n.label.enabled=!bud && treeArea.localScale.x>=.74f;
+                bool far=treeArea.localScale.x<.74f;
+                bool title=d.Spring && UpgradeDefs.All[(int)d.Id-1].Region!=d.Region;
+                n.label.enabled=!bud && (!far || title);
+                n.label.fontSize=far ? 40 : 20;
+                n.label.fontStyle=far ? FontStyle.Bold : FontStyle.Normal;
                 string value=paid ? (d.Max>1?n.prior+"/"+d.Max:"") : UiKit.Short(eco.NextCost(d.Id))+"냥";
-                n.label.text=bud?"":TreeName(d)+"  "+value;
+                n.label.text=bud?"":far ? d.Region : TreeName(d)+(d.Spring ? "\n" : "  ")+
+                    (d.Selectable && paid ? (eco.Enabled(d.Id) ? "선택 중" : "대기") : value);
                 if(n.bloom.enabled)
                 {
                     n.bloom.rectTransform.localScale=Vector2.one*(1+.24f*Mathf.Sin((int)d.Id));

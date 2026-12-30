@@ -12,6 +12,7 @@ namespace Fireworks
         public int version = 1;
         public int night, cleared, dust, jackpots, manualShots, pattern, pinnedShow;
         public long total, cheers, gold, remainder, utc, carriedGoal;
+        public SpringState spring;
         public int[] levels, gifts, pendingForms;
         public Motif[] motifs;
         public PathStyle style;
@@ -33,7 +34,7 @@ namespace Fireworks
             return new FestivalSave {
                 night = sim.Night, pattern = e.ChosenPattern, pinnedShow = e.PinnedShow, keepOldGoal = e.KeepOldGoal, carriedGoal = e.CarriedGoal, cleared = sim.NightsCleared, dust = sim.Stardust, jackpots = sim.JackpotCount, manualShots = sim.ManualShots,
                 total = e.TotalCheers, cheers = e.NightCheers, gold = e.Gold, remainder = e.Remainder,
-                levels = (int[])e.Levels.Clone(), gifts = (int[])e.Gifts.Clone(), motifs = sim.Motifs.ToArray(),
+                spring = e.Spring.Copy(), levels = (int[])e.Levels.Clone(), gifts = (int[])e.Gifts.Clone(), motifs = sim.Motifs.ToArray(),
                 style = e.Style, final = sim.FinalCleared, firstGift = sim.FirstCompletionGranted,
                 finaleReward = sim.FinaleReward, finaleStyle = sim.FinaleStyle,
                 pendingNight = pending, pendingForms = forms, utc = DateTime.UtcNow.Ticks
@@ -70,6 +71,11 @@ namespace Fireworks
                 FinaleReward = finaleReward, FinaleStyle = finaleReward.Final ? finaleStyle : style };
             var e = sim.Eco;
             Array.Copy(levels, e.Levels, levels.Length);
+            if(spring!=null)
+            {
+                spring.Validate(e);
+                e.Spring=spring.Copy();
+            }
             Array.Copy(gifts, e.Gifts, gifts.Length);
             e.Style = style;
             if (!e.RestoreShow(pinnedShow)) throw new InvalidDataException("보유하지 않은 연출");
@@ -110,7 +116,12 @@ namespace Fireworks
             Capture(new GameSim()).WriteTo(path);
         }
 
-        public void Write() => WriteTo(FileName);
+        public void Write()
+        {
+            if (!Playtest && File.Exists(FileName) && !File.Exists(FileName+".preSpring"))
+                File.Copy(FileName, FileName+".preSpring");
+            WriteTo(FileName);
+        }
 
         public void WriteTo(string path)
         {

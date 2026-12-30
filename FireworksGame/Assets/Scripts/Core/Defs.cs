@@ -53,13 +53,19 @@ namespace Fireworks
         Saturn, Binary, Helix, Eclipse,
         Fountain, Curtain, Crossing, Waterfall,
         Daisy, Palm, Peony, Bouquet,
+        Sakura, Bleed, Wash, Bridge, Mirror, Solo, Cycle, Trinity, Aurora, Recall, Big, Beat, Tempo, Ripple, High, Refund, Ember, Last,
     }
 
     /// <summary>나무의 네 갈래. 색과 방향이 갈래를 알려 준다.</summary>
     public enum Branch { Bloom = 0, Value = 1, Chain = 2, Auto = 3, Fire = 4 }
 
+    public enum BudKind { 성장, 규칙, 융합, 갈림, 병풍, 과제, 연출 }
     public sealed class UpgradeDef
     {
+        public BudKind Kind;
+        public string Region, Effect;
+        public bool Spring => Region!=null;
+        public bool Selectable => Kind==BudKind.갈림 || Kind==BudKind.병풍;
         public UpgradeId Id;
         public string Name;
         public string Short;          // 나무 칸 안의 짧은 이름
@@ -117,6 +123,13 @@ namespace Fireworks
 
     public static class UpgradeDefs
     {
+        static UpgradeDef Bud(UpgradeId id,string region,string name,BudKind kind,int rank,int max,int price,
+            int x,int y,string effect,params UpgradeId[] parents) => new UpgradeDef {
+                Id=id, Name=name, Short=name.Replace(" ",""), Region=region, Kind=kind, Effect=effect,
+                UnlockNight=rank, First=kind==BudKind.과제 ? 0 : price, Max=max, Rate=1.75, Parents=parents,
+                X=x, Y=y, Branch=x<0 ? Branch.Bloom : Branch.Fire
+            };
+
         public static bool IsSpecialty(UpgradeId id) => id >= UpgradeId.OrbitReach && id <= UpgradeId.GoldNova;
         public static bool IsWorkshop(UpgradeId id) => id >= UpgradeId.Prism && id <= UpgradeId.Craftsmen;
         public static bool IsShow(UpgradeId id) => id >= UpgradeId.Saturn && id <= UpgradeId.Bouquet;
@@ -197,6 +210,24 @@ namespace Fireworks
             Show(UpgradeId.Palm, "황금 야자", "야자", UpgradeId.Daisy, 3, 650),
             Show(UpgradeId.Peony, "겹모란", "모란", UpgradeId.Palm, 5, 5500),
             Show(UpgradeId.Bouquet, "꽃다발", "꽃다발", UpgradeId.Peony, 8, 65000),
+            Bud(UpgradeId.Sakura, "단청", "분홍 겹벚꽃", BudKind.규칙, 3, 1, 120, -1230, 1290, "분홍 탄 해금. 0.6초 뒤 같은 자리에서 한 번 더 피고 연쇄가 1 늘어난다", UpgradeId.Cyan),
+            Bud(UpgradeId.Bleed, "단청", "물감 번짐", BudKind.성장, 3, 5, 120, -1230, 1445, "다른 색을 이을 때 배율 +0.1", UpgradeId.Sakura),
+            Bud(UpgradeId.Wash, "단청", "수채 하늘", BudKind.연출, 3, 1, 120, -1415, 1310, "최근에 터진 색이 밤하늘에 옅게 번져 남는다", UpgradeId.Sakura),
+            Bud(UpgradeId.Bridge, "단청", "금빛 다리", BudKind.규칙, 4, 1, 320, -1415, 1465, "금색 탄 해금. 점수는 절반이지만 다음 꽃을 두 배 오래 기다린다", UpgradeId.Bleed),
+            Bud(UpgradeId.Mirror, "단청", "보라 거울", BudKind.규칙, 4, 1, 320, -1600, 1330, "보라 탄 해금. 직전 꽃이 받은 색 보너스를 복사한다", UpgradeId.Bleed),
+            Bud(UpgradeId.Solo, "단청", "단색 고집", BudKind.갈림, 4, 1, 320, -1600, 1485, "같은 색을 5발씩 묶어 쏘고, 다섯 번째 발은 점수 3배", UpgradeId.Bleed),
+            Bud(UpgradeId.Cycle, "단청", "무지개 순환", BudKind.갈림, 4, 1, 320, -1785, 1350, "매 발 색이 바뀌고, 다른 색이 이어질수록 +10%씩 쌓인다", UpgradeId.Bleed),
+            Bud(UpgradeId.Trinity, "단청", "삼원색", BudKind.규칙, 5, 1, 850, -1785, 1505, "한 연쇄에 세 가지 색이 모이면 흰 대형 꽃이 덤으로 핀다", UpgradeId.Bridge, UpgradeId.Mirror),
+            Bud(UpgradeId.Aurora, "단청", "오로라", BudKind.규칙, 6, 1, 2200, -1970, 1370, "10발마다 무지개 탄. 어떤 색과 만나도 다른 색으로 친다", UpgradeId.Trinity),
+            Bud(UpgradeId.Recall, "단청", "색 기억", BudKind.과제, 6, 1, 2200, -1970, 1525, "한 연쇄에 다섯 색을 담으면 열림. 자동 발사대가 그 색 순서를 따라 쏜다", UpgradeId.Aurora),
+            Bud(UpgradeId.Big, "장단", "큰 탄", BudKind.규칙, 3, 1, 120, 440, 1290, "오른쪽 버튼으로 장전된 탄을 모두 한 발에 담는다. 담은 수만큼 커진다", UpgradeId.Magazine),
+            Bud(UpgradeId.Beat, "장단", "정박", BudKind.규칙, 3, 1, 120, 440, 1445, "앞 꽃이 피는 순간에 맞춰 쏘면 환호 +30%", UpgradeId.Ignite),
+            Bud(UpgradeId.Tempo, "장단", "박자 감각", BudKind.성장, 3, 5, 120, 625, 1310, "정박으로 인정하는 시간 +0.02초", UpgradeId.Beat),
+            Bud(UpgradeId.Ripple, "장단", "물 위 꽃", BudKind.갈림, 4, 1, 320, 625, 1465, "낮은 하늘에서 피면 수면에 비친 꽃도 연쇄에 들어간다", UpgradeId.Beat),
+            Bud(UpgradeId.High, "장단", "높은 꽃", BudKind.갈림, 4, 1, 320, 810, 1330, "높은 하늘에서 피면 크기와 연결 거리가 커진다", UpgradeId.Beat),
+            Bud(UpgradeId.Refund, "장단", "되쏘기", BudKind.규칙, 6, 1, 2200, 810, 1485, "5연쇄 이상이 끊기면 바로 한 발을 돌려받는다. 10초마다 한 번", UpgradeId.Big),
+            Bud(UpgradeId.Ember, "장단", "불씨 저장", BudKind.성장, 6, 4, 2200, 995, 1350, "쉬는 동안 폭주 게이지가 덜 식는다", UpgradeId.Tempo),
+            Bud(UpgradeId.Last, "장단", "마지막 한 발", BudKind.과제, 6, 1, 2200, 995, 1505, "직접 12연쇄를 만들면 열림. 폭주가 끝날 때 대형 꽃이 저절로 터진다", UpgradeId.Refund),
         };
 
         static UpgradeDefs()

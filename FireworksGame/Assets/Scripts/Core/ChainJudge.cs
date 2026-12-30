@@ -20,11 +20,13 @@ namespace Fireworks
         public sealed class Bundle
         {
             public int Id;
-            public int Count;
+            public int Count, ManualCount, Streak;
+            public readonly List<ShellType> Colors=new List<ShellType>(6);
         }
 
         public struct Resolution
         {
+            public Bundle Group;
             public Node Parent;       // null이면 새 묶음
             public int BundleId;
             public int N;             // 묶음 안 주꽃 총 개수
@@ -67,12 +69,12 @@ namespace Fireworks
             return best;
         }
 
-        public Resolution Resolve(int id, long tick, double u, double v, ShellType shell, double connectDist, int windowTicks)
+        public Resolution Resolve(int id, long tick, double u, double v, ShellType shell, double connectDist, int windowTicks, bool repeat=false)
         {
             var r = new Resolution();
             var parent = FindParent(tick, u, v, connectDist, out double d);
             r.Distance = d;
-            if (parent != null && parent.Shell == shell && d < Rules.SameSpotDistance)
+            if (!repeat && parent != null && parent.Shell == shell && d < Rules.SameSpotDistance)
             {
                 parent = null;
                 r.SameSpot = true;
@@ -90,6 +92,7 @@ namespace Fireworks
             }
             b.Count++;
 
+            r.Group = b;
             r.Parent = parent;
             r.BundleId = b.Id;
             r.N = b.Count;
@@ -115,6 +118,13 @@ namespace Fireworks
                 foreach (var kv in bundles) if (!live.Contains(kv.Key)) dead.Add(kv.Key);
                 foreach (var k in dead) bundles.Remove(k);
             }
+        }
+
+        public bool Broken(Node node,long tick)
+        {
+            if(!bundles.TryGetValue(node.BundleId,out var b) || b.Count<5)return false;
+            foreach(var n in active)if(n.BundleId==node.BundleId && n.ExpireTick>=tick)return false;
+            return true;
         }
 
         public void Clear()

@@ -33,6 +33,9 @@ namespace Fireworks
         public bool Manual;
         public ShotSnapshot Snap;
         /// <summary>손으로 쏜 발의 세기: 자동 공연이 커질수록 함께 커진다 (발사 순간 고정).</summary>
+        public int Packed=1;
+        public float Size=1;
+        public bool Secondary;
         public double ManualPower = 1.0;
         /// <summary>연발의 몇 번째 발인지 (0 = 방아쇠를 당긴 첫 발).</summary>
         public int VolleyIndex;
@@ -75,7 +78,7 @@ namespace Fireworks
         public bool Final;          // 마지막 밤을 마쳤다
     }
 
-    public sealed class GameSim
+    public sealed partial class GameSim
     {
         public PetalRound Petals;
         public long Tick { get; private set; }
@@ -315,7 +318,7 @@ namespace Fireworks
         void StepHeat()
         {
             if (InFrenzy) return;
-            if (Tick - lastManualLaunchTick > 40 && Heat > 0) Heat = Math.Max(0, Heat - 5.0 / Rules.TickRate);
+            if (Tick - lastManualLaunchTick > 40 && Heat > 0) Heat = Math.Max(0, Heat - 5.0 / (1+.35*Eco.Level(UpgradeId.Ember)) / Rules.TickRate);
             if (FrenzyUnlocked && Heat >= Rules.HeatMax)
             {
                 Heat = 0;
@@ -329,6 +332,10 @@ namespace Fireworks
             switch (s)
             {
                 case ShellType.Red: return true;
+                case ShellType.Pink: return Eco.Enabled(UpgradeId.Sakura);
+                case ShellType.Gold: return Eco.Enabled(UpgradeId.Bridge);
+                case ShellType.Purple: return Eco.Enabled(UpgradeId.Mirror);
+                case ShellType.Rainbow: return Eco.Enabled(UpgradeId.Aurora);
                 case ShellType.Cyan: return CyanUnlocked || Eco.Levels[(int)UpgradeId.Cyan] > 0;
                 default: return false;
             }
@@ -339,35 +346,38 @@ namespace Fireworks
         public static int WindowTicksFor(ShellType shell) => Rules.BaseWindowTicks + ShellDefs.WindowBonusTicks(shell);
         public static int WindowTicksFor(ShellType shell, ShotSnapshot snap) => WindowTicksFor(shell) + Skills.WindowBonusTicks(snap.L) + 12 * Specialty.Level(snap, UpgradeId.RainDrift);
 
-        public ShotSnapshot CurrentSnapshot() => new ShotSnapshot { Style = Eco.Style, Pattern = Eco.Pattern, Show = Eco.ShowFor(manualTriggerCount), L = (int[])Eco.Levels.Clone() };
+        public ShotSnapshot CurrentSnapshot() => new ShotSnapshot { Style = Eco.Style, Pattern = Eco.Pattern, Show = Eco.ShowFor(manualTriggerCount), L = Eco.ActiveLevels() };
 
         /// <summary>손 발사 (버튼 하나): 색은 저절로 번갈아 바뀐다.</summary>
         public PendingShot TryFireManual(double u, double v) => TryFireManual(NextManualShell(), u, v);
 
         /// <summary>청록이 열리면 손 발은 빨강과 청록을 번갈아 쏜다 (다른 색 연결 보너스).</summary>
-        public ShellType NextManualShell() => IsUnlocked(ShellType.Cyan) && lastManualShell == ShellType.Red ? ShellType.Cyan : ShellType.Red;
+        public ShellType NextManualShell() => PickColor(ManualShots, IsUnlocked(ShellType.Cyan) && lastManualShell == ShellType.Red ? ShellType.Cyan : ShellType.Red, false);
 
         /// <summary>
         /// 방아쇠 한 번. 탄창에서 한 발을 꺼내고(폭주 중에는 무한), 연발이면 뒤따르는 발을 조준점 둘레로 예약한다.
         /// 탄종, 도착 위치, 강화 상태는 이 순간 고정한다.
         /// </summary>
-        public PendingShot TryFireManual(ShellType shell, double u, double v)
+        public PendingShot TryFireManual(ShellType shell, double u, double v) => Shoot(shell,u,v,false);
+        public PendingShot TryBig(double u,double v) => Eco.Enabled(UpgradeId.Big) && Charges>0 ? Shoot(NextManualShell(),u,v,true) : null;
+        PendingShot Shoot(ShellType shell,double u,double v,bool big)
         {
             if (!ManualReady) return null;
             if (!IsUnlocked(shell)) shell = ShellType.Red;
             bool frenzy = InFrenzy;
-            if (!frenzy)
+            int packed=big ? Charges : 1;
+            if (!frenzy || big)
             {
                 if (Charges >= MaxCharges) nextChargeTick = Tick + ManualCooldown;
-                Charges--;
+                Charges-=packed;
             }
             var L = Eco.Levels;
             nextShotTick = Tick + (frenzy ? Rules.FrenzyGapTicks : Skills.RapidGap(L));
             double power = ManualPowerNow();
             var snap = CurrentSnapshot();
             if (!frenzy) Heat += 1; // 게이지는 방아쇠를 당긴 횟수로 찬다
-            var first = LaunchManual(shell, u, v, power, 0, frenzy, snap);
-            int count = Skills.VolleyCount(L);
+            var first = LaunchManual(shell, u, v, power, 0, frenzy, snap,packed);
+            int count = big ? 1 : Skills.VolleyCount(L);
             if (frenzy) count = Math.Min(count, 2);
             double baseAng = (manualTriggerCount * 2.399) % (Math.PI * 2);
             manualTriggerCount++;
@@ -386,7 +396,7 @@ namespace Fireworks
 
         int manualTriggerCount;
 
-        PendingShot LaunchManual(ShellType shell, double u, double v, double power, int index, bool frenzy, ShotSnapshot snap)
+        PendingShot LaunchManual(ShellType shell, double u, double v, double power, int index, bool frenzy, ShotSnapshot snap,int packed=1)
         {
             if (index > 0) shell = NextManualShell();
             lastManualShell = shell;
@@ -406,13 +416,14 @@ namespace Fireworks
                 Id = nextShotId++, Shell = shell, U = Clamp01(u), V = Clamp01(v),
                 LaunchTick = Tick, BloomTick = Tick + Rules.FlightTicks,
                 Track = 0, LauncherId = 0, Manual = true, Snap = snap,
-                ManualPower = power, VolleyIndex = index, Frenzy = frenzy,
+                Packed=packed, ManualPower = power*packed, VolleyIndex = index, Frenzy = frenzy,
                 Rapid = rapid,
             };
             int echoes = Eco.Gifts[(int)Legacy.Echo];
             s.Snap.Echo = echoes > 0 && ManualShots % 4 == 3;
             if (s.Snap.Echo) s.ManualPower *= 1 + 0.5 * echoes;
             ChooseMotifs(ref s.Snap, s.Id, true);
+            Prepare(s,ManualShots);
             ManualShots = ManualShots == int.MaxValue ? 0 : ManualShots + 1;
             pending.Add(s);
             lastManualLaunchTick = Tick;
@@ -436,6 +447,7 @@ namespace Fireworks
         public void Step()
         {
             Tick++;
+            SpringTick();
             Eco.StepIncome();
             due.Clear();
             for (int i = pending.Count - 1; i >= 0; i--)
@@ -544,6 +556,8 @@ namespace Fireworks
                 Track = 1 + lane, LauncherId = 1 + launcherIdx, Manual = false, Snap = CurrentSnapshot(),
                 Weight = weight, AutoMult = AutoRules.MilestoneMult(AutoCount) * AutoBonus,
             };
+            s.Shell=PickColor(autoSequence,shell,true);
+            Prepare(s,autoSequence++);
             s.Snap.Show = Eco.ShowFor(id/9);
             ChooseMotifs(ref s.Snap, s.Id, false);
             pending.Add(s);
@@ -597,24 +611,24 @@ namespace Fireworks
         long pendingMilliCheers;
         void ResolveBloom(PendingShot s)
         {
-            int window = WindowTicksFor(s.Shell, s.Snap);
-            var res = Chain.Resolve(s.Id, s.BloomTick, s.U, s.V, s.Shell, ConnectDistanceFor(s.Snap), window);
+            int window = WindowTicksFor(s.Shell, s.Snap)*(s.Shell==ShellType.Gold ? 2 : 1);
+            var res = Chain.Resolve(s.Id, s.BloomTick, s.U, s.V, s.Shell, ConnectDistanceFor(s.Snap)*s.Size, window,s.Secondary || s.Shell==ShellType.Rainbow);
 
             double B = Skills.BaseValue(s.Snap.L);
             double A = s.Manual ? s.ManualPower * (s.Frenzy ? Rules.FrenzyMult : 1.0) : Skills.AutoFactor(s.Snap.L) * s.Weight * s.AutoMult;
             double C = 1.0 + 0.25 * Math.Min(res.N - 1, Skills.ChainCap(s.Snap.L));
             double D = (res.Parent != null && res.Parent.Shell != s.Shell) ? Skills.ColorBonus(s.Snap.L) : 1.0;
-            double G = 1.0, F = 1.0; // M2 이후: 금색, 피날레
+            double G = ColorBloom(s,res,ref D), F = 1.0; // M2 이후: 금색, 피날레
             // 영구 배율(밤 완주·별가루) × 도감 칸 수
             double R = (s.Snap.Perm > 0 ? s.Snap.Perm : 1.0) * (1.0 + MotifDefs.ValuePerMotif * s.Snap.MotifCount + MotifDefs.ValuePerCombo * s.Snap.ComboCount);
-            bool jackpot = RollJackpot(s);
+            bool jackpot = !s.Secondary && RollJackpot(s);
             double J = jackpot ? Skills.JackpotMult(s.Snap.L) : 1.0;
             bool petalHit = Petals != null && Petals.TryCatch(s);
             double mult = C * D * G * F * R * J * (petalHit ? 2 : 1)
                 * Specialty.Bonus(s.Snap, s.Manual, res.N, D > 1)
                 * (1 + .03*s.Snap.Get(UpgradeId.Prism)
                     + (s.Manual ? .055*s.Snap.Get(UpgradeId.CometDust) : .05*s.Snap.Get(UpgradeId.Chorus)));
-            long units = (long)Math.Round(B * A * mult * 1000) + pendingMilliCheers;
+            long units = Economy.Sum((long)Math.Min(9.22e18, Math.Round(B * A * mult * 1000)),pendingMilliCheers);
             long cheers = units / 1000;
             pendingMilliCheers = units % 1000;
 

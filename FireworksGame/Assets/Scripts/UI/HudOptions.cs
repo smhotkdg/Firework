@@ -51,12 +51,12 @@ namespace Fireworks
             DrawFestivalMark(new Vector2(-434,239),47,jade,15);
             Label("F I R E W O R K S",-506,147,17,jade);
             Label("일시정지",-508,91,44,paper);
-            string[] actions = { "조준", "발사", "탄종 변경", "벚나무", "감상 모드", "완주 보상" };
-            string[] keys = { "마우스  /  L 스틱", "클릭  /  Space  /  A", "휠  /  1 · 2  /  LB · RB", "U  /  Tab  /  X", "H", "N" };
+            string[] actions = { "조준", "발사", "탄종 변경", "벚나무", "감상 모드", "완주 보상", "큰 탄" };
+            string[] keys = { "마우스  /  L 스틱", "클릭  /  Space  /  A", "휠  /  1 · 2  /  LB · RB", "U  /  Tab  /  X", "H", "N", "우클릭  /  LT" };
             for (int i = 0; i < actions.Length; i++)
             {
-                Label(actions[i],-506,16-40*i,19,muted);
-                Label(keys[i],-388,16-40*i,18,paper);
+                Label(actions[i],-506,18-36*i,19,muted);
+                Label(keys[i],-388,18-36*i,18,paper);
             }
             resumeButton = ButtonAt("Resume","계속하기    Esc",-352,-265,310,60,23);
             resumeButton.onClick.AddListener(() => ResumeRequested?.Invoke());

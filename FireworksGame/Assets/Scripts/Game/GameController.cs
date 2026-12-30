@@ -93,6 +93,9 @@ namespace Fireworks
             Perf = new PerfSpace(cam);
             Sim.Launched += OnLaunched;
             Sim.Bloomed += OnBloomed;
+            Sim.WhiteFlower += shot=>fx.SnowBloom(WorldOf(shot),
+                Perf.VToWorld(.26f,PerfSpace.DepthFor(shot.Id)),BurstLook.From(shot.Snap),shot.Id);
+            Sim.Bloomed += b=>{if(b.Shot.Snap.Get(UpgradeId.Wash)>0)world.Tint(b.Shot.Shell);};
             Sim.ShellUnlocked += OnShellUnlocked;
             Sim.GoalReachedEvent += OnGoal;
             Sim.Notice += msg => hud.Toast(msg);
@@ -336,6 +339,8 @@ namespace Fireworks
             bool padFire = pad != null && !blocked && (pad.buttonSouth.isPressed || pad.rightTrigger.ReadValue() > 0.5f);
             bool padTap = pad != null && !blocked && (pad.buttonSouth.wasPressedThisFrame || pad.rightTrigger.wasPressedThisFrame);
             if (padTap || padFire) usingPad = true;
+            if(!blocked && ((mouse!=null && !overUi && mouse.rightButton.wasPressedThisFrame) ||
+                (pad!=null && pad.leftTrigger.wasPressedThisFrame))) Sim.TryBig(aimU,aimV);
 
             if (mouseTap || spaceTap || padTap) fireBuffer = 0.16f;
             else fireBuffer -= Time.deltaTime;
@@ -702,7 +707,8 @@ namespace Fireworks
             var s = r.Shot;
             float depth = PerfSpace.DepthFor(s.Id);
             Vector3 w = WorldOf(s);
-            float R = Perf.VToWorld(PerfSpace.VisualRadiusV(s.Snap.RadiusLevel), depth);
+            if(s.Secondary && s.Shell!=ShellType.Pink && s.V<.32)w=Perf.SkyToWorld(s.U,-.09,depth);
+            float R = Perf.VToWorld(PerfSpace.VisualRadiusV(s.Snap.RadiusLevel)*s.Size, depth);
             fx.RemoveRocket(s.Id);
             var look = BurstLook.From(s.Snap);
             // Only accent occasional automatic launches so the player's own shape remains readable.

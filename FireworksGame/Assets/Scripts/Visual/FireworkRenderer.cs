@@ -155,7 +155,7 @@ namespace Fireworks
 
         public void AddStar(in Star s)
         {
-            if (starCount >= stars.Length) return;
+            if (starCount >= 12000 || starCount >= stars.Length) return;
             if (modFlags != 0 || modLife != 1f || modInten != 1f)
             {
                 var t = s;

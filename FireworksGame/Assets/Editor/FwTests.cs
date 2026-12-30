@@ -101,6 +101,32 @@ namespace Fireworks.EditorTools
         {
             log.Clear();
             fails = 0;
+            {
+                var sim=new GameSim();
+                var e=sim.Eco;
+                foreach(var id in new[]{UpgradeId.Sakura,UpgradeId.Solo,UpgradeId.Cycle,UpgradeId.Magazine,UpgradeId.Big})
+                    e.GrantFreeLevel(id);
+                e.Equip(UpgradeId.Solo);
+                sim.Charges=2;
+                var shot=sim.TryBig(.4,.5);
+                e.Equip(UpgradeId.Cycle);
+                Check("SN3-packed",shot!=null && shot.Packed==2 && sim.Charges==0,"large shell");
+                Check("SN3-snapshot",shot.Snap.Get(UpgradeId.Solo)==1 && shot.Snap.Get(UpgradeId.Cycle)==0 &&
+                    !e.Enabled(UpgradeId.Solo) && e.Enabled(UpgradeId.Cycle),"exclusive choice");
+                var data=FestivalSave.Capture(sim);
+                Check("SN3-choice",data.Restore().Eco.Enabled(UpgradeId.Cycle),"saved choice");
+                data.spring.choices.Add(UpgradeId.Solo);
+                bool rejected=false;
+                try{data.Restore();} catch(System.IO.InvalidDataException){rejected=true;}
+                Check("SN3-invalid",rejected,"two choices");
+                sim=new GameSim();
+                sim.Eco.GrantFreeLevel(UpgradeId.Sakura);
+                int count=0,chain=0;
+                sim.Bloomed+=b=>{count++;chain=b.ChainN;};
+                sim.TryFireManual(ShellType.Pink,.5,.5);
+                for(int i=0;i<180;i++)sim.Step();
+                Check("SN3-pink",count==2 && chain==2,"single echo");
+            }
             FestivalTuning.Load();
             {
                 var round = new PetalRound();

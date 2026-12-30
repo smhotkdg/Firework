@@ -1,0 +1,78 @@
+using System;
+using System.IO;
+using System.Collections.Generic;
+
+namespace Fireworks
+{
+    [Serializable]
+    public sealed class SpringState
+    {
+        public List<UpgradeId> choices = new List<UpgradeId>();
+        public int[] progress = new int[UpgradeDefs.All.Length];
+        public List<ShellType> palette = new List<ShellType>();
+
+        public SpringState Copy() => new SpringState {
+            choices=new List<UpgradeId>(choices), progress=(int[])progress.Clone(), palette=new List<ShellType>(palette)
+        };
+
+        public static int Group(UpgradeId id)
+        {
+            switch(id)
+            {
+                case UpgradeId.Solo: case UpgradeId.Cycle: return 1;
+                case UpgradeId.Ripple: case UpgradeId.High: return 2;
+                default: return 0;
+            }
+        }
+
+        public void Validate(Economy e)
+        {
+            choices ??= new List<UpgradeId>();
+            palette ??= new List<ShellType>();
+            progress ??= Array.Empty<int>();
+            var groups=new HashSet<int>();
+            if(progress.Length>UpgradeDefs.All.Length || Array.Exists(progress,p=>p<0) ||
+                palette.Count>6 || new HashSet<ShellType>(palette).Count!=palette.Count ||
+                palette.Exists(s=>(uint)s>5)) throw new InvalidDataException("봄밤 기록 오류");
+            Array.Resize(ref progress,UpgradeDefs.All.Length);
+            int screens=0;
+            var seen=new HashSet<UpgradeId>();
+            foreach(var id in choices)
+            {
+                if((uint)id>=UpgradeDefs.All.Length || e.Level(id)==0 || !seen.Add(id) ||
+                   !UpgradeDefs.Get(id).Selectable || (Group(id)==0 ? ++screens>2 : !groups.Add(Group(id))))
+                    throw new InvalidDataException("갈림 또는 병풍 선택 오류");
+            }
+        }
+    }
+
+    public sealed partial class Economy
+    {
+        public SpringState Spring = new SpringState();
+        public bool Enabled(UpgradeId id) => Level(id)>0 && (!UpgradeDefs.Get(id).Selectable || Spring.choices.Contains(id));
+        public int[] ActiveLevels()
+        {
+            var result=(int[])Levels.Clone();
+            for(int i=(int)UpgradeId.Bouquet+1;i<result.Length;i++)
+                if(result[i]>0 && !Enabled((UpgradeId)i))result[i]=0;
+            return result;
+        }
+        bool Choose(UpgradeId id)
+        {
+            var list=Spring.choices;
+            int group=SpringState.Group(id);
+            if(group>0)list.RemoveAll(item=>SpringState.Group(item)==group);
+            else if(list.Remove(id))return true;
+            else if(list.FindAll(item=>SpringState.Group(item)==0).Count>=2)return false;
+            list.Add(id);
+            return true;
+        }
+        public int Required(UpgradeId id) => id==UpgradeId.Recall ? 5 : id==UpgradeId.Last ? 12 : 0;
+        public void Record(UpgradeId id,int value)
+        {
+            int i=(int)id;
+            Spring.progress[i]=Math.Max(Spring.progress[i],Math.Min(value,Required(id)));
+        }
+        public static long Sum(long a,long b) => b>0 && a>long.MaxValue-b ? long.MaxValue : a+b;
+    }
+}

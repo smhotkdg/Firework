@@ -5,7 +5,7 @@ namespace Fireworks
     public enum PathStyle { None, Orbit, Rain, Gold }
     public enum Legacy { Engineer, Echo, Patron }
 
-    public sealed class Economy
+    public sealed partial class Economy
     {
         public PathStyle Style;
         public int[] Gifts = new int[Enum.GetValues(typeof(Legacy)).Length];
@@ -46,6 +46,7 @@ namespace Fireworks
 
         public bool Equip(UpgradeId id)
         {
+            if (UpgradeDefs.Get(id).Selectable && Level(id)>0) return Choose(id);
             if (UpgradeDefs.IsShow(id) && Level(id)>0)
             {
                 ChangeStyle(UpgradeDefs.ShowStyle(id));
@@ -124,7 +125,7 @@ namespace Fireworks
         public int RadiusLevel => Levels[(int)UpgradeId.Radius];
         public int ValueLevel => Levels[(int)UpgradeId.Value];
 
-        int Level(UpgradeId id) => Levels[(int)id];
+        public int Level(UpgradeId id) => Levels[(int)id];
         public int Capacity => Level(UpgradeId.Boat) > 0 ? 25 << Level(UpgradeId.Boat) :
             Level(UpgradeId.Market) > 0 ? 25 : Level(UpgradeId.Mat) > 0 ? 10 : 5;
         public long Demand => TotalCheers < 240 ? 2 + TotalCheers / 30 :
@@ -163,7 +164,7 @@ namespace Fireworks
             const int unit = 100 * Rules.TickRate;
             Remainder += (long)Guests * Cents * ticks;
             long earned = Remainder / unit;
-            Gold += earned;
+            Gold = Sum(Gold, earned);
             Remainder %= unit;
             return earned;
         }
@@ -171,9 +172,9 @@ namespace Fireworks
         public long AddCheers(long cheers, bool tip = false)
         {
             if (cheers <= 0) return 0;
-            NightCheers += cheers;
-            TotalCheers += cheers;
-            if (tip) Gold += 2;
+            NightCheers = Sum(NightCheers, cheers);
+            TotalCheers = Sum(TotalCheers, cheers);
+            if (tip) Gold = Sum(Gold, 2);
             return tip ? 2 : 0;
         }
 
@@ -190,7 +191,7 @@ namespace Fireworks
 
         public bool IsOpen(UpgradeId id) => UpgradeDefs.Get(id).UnlockNight <= Standing && UpgradeDefs.ParentsMet(UpgradeDefs.Get(id), Levels);
 
-        public bool CanBuy(UpgradeId id) => !IsMaxed(id) && IsOpen(id) && Gold >= NextCost(id);
+        public bool CanBuy(UpgradeId id) => !IsMaxed(id) && IsOpen(id) && Gold >= NextCost(id) && Spring.progress[(int)id]>=Required(id);
 
         /// <summary>원자적 구매. 연타해도 잔액이 음수가 되지 않는다.</summary>
         public bool TryBuy(UpgradeId id)
@@ -198,7 +199,8 @@ namespace Fireworks
             if (!CanBuy(id)) return false;
             Gold -= NextCost(id);
             Levels[(int)id]++;
-            if (UpgradeDefs.IsShow(id)) ChangeStyle(UpgradeDefs.ShowStyle(id));
+            if (UpgradeDefs.Get(id).Selectable) Choose(id);
+            else if (UpgradeDefs.IsShow(id)) ChangeStyle(UpgradeDefs.ShowStyle(id));
             else if (UpgradeDefs.IsSpecialty(id)) ChangeStyle(Specialty.Style(id));
             else if (Style == PathStyle.None) Equip(id);
             return true;
