@@ -1,0 +1,214 @@
+PASS LAKE  timing edges
+PASS LAKE  auto
+PASS LAKE  volley
+PASS LAKE  outside
+PASS LAKE  edge and duplicate
+PASS LAKE  new position
+PASS LAKE  direct double
+PASS LAKE  flight time matters
+PASS OPTIONS  clamp
+PASS OPTIONS  ultrawide aspect
+PASS OPTIONS  native bound
+PASS OPTIONS  work area
+PASS RECOVERY  empty slot
+PASS RECOVERY  inaccessible slot protected
+PASS RECOVERY  missing primary
+PASS RECOVERY  missing restored
+PASS RECOVERY  inspection is read only
+PASS RECOVERY  corrupt file and backup kept
+PASS RECOVERY  valid primary wins
+PASS RECOVERY  latest valid fallback
+PASS RECOVERY  stale review refused
+PASS RECOVERY  interrupted write recovered
+PASS RECOVERY  newer version protected
+PASS RECOVERY  no usable fallback
+PASS RECOVERY  explicit restart
+PASS RECOVERY  invalid reward
+PASS AUDIO  soft bloom
+PASS TUNING  v1
+PASS INTRO  cheers=90, gold=0, guests=5
+PASS T01  cheers=10 gold=2 rem=0
+PASS T02  second=18 total=28 gold=4 rem=3450
+PASS T03  blooms=3 cheers=[10,10,10]
+PASS T04  edge=True after=False
+PASS T08-chain  N=13 C×D=6
+PASS T09  first=True second=False gold=0 lvl=1
+PASS TREE-LOCK  early=False radius=True l1=False l2=True crown=False
+PASS TREE-VALUE  cheers=69
+PASS GOLDMULT  cheers=10 gold=2
+PASS IGNITE  notYet=True ready=True
+PASS COST  petals=[5,5,5] radius=[18,36,72] value=[80,124,193]
+PASS T10  goals=1 night=1 gold 7->58
+PASS GIFT  first milestone without purchases
+PASS FAME-RESUME  reward once
+PASS FAME-EXCESS  carried applause
+PASS CYANNODE  before=False bought=True events=1
+PASS CYANPARENT  parent=1
+PASS SNAPSHOT  cheers=10
+PASS DETERMINISM  59200144 vs 59200144
+PASS AUTO-LANES  
+PASS AUTO-MILESTONE  no double pay
+PASS AUTO-COST  20/29/43
+PASS AUTO-SCORE  one=5 ten=15 weight=3
+PASS AUTO-CHAIN  blooms=33 maxN=33 colorLinks=32
+PASS AUTO-DETERMINISM  932052 vs 932052
+PASS JACKPOT  none=True second=100 later=1
+PASS FORM  max=19
+PASS NIGHT  night=2 dust=6 mult=2.4 cheers=39 expect=39
+PASS SETTLE  settled=10 pending=0
+PASS INDEX-Radius  넓은반경
+PASS INDEX-Value  꽃의가치
+PASS INDEX-AutoLauncher  자동발사대
+PASS INDEX-Petals  세갈래
+PASS INDEX-Trail  첫꼬리
+PASS INDEX-Layer2  겹꽃
+PASS INDEX-Split  갈래잔불
+PASS INDEX-Glitter  반짝임
+PASS INDEX-Crown  흰왕관
+PASS INDEX-Gold  좌판개선
+PASS INDEX-Jackpot  황금대박
+PASS INDEX-Ignite  빠른점화
+PASS INDEX-Cyan  청록고리
+PASS INDEX-Linger  긴여운
+PASS INDEX-Harmony  색의조화
+PASS INDEX-ChainCap  연쇄상한
+PASS INDEX-Reload  빠른장전
+PASS INDEX-Tuning  정교한조율
+PASS INDEX-Magazine  탄창
+PASS INDEX-Rapid  빠른연사
+PASS INDEX-Volley  연발
+PASS INDEX-Frenzy  불꽃폭주
+PASS INDEX-Six  여섯갈래
+PASS INDEX-Halo  열두빛고리
+PASS INDEX-Tip  금빛끝
+PASS INDEX-LongTrail  긴꼬리
+PASS INDEX-Willow  버드나무
+PASS INDEX-Mat  돗자리
+PASS INDEX-Market  야시장
+PASS INDEX-Boat  관람선
+PASS INDEX-OrbitReach  긴 궤도
+PASS INDEX-OrbitLink  이어진 별
+PASS INDEX-OrbitPair  교차 고리
+PASS INDEX-OrbitZenith  천구
+PASS INDEX-RainDrift  긴 여운
+PASS INDEX-RainHand  소나기
+PASS INDEX-RainVeil  비의 장막
+PASS INDEX-RainEncore  쌍폭포
+PASS INDEX-GoldStalls  등불 장터
+PASS INDEX-GoldAuto  꽃지기
+PASS INDEX-GoldCrowd  꽃잔치
+PASS INDEX-GoldNova  금빛 화관
+PASS INDEX-Prism  빛의 조색
+PASS INDEX-CometDust  혜성 가루
+PASS INDEX-Chorus  합주 악보
+PASS INDEX-Craftsmen  장인 조합
+PASS INDEX-Saturn  토성의 고리
+PASS INDEX-Binary  쌍성 궤도
+PASS INDEX-Helix  은하 나선
+PASS INDEX-Eclipse  개기일식
+PASS INDEX-Fountain  비단 분수
+PASS INDEX-Curtain  유성 장막
+PASS INDEX-Crossing  교차 혜성
+PASS INDEX-Waterfall  은빛 낙수
+PASS INDEX-Daisy  들국화
+PASS INDEX-Palm  황금 야자
+PASS INDEX-Peony  겹모란
+PASS INDEX-Bouquet  꽃다발
+PASS UNLOCK-Petals  Petals
+PASS UNLOCK-Six  Six
+PASS UNLOCK-Halo  Halo
+PASS UNLOCK-Trail  Trail
+PASS UNLOCK-Tip  Tip
+PASS UNLOCK-Glitter  Glitter
+PASS ROUTE  free selection
+PASS QUEUE  5+3
+PASS INCOME  8 guests
+PASS CAPS  night 1
+PASS BOAT  night 2
+PASS SAVE  roundtrip
+PASS LEGACY  new festival
+PASS ECHO  fourth
+PASS PATRON  income
+PASS FINALE-None  save and repeat
+PASS NEW-None  fresh run
+PASS FINALE-Orbit  save and repeat
+PASS NEW-Orbit  fresh run
+PASS FINALE-Rain  save and repeat
+PASS NEW-Rain  fresh run
+PASS FINALE-Gold  save and repeat
+PASS NEW-Gold  fresh run
+PASS ECHO-RESUME  fourth shot after loading
+PASS ECHO-ROTATE  even album rotation
+PASS ECHO-INCOME  quarter seconds accumulate
+PASS ENGINEER-FREE  free launcher and double auto
+PASS ENGINEER-BUY  only paid units raise cost
+PASS ENGINEER-STACK  launchers stack, multiplier does not
+PASS ENGINEER-SHOT  real auto shot
+PASS MOTIF  first=Heart,Saturn,Star next=Galaxy,Crossette,Saturn rot=Heart,Star,Heart cheers=11
+PASS MANUALPOWER  none=1 auto25=1.4
+PASS MAGAZINE  full=3 fired=3 readyAfter=True
+PASS VOLLEY  launched=3 blooms=3 chain=3
+PASS AUTOCOLOR  Red,Cyan,Red
+PASS FRENZY  started=True fired=10 cheers0=15
+PASS COMBO  made=RingHeart show=RingHeart m1=RingHeart cheers=13
+PASS HINT-Petals  layered route
+PASS HINT-Six  layered route
+PASS HINT-Halo  layered route
+PASS HINT-Radius  layered route
+PASS HINT-Layer2  layered route
+PASS HINT-DONE  layered
+PASS HINT-TRAIL  alternate routes
+PASS SEAT-5  waiting guest enters
+PASS SEAT-10  boat unlocked by cumulative cheers
+PASS DUST-EDGE  first dust
+PASS DUST-1140  exact threshold
+PASS DUST-950000  exact threshold
+PASS DUST-17000000  exact threshold
+PASS DUST-340000000  exact threshold
+PASS DUST-4200000000  exact threshold
+PASS DUST-42000000000  exact threshold
+PASS DUST-300000000000  exact threshold
+PASS DUST-1600000000000  exact threshold
+PASS DUST-6900000000000  exact threshold
+PASS DUST-23000000000000  exact threshold
+PASS PENDING  same choices and reward
+PASS PICK-ONCE  no duplicate
+PASS BACKUP  previous snapshot
+PASS RESET  clean start
+PASS RESET-BACKUP  pending reward snapshot survives autosave
+PASS WRITE-FAIL  original preserved
+PASS INVALID-SAVE  negative upgrade
+PASS TRUNCATED  truncated file rejected
+PASS V1  legacy save
+PASS SPECIALTY-OrbitReach  긴 궤도
+PASS SPECIALTY-OrbitLink  이어진 별
+PASS SPECIALTY-OrbitPair  교차 고리
+PASS SPECIALTY-OrbitZenith  천구
+PASS SPECIALTY-RainDrift  긴 여운
+PASS SPECIALTY-RainHand  소나기
+PASS SPECIALTY-RainVeil  비의 장막
+PASS SPECIALTY-RainEncore  쌍폭포
+PASS SPECIALTY-GoldStalls  등불 장터
+PASS SPECIALTY-GoldAuto  꽃지기
+PASS SPECIALTY-GoldCrowd  꽃잔치
+PASS SPECIALTY-GoldNova  금빛 화관
+PASS SPECIALTY-SAVE  all 12
+PASS SPECIALTY-STYLE  equipped only
+PASS OLD-GOAL  keep current, then migrate
+PASS FAME-1  reputation before reward
+PASS FAME-2  fractional unlock
+PASS FAME-3  pattern snapshot
+PASS FAME-4  pin and release
+PASS SHOW-OLD  old save, no parent
+PASS SHOW-Saturn  pin, resume, rotate
+PASS SHOW-Binary  pin, resume, rotate
+PASS SHOW-Helix  pin, resume, rotate
+PASS SHOW-Eclipse  pin, resume, rotate
+PASS SHOW-Fountain  pin, resume, rotate
+PASS SHOW-Curtain  pin, resume, rotate
+PASS SHOW-Crossing  pin, resume, rotate
+PASS SHOW-Waterfall  pin, resume, rotate
+PASS SHOW-Daisy  pin, resume, rotate
+PASS SHOW-Palm  pin, resume, rotate
+PASS SHOW-Peony  pin, resume, rotate
+PASS SHOW-Bouquet  pin, resume, rotate

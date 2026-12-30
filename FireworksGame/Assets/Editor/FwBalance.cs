@@ -14,6 +14,12 @@ namespace Fireworks.EditorTools
 
         public static void RunBatch()
         {
+            WriteBalance();
+            EditorApplication.Exit(0);
+        }
+
+        public static void WriteBalance()
+        {
             FestivalTuning.Load();
             var sb = new StringBuilder();
             if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-calibrate") >= 0)
@@ -25,7 +31,6 @@ namespace Fireworks.EditorTools
             foreach (Style st in new[] { Style.Active, Style.Casual, Style.Idle })
                 Run(st, sb, null);
             System.IO.File.WriteAllText("Logs/balance.txt", sb.ToString());
-            EditorApplication.Exit(0);
         }
 
         /// <summary>보정: 활발한 플레이 기준 밤마다 이 시간(분)이 걸리도록 목표를 잡는다.</summary>
