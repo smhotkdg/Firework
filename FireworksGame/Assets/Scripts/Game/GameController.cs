@@ -93,6 +93,7 @@ namespace Fireworks
             Perf = new PerfSpace(cam);
             Sim.Launched += OnLaunched;
             Sim.Bloomed += OnBloomed;
+            Sim.Crack+=sfx.Percussion;
             Sim.WhiteFlower += shot=>fx.SnowBloom(WorldOf(shot),
                 Perf.VToWorld(.26f,PerfSpace.DepthFor(shot.Id)),BurstLook.From(shot.Snap),shot.Id);
             Sim.Bloomed += b=>{if(b.Shot.Snap.Get(UpgradeId.Wash)>0)world.Tint(b.Shot.Shell);};
@@ -358,7 +359,8 @@ namespace Fireworks
             bool padTap = pad != null && !blocked && (pad.buttonSouth.wasPressedThisFrame || pad.rightTrigger.wasPressedThisFrame);
             if (padTap || padFire) usingPad = true;
             if(!blocked && ((mouse!=null && !overUi && mouse.rightButton.wasPressedThisFrame) ||
-                (pad!=null && pad.leftTrigger.wasPressedThisFrame))) Sim.TryBig(aimU,aimV);
+                (pad!=null && pad.leftTrigger.wasPressedThisFrame))) Sim.HoldBig(aimU,aimV);
+            if(Sim.Armed && (mouse==null || !mouse.rightButton.isPressed) && (pad==null || !pad.leftTrigger.isPressed))Sim.LetGo();
 
             if (mouseTap || spaceTap || padTap) fireBuffer = 0.16f;
             else fireBuffer -= Time.deltaTime;

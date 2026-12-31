@@ -31,10 +31,12 @@ namespace Fireworks
         public double PondX;
         int best;
         long nextWish=1,flyUntil;
-        void Bonus(PendingShot src,double x,double y,int delay,float size=.5f)
+        void Bonus(PendingShot src,double x,double y,int delay,float size=.5f,ShellType? color=null,Motif shape=Motif.None)
         {
             if(src.Secondary)return;
-            pending.Add(new PendingShot{Secondary=true,Snap=src.Snap,Shell=src.Shell,Id=nextShotId++,Size=size,
+            var snap=src.Snap;
+            if(shape!=Motif.None)snap.M1=shape;
+            pending.Add(new PendingShot{Secondary=true,Snap=snap,Shell=color??src.Shell,Id=nextShotId++,Size=size,
                 LaunchTick=Tick,BloomTick=Tick+delay,U=Math.Clamp(x,0,1),V=Math.Clamp(y,0,1),AutoMult=.45});
         }
 

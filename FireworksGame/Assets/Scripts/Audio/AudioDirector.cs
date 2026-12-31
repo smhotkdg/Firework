@@ -136,6 +136,10 @@ namespace Fireworks
             Play(launch, 0.19f, pan * 0.3f, Random.Range(1.02f, 1.12f) + heat * 0.12f);
         }
 
+        public void Percussion(int cue)
+        {
+            Play(cue==0?whistle:cue==1?crackle:boomB,cue==2?.32f:.16f,0,cue==2?.76f:1.08f);
+        }
         public void PlayLaunch(float pan)
         {
             Play(launch, 0.36f, pan * 0.3f, Random.Range(0.94f, 1.06f));

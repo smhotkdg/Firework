@@ -102,6 +102,19 @@ namespace Fireworks.EditorTools
             log.Clear();
             fails = 0;
             {
+                var sim=new GameSim();
+                foreach(var id in new[]{UpgradeId.Big,UpgradeId.Fuse,UpgradeId.FiveRounds,UpgradeId.Whistle})
+                    sim.Eco.GrantFreeLevel(id);
+                int n=0;
+                sim.Bloomed+=b=>n++;
+                sim.HoldBig(.5,.5);
+                for(int i=0;i<90;i++)sim.Step();
+                Check("SN8-fuse",n==0 && sim.Armed,"held");
+                sim.LetGo();
+                for(int i=0;i<60;i++)sim.Step();
+                Check("SN8-five",n==5,"five shells");
+            }
+            {
                 var s=new GameSim();
                 var e=s.Eco;
                 e.TotalCheers=NightDefs.UnlockAt(4);

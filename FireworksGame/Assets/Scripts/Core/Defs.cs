@@ -58,6 +58,7 @@ namespace Fireworks
         Wish, Little, Diary, Friend, Lantern, Wave, Ferry, Fish, Fog, Parade, HeartArt, StarArt, CrossArt, JellyArt, ButterflyArt, GalaxyArt, StrobeArt, SmileArt, AtomArt, CometArt,
         PaintCloud, BeatPay, PhotoColors, TrailSong, LunarShot, Encore, Cascade, FlowerRain, Field, WaterChoir, WishLamp, BoatHeart, ButterflySong, CloudGalaxy, OneBloom, HandsOff, MonoFilm, Rich, CrowdBurst, SlowSky,
         Seed, Link, MoonPin, Kite, Strand, CurtainLight, WishBalloon, Crane, Dusk, MySky, Sparkler, Geyser, Spinner, Crackers, FireLoop, Relight, Rope, Spread, EmberRain, Drift, Raft, AllRopes, LineArt, SkyRope,
+        TwoTone, Fuse, ShellPair, FiveRounds, Dud, Horizon, Whistle, Thunder, Clack, EchoHill, Drum, Sing,
     }
 
     /// <summary>나무의 네 갈래. 색과 방향이 갈래를 알려 준다.</summary>
@@ -320,6 +321,18 @@ namespace Fireworks
             Bud(UpgradeId.AllRopes, "낙화놀이", "줄불 완성", BudKind.과제, 8, 1, 65000, -2670, 325, "모든 줄을 동시에 태우면 열림. 강 전체가 하나의 연쇄가 된다", UpgradeId.Raft),
             Bud(UpgradeId.LineArt, "이음", "빛으로 그린 장식", BudKind.융합, 6, 1, 13000, 1500, 1840, "커서로 그린 빛의 선이 하늘 장식으로 남는다", UpgradeId.Sparkler, UpgradeId.Link),
             Bud(UpgradeId.SkyRope, "이음", "하늘 낙화", BudKind.융합, 6, 1, 13000, 1500, 1995, "하늘의 등불 줄에서도 불씨가 쏟아져 강 위의 줄에 불을 붙인다", UpgradeId.Rope, UpgradeId.Strand),
+            Bud(UpgradeId.TwoTone, "화약 장인", "별 빚기", BudKind.규칙, 3, 1, 650, 2050, 1370, "큰 탄에 색 두 개를 넣어 터지는 동안 색이 바뀐다", UpgradeId.Big),
+            Bud(UpgradeId.Fuse, "화약 장인", "긴 심지", BudKind.규칙, 4, 1, 1800, 2050, 1525, "오른쪽 버튼을 놓는 순간 큰 탄이 핀다. 피는 때를 직접 정한다", UpgradeId.TwoTone),
+            Bud(UpgradeId.ShellPair, "화약 장인", "이중 껍질", BudKind.규칙, 5, 1, 5500, 2235, 1390, "큰 탄이 진 자리에서 다른 모양이 한 번 더 핀다", UpgradeId.TwoTone),
+            Bud(UpgradeId.FiveRounds, "화약 장인", "다섯 방", BudKind.규칙, 6, 1, 13000, 2235, 1545, "큰 탄이 다섯 번 나뉘어 터지고, 한 번마다 연쇄가 오른다", UpgradeId.ShellPair),
+            Bud(UpgradeId.Dud, "화약 장인", "불발탄", BudKind.규칙, 7, 1, 30000, 2420, 1410, "가끔 터지지 않고 강에 떨어진다. 근처에서 꽃을 피우면 두 배 크기로 솟는다", UpgradeId.Fuse),
+            Bud(UpgradeId.Horizon, "화약 장인", "하늘을 덮는 탄", BudKind.규칙, 8, 1, 65000, 2420, 1565, "1분 동안 모아 하늘 절반을 채우는 한 발을 쏜다", UpgradeId.FiveRounds),
+            Bud(UpgradeId.Whistle, "소리 불꽃", "휘파람탄", BudKind.규칙, 3, 1, 650, 1980, 730, "올라가는 소리가 끝나는 순간에 맞춰 쏘면 정박이 된다", UpgradeId.Beat),
+            Bud(UpgradeId.Thunder, "소리 불꽃", "천둥탄", BudKind.규칙, 4, 1, 1800, 1980, 885, "큰 소리에 하늘의 꽃들이 한 번 더 빛난다", UpgradeId.Whistle),
+            Bud(UpgradeId.Clack, "소리 불꽃", "딱딱이", BudKind.규칙, 5, 1, 5500, 2165, 750, "타닥타닥 다섯 번 터지며 따라 쏠 박자를 만든다", UpgradeId.Whistle),
+            Bud(UpgradeId.EchoHill, "소리 불꽃", "산울림", BudKind.규칙, 6, 1, 13000, 2165, 905, "2초 뒤 산 너머에서 같은 모양의 작은 꽃이 핀다", UpgradeId.Thunder),
+            Bud(UpgradeId.Drum, "소리 불꽃", "북장단", BudKind.규칙, 7, 1, 30000, 2350, 770, "정박을 여덟 번 맞추면 모든 발사대가 한꺼번에 쏜다", UpgradeId.Clack),
+            Bud(UpgradeId.Sing, "소리 불꽃", "떼창", BudKind.규칙, 8, 1, 65000, 2350, 925, "관객이 박자를 따라 부르는 동안 한 번 틀려도 연쇄가 이어진다", UpgradeId.Drum),
         };
 
         static UpgradeDefs()

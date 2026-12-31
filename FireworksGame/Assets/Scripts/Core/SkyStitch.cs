@@ -37,7 +37,7 @@ namespace Fireworks
             decor.Add(new Ornament(id,u,v));
             return true;
         }
-        public static readonly UpgradeId[] Roots={UpgradeId.Sparkler,UpgradeId.Rope};
+        public static readonly UpgradeId[] Roots={UpgradeId.Sparkler,UpgradeId.Rope,UpgradeId.TwoTone,UpgradeId.Whistle};
         public bool Visible(UpgradeId id)
         {
             if(id==UpgradeId.LineArt)return limbs.Contains(UpgradeId.Sparkler);
@@ -54,6 +54,12 @@ namespace Fireworks
                 if(limbs.Contains(root))continue;
                 if(root==UpgradeId.Sparkler || root==UpgradeId.Rope || e.IsOpen(d.Parents[0]) || e.Level(d.Parents[0])>0)
                     options.Add(root);
+            }
+            int start=limbs.Count==0 ? 2:0;
+            for(int k=start;k<options.Count-1;k++)
+            {
+                int j=k+(int)((e.TotalCheers/97+e.Night*17+k*11)%(options.Count-k));
+                (options[k],options[j])=(options[j],options[k]);
             }
             if(options.Count>3)options.RemoveRange(3,options.Count-3);
             return options;

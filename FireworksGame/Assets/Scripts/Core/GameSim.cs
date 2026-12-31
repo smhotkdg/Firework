@@ -35,7 +35,7 @@ namespace Fireworks
         /// <summary>손으로 쏜 발의 세기: 자동 공연이 커질수록 함께 커진다 (발사 순간 고정).</summary>
         public int Packed=1;
         public float Size=1;
-        public bool Secondary,OnBeat,Held,Wide;
+        public bool Large,Dud,Secondary,OnBeat,Held,Wide;
         public double ManualPower = 1.0;
         /// <summary>연발의 몇 번째 발인지 (0 = 방아쇠를 당긴 첫 발).</summary>
         public int VolleyIndex;
@@ -386,7 +386,7 @@ namespace Fireworks
             double power = ManualPowerNow();
             var snap = CurrentSnapshot();
             if (!frenzy) Heat += 1; // 게이지는 방아쇠를 당긴 횟수로 찬다
-            var first = LaunchManual(shell, u, v, power, 0, frenzy, snap,packed);
+            var first = LaunchManual(shell, u, v, power, 0, frenzy, snap,packed,big);
             int count = big ? 1 : Skills.VolleyCount(L);
             if (frenzy) count = Math.Min(count, 2);
             double baseAng = (manualTriggerCount * 2.399) % (Math.PI * 2);
@@ -406,7 +406,7 @@ namespace Fireworks
 
         int manualTriggerCount;
 
-        PendingShot LaunchManual(ShellType shell, double u, double v, double power, int index, bool frenzy, ShotSnapshot snap,int packed=1)
+        PendingShot LaunchManual(ShellType shell, double u, double v, double power, int index, bool frenzy, ShotSnapshot snap,int packed=1,bool large=false)
         {
             if (index > 0) shell = NextManualShell();
             lastManualShell = shell;
@@ -426,7 +426,7 @@ namespace Fireworks
                 Id = nextShotId++, Shell = shell, U = Clamp01(u), V = Clamp01(v),
                 LaunchTick = Tick, BloomTick = Tick + Rules.FlightTicks,
                 Track = 0, LauncherId = 0, Manual = true, Snap = snap,
-                Packed=packed, ManualPower = power*packed, VolleyIndex = index, Frenzy = frenzy,
+                Large=large,Packed=packed, ManualPower = power*packed, VolleyIndex = index, Frenzy = frenzy,
                 Rapid = rapid,
             };
             int echoes = Eco.Gifts[(int)Legacy.Echo];
@@ -435,6 +435,7 @@ namespace Fireworks
             ChooseMotifs(ref s.Snap, s.Id, true);
             ApplyPrint(s);
             Prepare(s,ManualShots);
+            PowderLaunch(s);
             ManualShots = ManualShots == int.MaxValue ? 0 : ManualShots + 1;
             pending.Add(s);
             lastManualLaunchTick = Tick;
@@ -462,6 +463,7 @@ namespace Fireworks
             GuestTick();
             RiverTick();
             PlayTick();
+            SoundTick();
             Eco.StepIncome();
             due.Clear();
             for (int i = pending.Count - 1; i >= 0; i--)
@@ -635,6 +637,8 @@ namespace Fireworks
         long pendingMilliCheers;
         void ResolveBloom(PendingShot s)
         {
+            if(s.Dud){dudX=s.U;dudUntil=Tick+600;return;}
+            PowderBloom(s);
             Knots(s);
             PlayBloom(s);
             int window = WindowTicksFor(s.Shell,s.Snap);
@@ -644,7 +648,7 @@ namespace Fireworks
             bool cloudy=s.Snap.Get(UpgradeId.Cloud)>0 && Cloud.Hit(s);
             bool together=!s.Manual && (s.Snap.Get(UpgradeId.Unison)>0 && beats%8==0 || s.Snap.Get(UpgradeId.Orchestra)>0 && Concert);
             bool drifting=s.Snap.Get(UpgradeId.Breeze)>0;
-            if(s.Held)window+=180;
+            if(s.Held || s.Snap.Get(UpgradeId.Sing)>0 && s.OnBeat)window+=180;
             if(s.Wide){together=true;Chain.Merge(.5,.5,2);}
             if(cloudy)window=Math.Max(window,480);
             double reach=together?2:cloudy?.45:ConnectDistanceFor(s.Snap)*s.Size+(drifting?.12:0);

@@ -799,6 +799,10 @@ namespace Fireworks
             Shot("stage");
             yield return new WaitForSeconds(1.55f);
             Shot("ropes");
+            sim.Charges=sim.MaxCharges;
+            sim.HoldBig(.54,.53);sim.LetGo();
+            yield return new WaitForSeconds(.64f);
+            Shot("powder");
             hud.OpenDrawer(true);
             yield return new WaitForSeconds(.6f);
             Shot("tree");
