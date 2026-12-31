@@ -5,7 +5,7 @@ using System.Collections.Generic;
 namespace Fireworks
 {
     [Serializable]
-    public sealed class SpringState
+    public sealed partial class SpringState
     {
         public int starRank;
         public List<UpgradeId> choices = new List<UpgradeId>();
@@ -13,6 +13,8 @@ namespace Fireworks
         public List<ShellType> palette = new List<ShellType>();
 
         public SpringState Copy() => new SpringState {
+            limbs=new List<UpgradeId>(limbs),tickets=tickets,skyTone=skyTone,moonStyle=moonStyle,
+            decor=new List<Ornament>(decor),stars=new List<Ornament>(stars),
             starRank=starRank, choices=new List<UpgradeId>(choices), progress=(int[])progress.Clone(), palette=new List<ShellType>(palette)
         };
 
@@ -31,6 +33,7 @@ namespace Fireworks
 
         public void Validate(Economy e)
         {
+            ValidateSky();
             choices ??= new List<UpgradeId>();
             palette ??= new List<ShellType>();
             progress ??= Array.Empty<int>();
@@ -72,7 +75,7 @@ namespace Fireworks
             list.Add(id);
             return true;
         }
-        public int Required(UpgradeId id) => id==UpgradeId.Recall ? 5 : id==UpgradeId.Last ? 12 : id==UpgradeId.Milky ? 30 : id==UpgradeId.Orchestra ? 25 : id==UpgradeId.Friend ? 5 : id==UpgradeId.Parade ? 100 : 0;
+        public int Required(UpgradeId id) => id==UpgradeId.Recall ? 5 : id==UpgradeId.Last ? 12 : id==UpgradeId.Milky ? 30 : id==UpgradeId.Orchestra ? 25 : id==UpgradeId.Friend ? 5 : id==UpgradeId.Parade ? 100 : id==UpgradeId.MySky ? 5 : id==UpgradeId.AllRopes ? 3 : 0;
         public void Record(UpgradeId id,int value)
         {
             int i=(int)id;

@@ -83,6 +83,10 @@ namespace Fireworks
             title.rectTransform.anchorMin=title.rectTransform.anchorMax=Vector2.up;
             title.rectTransform.anchoredPosition=new Vector2(140,-60);
             treeNotice=Type("Notice",left,new Vector2(0,-497),new Vector2(1120,65),"",22,Rose);
+            ActionButton("Decorate",side,new Vector2(0,161),new Vector2(214,48),"하늘 수놓기",wood,Ivory,()=>OpenSky?.Invoke());
+            var pane=Box("Open sky",previewWindow,Vector2.up*20,new Vector2(389,209),Color.clear);
+            pane.raycastTarget=true;
+            Listen(pane.gameObject,EventTriggerType.PointerClick,p=>OpenSky?.Invoke());
             BuildMap();
             BuildPatterns();
             var layer=UiKit.Rect("Branches",treeArea,Center,Center,Vector2.zero,Vector2.zero);
@@ -147,7 +151,7 @@ namespace Fireworks
         // 0 hidden, 1 anonymous bud, 2 open, 3 owned.
         public static int Disclosure(Economy e,UpgradeDef d)
         {
-            if(!e.Known(d.Id))return 0;
+            if(!e.Spring.Visible(d.Id)|| !e.Known(d.Id))return 0;
             if(e.Levels[(int)d.Id]>0)return 3;
             if(e.IsOpen(d.Id))return 2;
             if(d.Kind==BudKind.융합)return System.Array.Exists(d.Parents,id=>e.Level(id)>0)?1:0;
@@ -251,6 +255,7 @@ namespace Fireworks
                     var parent=d.Parents.Length==0 ? nodes[(int)UpgradeId.Petals] : nodes[(int)d.Parents[i]];
                     var line=n.lines[i];
                     bool visible=n.state>0 && d.Id!=UpgradeId.Petals && parent.state>=2;
+                    if(d.Kind==BudKind.융합)visible &= selected==n || hovered==n || selected==parent || hovered==parent;
                     line.gameObject.SetActive(visible);
                     if(!visible) continue;
                     float w=d.Parents.Length==0 ? 10 : parent.def.Id==UpgradeId.Petals ? 26 : 14;

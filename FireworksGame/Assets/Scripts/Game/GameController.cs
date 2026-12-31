@@ -118,6 +118,8 @@ namespace Fireworks
             hud.ResetRequested += ResetProgress;
             hud.ResumeRequested += () => SetPaused(false);
             hud.NextNightRequested += NextNight;
+            hud.SaveSky=SaveNow;
+            hud.OpenSky=()=>hud.Stitch(Sim.Eco);
             hud.CoinArrived += () => sfx.PlayCoinTick();
             hud.KeepPlayingRequested += () => {
                 hud.ShowNextNight(false, true);
@@ -207,6 +209,16 @@ namespace Fireworks
         {
             Perf.FitCamera();
             if (FinalePlaying) { UpdateFinale(); return; }
+            if(hud.StitchOpen)
+            {
+                if(hud.Editing && Keyboard.current!=null && Keyboard.current.escapeKey.wasPressedThisFrame)hud.CloseStitch();
+                return;
+            }
+            if(!paused && !hud.DrawerOpen && !hud.LegacyOpen && !hud.PickOpen && Sim.Eco.Spring.tickets>0 && !InputLocked)
+            {
+                hud.Cards(Sim.Eco);
+                if(hud.StitchOpen)return;
+            }
             HandleInput();
             if (FinalePlaying) return;
 
@@ -331,6 +343,12 @@ namespace Fireworks
             bool overUi = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
             bool blocked = hud.DrawerOpen || drawerChangedFrame == Time.frameCount;
             if (blocked) fireBuffer = 0f;
+            if(!blocked)
+            {
+                var stick=pad!=null ? pad.rightStick.ReadValue():Vector2.zero;
+                if(stick.sqrMagnitude>.04f)Sim.Aim(.5+stick.x*.22,.5+stick.y*.33);
+                else Sim.Aim(aimU,aimV);
+            }
             bool mouseDown = mouse != null && mouse.leftButton.isPressed && !overUi && !blocked && mouseMoved;
             bool mouseTap = mouse != null && mouse.leftButton.wasPressedThisFrame && !overUi && !blocked;
             if (mouseTap) mouseMoved = true;
@@ -953,6 +971,7 @@ namespace Fireworks
             if (Sim.Petals != null)
                 hud.UpdateLake(Sim, Perf, aimU, aimV, !paused && !hud.Hidden && !hud.PickOpen && !hud.LegacyOpen && !hud.DrawerOpen);
             world.Film(Sim.Eco.Enabled(UpgradeId.MonoFilm));
+            world.Tone(Sim.Eco.Spring.skyTone);
             if(world.Spring)world.Spring.MoonVisible(!Sim.Moon.Open || hud.Hidden || paused || hud.DrawerOpen);
             hud.Guests(Sim,Perf,Sim.Petals==null && !paused && !hud.Hidden && !hud.PickOpen && !hud.LegacyOpen && !hud.DrawerOpen);
             hud.SetReticle(screen, PredictPx(), cand, !paused && !hud.Hidden && !hud.PickOpen && !hud.LegacyOpen);

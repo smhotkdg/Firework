@@ -57,6 +57,7 @@ namespace Fireworks
         Meteor, FullMoon, Frequent, Cloud, Breeze, Still, CatchStar, Milky, Photo, CheerTeam, Snacks, Family, Couple, Balcony, Word, Request, RoundSong, Unison, Baton, FourColors, ChorusFast, Soloist, Rest, Orchestra,
         Wish, Little, Diary, Friend, Lantern, Wave, Ferry, Fish, Fog, Parade, HeartArt, StarArt, CrossArt, JellyArt, ButterflyArt, GalaxyArt, StrobeArt, SmileArt, AtomArt, CometArt,
         PaintCloud, BeatPay, PhotoColors, TrailSong, LunarShot, Encore, Cascade, FlowerRain, Field, WaterChoir, WishLamp, BoatHeart, ButterflySong, CloudGalaxy, OneBloom, HandsOff, MonoFilm, Rich, CrowdBurst, SlowSky,
+        Seed, Link, MoonPin, Kite, Strand, CurtainLight, WishBalloon, Crane, Dusk, MySky, Sparkler, Geyser, Spinner, Crackers, FireLoop, Relight, Rope, Spread, EmberRain, Drift, Raft, AllRopes, LineArt, SkyRope,
     }
 
     /// <summary>나무의 네 갈래. 색과 방향이 갈래를 알려 준다.</summary>
@@ -295,6 +296,30 @@ namespace Fireworks
             Bud(UpgradeId.Rich, "병풍", "황금 관객", BudKind.병풍, 9, 1, 260000, 1635, 1465, "관객 수입 3배 / 모든 환호 -30%", UpgradeId.Snacks),
             Bud(UpgradeId.CrowdBurst, "병풍", "천 송이", BudKind.병풍, 10, 1, 720000, 1820, 1330, "한 번에 두 배로 쏜다 / 꽃 크기와 한 발 점수가 60%로 준다", UpgradeId.Trinity),
             Bud(UpgradeId.SlowSky, "병풍", "느린 하늘", BudKind.병풍, 10, 1, 720000, 1820, 1485, "연결 시간 3배, 꽃이 오래 머문다 / 발사 간격이 두 배로 늘어난다", UpgradeId.High),
+            Bud(UpgradeId.Seed, "하늘 수놓기", "별 심기", BudKind.규칙, 2, 1, 125, 300, 2100, "직접 쏜 꽃이 진 자리에 별이 하나씩 남는다. 별 세 개에 닿은 꽃은 연쇄가 1 늘어난다", UpgradeId.Petals),
+            Bud(UpgradeId.Link, "하늘 수놓기", "별 잇기", BudKind.규칙, 3, 1, 650, 300, 2255, "심은 별을 선으로 이어 나만의 그림을 만든다. 선에 닿은 꽃끼리 이어진다", UpgradeId.Seed),
+            Bud(UpgradeId.MoonPin, "하늘 수놓기", "달 걸기", BudKind.규칙, 4, 1, 1800, 485, 2120, "달의 자리와 모양을 고른다. 초승달에 걸린 꽃은 오래 머문다", UpgradeId.Seed),
+            Bud(UpgradeId.Kite, "하늘 수놓기", "연 날리기", BudKind.규칙, 5, 1, 5500, 485, 2275, "긴 꼬리를 단 연이 난다. 꼬리에 스친 꽃을 이어 준다", UpgradeId.Link),
+            Bud(UpgradeId.Strand, "하늘 수놓기", "등불 줄", BudKind.규칙, 5, 1, 5500, 670, 2140, "하늘에 등불 줄을 건다. 꽃이 스칠 때마다 켜지고, 다 켜지면 관객이 돈을 더 쓴다", UpgradeId.MoonPin),
+            Bud(UpgradeId.CurtainLight, "하늘 수놓기", "빛 커튼", BudKind.규칙, 6, 1, 13000, 670, 2295, "물결치는 빛을 드리운다. 지나간 불꽃의 색이 커튼 색으로 바뀐다", UpgradeId.Kite),
+            Bud(UpgradeId.WishBalloon, "하늘 수놓기", "풍등", BudKind.규칙, 7, 1, 30000, 855, 2160, "관객의 소원을 담아 천천히 떠오른다. 가까이에서 꽃이 피면 특별 수입을 준다", UpgradeId.Strand),
+            Bud(UpgradeId.Crane, "하늘 수놓기", "종이학 떼", BudKind.규칙, 8, 1, 65000, 855, 2315, "꽃이 피면 날아올라 다른 자리로 불씨를 옮긴다", UpgradeId.CurtainLight),
+            Bud(UpgradeId.Dusk, "하늘 수놓기", "하늘 물감", BudKind.규칙, 9, 1, 260000, 1040, 2180, "노을, 깊은 밤, 새벽 중 하늘빛을 고른다. 점수에는 영향이 없다", UpgradeId.Crane),
+            Bud(UpgradeId.MySky, "하늘 수놓기", "나만의 하늘", BudKind.과제, 10, 1, 720000, 1040, 2335, "장식 다섯 개를 모두 놓으면 열림. 피날레에서 꾸민 장식이 차례로 불꽃이 되어 터진다", UpgradeId.Dusk),
+            Bud(UpgradeId.Sparkler, "손불꽃놀이", "스파클러", BudKind.규칙, 3, 1, 650, 1710, 145, "커서를 움직이면 빛의 선이 남고, 다음 꽃이 그 선을 따라 퍼진다", UpgradeId.Wish),
+            Bud(UpgradeId.Geyser, "손불꽃놀이", "분수 폭죽", BudKind.규칙, 4, 1, 1800, 1710, 300, "부두 양쪽에서 불꽃 분수가 솟아 낮은 꽃과 이어진다", UpgradeId.Sparkler),
+            Bud(UpgradeId.Spinner, "손불꽃놀이", "팽이 불꽃", BudKind.규칙, 5, 1, 5500, 1895, 165, "부두를 돌며 지나간 자리의 관객을 일으켜 세운다. 일어난 관객은 돈을 더 쓴다", UpgradeId.Sparkler),
+            Bud(UpgradeId.Crackers, "손불꽃놀이", "여섯 방 딱총", BudKind.규칙, 6, 1, 13000, 1895, 320, "10초마다 작은 불꽃 여섯 발이 일정한 박자로 올라간다", UpgradeId.Geyser),
+            Bud(UpgradeId.FireLoop, "손불꽃놀이", "쥐불놀이", BudKind.규칙, 7, 1, 30000, 2080, 185, "커서로 원을 그리면 불 고리가 생기고, 안의 꽃이 모두 이어진다", UpgradeId.Spinner),
+            Bud(UpgradeId.Relight, "손불꽃놀이", "마지막 한 줄기", BudKind.규칙, 8, 1, 65000, 2080, 340, "연쇄가 끊긴 뒤 스파클러 하나가 남아 한 번 되살릴 수 있다", UpgradeId.FireLoop),
+            Bud(UpgradeId.Rope, "낙화놀이", "낙화 줄", BudKind.규칙, 3, 1, 650, -2300, 130, "강 위에 줄이 걸린다. 낮은 꽃이 닿으면 불씨가 비처럼 흘러내린다", UpgradeId.Lantern),
+            Bud(UpgradeId.Spread, "낙화놀이", "옮겨붙기", BudKind.규칙, 4, 1, 1800, -2300, 285, "타는 줄 가까이에 꽃을 피우면 옆줄로 불이 번진다", UpgradeId.Rope),
+            Bud(UpgradeId.EmberRain, "낙화놀이", "불씨 비", BudKind.규칙, 5, 1, 5500, -2485, 150, "떨어진 불씨가 강 위의 유등을 켠다", UpgradeId.Rope),
+            Bud(UpgradeId.Drift, "낙화놀이", "바람 타기", BudKind.규칙, 6, 1, 13000, -2485, 305, "바람이 불씨를 실어 날라 반대편 줄에도 불을 붙인다", UpgradeId.Spread),
+            Bud(UpgradeId.Raft, "낙화놀이", "줄 실은 뗏목", BudKind.규칙, 7, 1, 30000, -2670, 170, "타는 줄이 강을 따라 움직인다", UpgradeId.EmberRain),
+            Bud(UpgradeId.AllRopes, "낙화놀이", "줄불 완성", BudKind.과제, 8, 1, 65000, -2670, 325, "모든 줄을 동시에 태우면 열림. 강 전체가 하나의 연쇄가 된다", UpgradeId.Raft),
+            Bud(UpgradeId.LineArt, "이음", "빛으로 그린 장식", BudKind.융합, 6, 1, 13000, 1500, 1840, "커서로 그린 빛의 선이 하늘 장식으로 남는다", UpgradeId.Sparkler, UpgradeId.Link),
+            Bud(UpgradeId.SkyRope, "이음", "하늘 낙화", BudKind.융합, 6, 1, 13000, 1500, 1995, "하늘의 등불 줄에서도 불씨가 쏟아져 강 위의 줄에 불을 붙인다", UpgradeId.Rope, UpgradeId.Strand),
         };
 
         static UpgradeDefs()

@@ -109,6 +109,12 @@ namespace Fireworks.EditorTools
                 {
                     double min = (sim.Tick - nightStart) / 3600.0;
                     var r = sim.AdvanceNight();
+                    var state=sim.Eco.Spring;
+                    if(state.tickets>0)
+                    {
+                        var options=state.Cards(sim.Eco);
+                        if(options.Count>0 && state.Pick(sim.Eco,options[0]))sb.AppendLine("branch "+options[0]);
+                    }
                     var ch = sim.MotifChoices();
                     if (!r.Final && ch.Count > 0) sim.AddMotif(ch[0]);
                     trace?.Night(sim, r, buys, nightStart);

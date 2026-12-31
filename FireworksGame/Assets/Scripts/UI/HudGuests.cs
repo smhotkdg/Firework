@@ -47,6 +47,7 @@ namespace Fireworks
             }
             galaxy.gameObject.SetActive(sim.Eco.Enabled(UpgradeId.Milky));
             River(sim,space);
+            Sparks(sim,space);
             Move(meteor,sim.Meteor);Move(full,sim.Moon);Move(cloud,sim.Cloud);
             cloud.color=(sim.CloudTint.HasValue ? ShellDefs.MainColor(sim.CloudTint.Value):Ivory)*new Color(1,1,1,.48f);
             orders.rectTransform.anchoredPosition=new Vector2(0,root.rect.height*.39f);

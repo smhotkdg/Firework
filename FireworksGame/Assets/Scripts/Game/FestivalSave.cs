@@ -101,6 +101,7 @@ namespace Fireworks
             var sim = new GameSim();
             var e = sim.Eco;
             completed.Eco.Gifts.CopyTo(e.Gifts, 0);
+            e.Spring.Carry(completed.Eco.Spring);
             e.Gifts[(int)reward]++;
             e.Levels[(int)UpgradeId.AutoLauncher] = Math.Min(UpgradeDefs.Get(UpgradeId.AutoLauncher).Max,
                 e.Gifts[(int)Legacy.Engineer]);

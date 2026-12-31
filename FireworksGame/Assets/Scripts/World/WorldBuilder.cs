@@ -81,6 +81,14 @@ namespace Fireworks
         }
 
         Material springSky;
+        int tone;
+        public void Tone(int value)
+        {
+            if(film||tone==value||!springSky)return;
+            tone=value;
+            springSky.SetColor("_SkyZenith",Mats.Hex(value==0?"#101735":value==1?"#663963":"#365678"));
+            springSky.SetColor("_SkyHorizon",Mats.Hex(value==0?"#7A5684":value==1?"#DB8468":"#CCACC2"));
+        }
         bool film;
         public void Film(bool on)
         {

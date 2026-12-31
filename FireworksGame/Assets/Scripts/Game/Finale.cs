@@ -69,6 +69,12 @@ namespace Fireworks
                         0.27f + 0.14f * (i/2), 0.133f, style, color);
                 }
             }
+            if(Sim.Eco.Enabled(UpgradeId.MySky))
+            {
+                int index=0;
+                foreach(var mark in Sim.Eco.Spring.decor)
+                    Add(5.12f+.17f*index++,(float)mark.x,(float)mark.y,.14f,style,ShellType.Pink,Motif.Star);
+            }
             Add(6.02f, 0.18f, 0.43f, 0.19f, style, color);
             Add(6.08f, 0.82f, 0.43f, 0.19f, style, color);
             Add(6.38f, 0.34f, 0.25f, 0.11f, PathStyle.None, ShellType.Red);

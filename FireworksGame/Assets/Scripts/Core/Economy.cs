@@ -189,7 +189,7 @@ namespace Fireworks
             return UpgradeDefs.Get(id).Cost(paid);
         }
 
-        public bool IsOpen(UpgradeId id) => Known(id) && UpgradeDefs.Get(id).UnlockNight <= Standing && UpgradeDefs.ParentsMet(UpgradeDefs.Get(id), Levels);
+        public bool IsOpen(UpgradeId id) => Spring.Visible(id) && Known(id) && UpgradeDefs.Get(id).UnlockNight <= Standing && UpgradeDefs.ParentsMet(UpgradeDefs.Get(id), Levels);
 
         public bool CanBuy(UpgradeId id) => !IsMaxed(id) && IsOpen(id) && Gold >= NextCost(id) && Spring.progress[(int)id]>=Required(id);
 

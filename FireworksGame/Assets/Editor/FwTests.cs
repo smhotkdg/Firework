@@ -101,6 +101,23 @@ namespace Fireworks.EditorTools
         {
             log.Clear();
             fails = 0;
+            {
+                var s=new GameSim();
+                var e=s.Eco;
+                e.TotalCheers=NightDefs.UnlockAt(4);
+                e.GrantFreeLevel(UpgradeId.Petals);e.GrantFreeLevel(UpgradeId.Mat);
+                e.Spring.tickets=2;
+                Check("SN7-order",e.Spring.Cards(e)[0]==UpgradeId.Sparkler && e.Spring.Cards(e)[1]==UpgradeId.Rope,"two guaranteed cards");
+                Check("SN7-pick",e.Spring.Pick(e,UpgradeId.Sparkler) && !e.Spring.Pick(e,UpgradeId.Sparkler),"no repeats");
+                for(int i=0;i<33;i++)e.Spring.Star(i/33.0,.5);
+                for(int i=0;i<6;i++)e.Spring.Put(UpgradeId.MoonPin+i,.2,.5);
+                var copy=FestivalSave.Capture(s).Restore().Eco.Spring;
+                Check("SN7-save",copy.decor.Count==5 && copy.stars.Count==30 && copy.limbs.Count==1,"caps");
+                s.FinalCleared=true;
+                var next=FestivalSave.Next(s,Legacy.Echo);
+                Check("SN7-carry",next.Eco.Spring.decor.Count==5 && !next.Eco.Enabled(UpgradeId.MoonPin) &&
+                    next.Eco.Spring.limbs.Count==0,"visual only");
+            }
             for(int i=0;i<6;i++)for(int j=i+1;j<6;j++)
             {
                 var s=new GameSim{Jackpots=false};

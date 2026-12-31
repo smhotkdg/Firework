@@ -35,7 +35,7 @@ namespace Fireworks
         /// <summary>손으로 쏜 발의 세기: 자동 공연이 커질수록 함께 커진다 (발사 순간 고정).</summary>
         public int Packed=1;
         public float Size=1;
-        public bool Secondary,OnBeat;
+        public bool Secondary,OnBeat,Held,Wide;
         public double ManualPower = 1.0;
         /// <summary>연발의 몇 번째 발인지 (0 = 방아쇠를 당긴 첫 발).</summary>
         public int VolleyIndex;
@@ -199,6 +199,15 @@ namespace Fireworks
                 r.Target = Eco.GoalTotal;
             }
             r.Dust = NightRules.Stardust(Eco.NightCheers, NightTarget);
+            if((Night==3 || Night==5 || Night==7) && Eco.Spring.tickets+Eco.Spring.limbs.Count<3)
+            {
+                Eco.Spring.tickets++;
+                if(Night==3)
+                {
+                    if(Eco.Level(UpgradeId.Petals)==0)Eco.GrantFreeLevel(UpgradeId.Petals);
+                    if(Eco.Level(UpgradeId.Mat)==0)Eco.GrantFreeLevel(UpgradeId.Mat);
+                }
+            }
             NightsCleared++;
             Stardust += r.Dust;
             r.NewMult = PermMult;
@@ -452,6 +461,7 @@ namespace Fireworks
             SpringTick();
             GuestTick();
             RiverTick();
+            PlayTick();
             Eco.StepIncome();
             due.Clear();
             for (int i = pending.Count - 1; i >= 0; i--)
@@ -626,6 +636,7 @@ namespace Fireworks
         void ResolveBloom(PendingShot s)
         {
             Knots(s);
+            PlayBloom(s);
             int window = WindowTicksFor(s.Shell,s.Snap);
             if(s.Snap.Get(UpgradeId.Fog)>0 && s.V<.32)window+=120;
             if(Economy.Art(s,UpgradeId.JellyArt))window+=180;
@@ -633,6 +644,8 @@ namespace Fireworks
             bool cloudy=s.Snap.Get(UpgradeId.Cloud)>0 && Cloud.Hit(s);
             bool together=!s.Manual && (s.Snap.Get(UpgradeId.Unison)>0 && beats%8==0 || s.Snap.Get(UpgradeId.Orchestra)>0 && Concert);
             bool drifting=s.Snap.Get(UpgradeId.Breeze)>0;
+            if(s.Held)window+=180;
+            if(s.Wide){together=true;Chain.Merge(.5,.5,2);}
             if(cloudy)window=Math.Max(window,480);
             double reach=together?2:cloudy?.45:ConnectDistanceFor(s.Snap)*s.Size+(drifting?.12:0);
             if(Economy.Art(s,UpgradeId.GalaxyArt) || Economy.Art(s,UpgradeId.CometArt))
