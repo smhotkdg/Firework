@@ -191,12 +191,17 @@ namespace Fireworks
 
         public bool IsOpen(UpgradeId id) => Spring.Visible(id) && Known(id) && UpgradeDefs.Get(id).UnlockNight <= Standing && UpgradeDefs.ParentsMet(UpgradeDefs.Get(id), Levels);
 
-        public bool CanBuy(UpgradeId id) => !IsMaxed(id) && IsOpen(id) && Gold >= NextCost(id) && Spring.progress[(int)id]>=Required(id);
+        public bool CanBuy(UpgradeId id) => !IsMaxed(id) && IsOpen(id) && Gold >= NextCost(id) && (Spring.progress[(int)id]>=Required(id) || (Spring.Has(StarGift.Key) && !Spring.usedKey));
 
         /// <summary>원자적 구매. 연타해도 잔액이 음수가 되지 않는다.</summary>
         public bool TryBuy(UpgradeId id)
         {
             if (!CanBuy(id)) return false;
+            if(UpgradeDefs.Get(id).Kind==BudKind.과제)
+            {
+                if(Spring.progress[(int)id]<Required(id))Spring.usedKey=true;
+                Spring.Medal(id);
+            }
             Gold -= NextCost(id);
             Levels[(int)id]++;
             if (UpgradeDefs.Get(id).Kind==BudKind.갈림) Choose(id);

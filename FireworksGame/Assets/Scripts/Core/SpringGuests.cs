@@ -50,7 +50,7 @@ namespace Fireworks
                 RequestUntil=Tick+(n==0?60:5400);
             }
             if(!Eco.Enabled(UpgradeId.Meteor) && !Eco.Enabled(UpgradeId.FullMoon))return;
-            int period=1200-96*Eco.Level(UpgradeId.Frequent);
+            int period=(1200-96*Eco.Level(UpgradeId.Frequent))*(Eco.Spring.Has(StarGift.Busy)?9:10)/10;
             long cycle=Tick/period;
             if(cycle!=meteorCycle)
             {
@@ -79,7 +79,7 @@ namespace Fireworks
                 if(++streak>=3 && a.Get(UpgradeId.CatchStar)>0 && Eco.Spring.starRank!=Eco.Standing)
                 {
                     Eco.Spring.starRank=Eco.Standing;
-                    Stardust++;
+                    Eco.Spring.Earn(1);
                     streak=0;
                 }
             }

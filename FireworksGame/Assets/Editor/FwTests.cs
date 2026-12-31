@@ -102,6 +102,22 @@ namespace Fireworks.EditorTools
             log.Clear();
             fails = 0;
             {
+                var s=new GameSim();
+                s.Eco.Spring.Medal(UpgradeId.Last);s.Eco.Spring.Medal(UpgradeId.Last);
+                Check("SN9-unique",s.Stardust==1 && !s.Eco.Spring.Unlock(0),"unique");
+                s.Eco.Spring.festivals=1;
+                s.Eco.Spring.Earn(6);
+                double mult=s.PermMult;
+                s.Eco.Spring.Unlock(0);
+                var restored=FestivalSave.Capture(s).Restore();
+                Check("SN9-spent",restored.PermMult==mult && restored.Eco.Spring.Balance==5 && restored.Stardust==7,"total");
+                var state=new SpringState{festivals=4};
+                state.Earn(4*3+10+4*4);
+                bool ok=true;
+                for(int k=0;k<14;k++)ok &= state.Unlock(k);
+                Check("SN9-budget",ok,"4 festivals + 10 medals + 4 dust per festival");
+            }
+            {
                 var s=new SpringState();
                 s.Rename("우리들의봄축제");
                 Check("SN8-title",s.title.Length==6 && HangulDots.Write(s.title).Count>90,"Hangul");
@@ -707,7 +723,7 @@ namespace Fireworks.EditorTools
                     repeated.Cheers == result.Cheers, "save and repeat");
                 var next = FestivalSave.Next(copy, Legacy.Patron);
                 Check("NEW-" + style, !next.FinaleReward.Final && next.Night == 1 &&
-                    next.Stardust == 0 && next.Eco.Gifts[(int)Legacy.Patron] == 1, "fresh run");
+                    next.Stardust == copy.Stardust && next.Eco.Gifts[(int)Legacy.Patron] == 1, "fresh run");
             }
 
             {

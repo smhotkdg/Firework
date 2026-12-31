@@ -17,7 +17,7 @@ namespace Fireworks
             return value;
         }
         static readonly PathStyle[] styles={PathStyle.Orbit,PathStyle.Rain,PathStyle.Gold};
-        static bool Active(ShotSnapshot s,PathStyle style) => s.Style==style ||
+        static bool Active(ShotSnapshot s,PathStyle style) => s.Style==style || s.Partner==style ||
             (style!=PathStyle.Gold && s.Get(UpgradeId.Cascade)>0) ||
             (style!=PathStyle.Orbit && s.Get(UpgradeId.FlowerRain)>0) ||
             (style!=PathStyle.Rain && s.Get(UpgradeId.Field)>0);

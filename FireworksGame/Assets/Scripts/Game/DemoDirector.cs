@@ -816,6 +816,13 @@ namespace Fireworks
             yield return null;
             Shot("sky");
             hud.CloseStitch();
+            e.Spring.festivals=1;
+            e.Spring.Earn(10);
+            e.Spring.Unlock(2);
+            hud.Constellation(e);
+            yield return null;
+            Shot("stars");
+            hud.CloseStitch();
             yield return null;
             log.WriteLine("SPRING PASS");
             log.Close();

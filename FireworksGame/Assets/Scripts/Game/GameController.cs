@@ -212,7 +212,7 @@ namespace Fireworks
             if (FinalePlaying) { UpdateFinale(); return; }
             if(hud.StitchOpen)
             {
-                if(hud.Editing && Keyboard.current!=null && Keyboard.current.escapeKey.wasPressedThisFrame)hud.CloseStitch();
+                if((hud.Editing || hud.StarsOpen) && Keyboard.current!=null && Keyboard.current.escapeKey.wasPressedThisFrame)hud.CloseStitch();
                 return;
             }
             if(!paused && !hud.DrawerOpen && !hud.LegacyOpen && !hud.PickOpen && Sim.Eco.Spring.tickets>0 && !InputLocked)
@@ -979,6 +979,9 @@ namespace Fireworks
                 hud.UpdateLake(Sim, Perf, aimU, aimV, !paused && !hud.Hidden && !hud.PickOpen && !hud.LegacyOpen && !hud.DrawerOpen);
             world.Film(Sim.Eco.Enabled(UpgradeId.MonoFilm));
             world.Tone(Sim.Eco.Spring.skyTone);
+            if(world.Spring)world.Spring.LegacyView(Sim.Eco.Spring);
+            if(Sim.Eco.Spring.Has(StarGift.Grown))
+                foreach(var child in kids)child.transform.localScale=Vector3.one*1.18f;
             if(world.Spring)world.Spring.MoonVisible(!Sim.Moon.Open || hud.Hidden || paused || hud.DrawerOpen);
             hud.Guests(Sim,Perf,Sim.Petals==null && !paused && !hud.Hidden && !hud.PickOpen && !hud.LegacyOpen && !hud.DrawerOpen);
             hud.SetReticle(screen, PredictPx(), cand, !paused && !hud.Hidden && !hud.PickOpen && !hud.LegacyOpen);

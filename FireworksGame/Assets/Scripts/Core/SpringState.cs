@@ -13,6 +13,8 @@ namespace Fireworks
         public List<ShellType> palette = new List<ShellType>();
 
         public SpringState Copy() => new SpringState {
+            medals=new List<UpgradeId>(medals),known=new List<UpgradeId>(known),
+            starMask=starMask,earned=earned,spent=spent,festivals=festivals,usedKey=usedKey,
             limbs=new List<UpgradeId>(limbs),tickets=tickets,skyTone=skyTone,moonStyle=moonStyle,
             decor=new List<Ornament>(decor),stars=new List<Ornament>(stars),
             title=title,weather=weather,starRank=starRank, choices=new List<UpgradeId>(choices), progress=(int[])progress.Clone(), palette=new List<ShellType>(palette)
@@ -33,7 +35,7 @@ namespace Fireworks
 
         public void Validate(Economy e)
         {
-            ValidateSky();
+            ValidateSky();ValidateStars();
             choices ??= new List<UpgradeId>();
             palette ??= new List<ShellType>();
             progress ??= Array.Empty<int>();
@@ -47,7 +49,7 @@ namespace Fireworks
             foreach(var id in choices)
             {
                 if((uint)id>=UpgradeDefs.All.Length || e.Level(id)==0 || !seen.Add(id) ||
-                   !UpgradeDefs.Get(id).Selectable || (Group(id)==0 ? ++screens>2 : !groups.Add(Group(id))))
+                   !UpgradeDefs.Get(id).Selectable || (Group(id)==0 ? ++screens>Slots : !groups.Add(Group(id))))
                     throw new InvalidDataException("갈림 또는 병풍 선택 오류");
             }
         }
@@ -56,7 +58,7 @@ namespace Fireworks
     public sealed partial class Economy
     {
         public SpringState Spring = new SpringState();
-        public bool Enabled(UpgradeId id) => Level(id)>0 && (!UpgradeDefs.Get(id).Selectable || Spring.choices.Contains(id));
+        public bool Enabled(UpgradeId id) => Level(id)>0 && (!UpgradeDefs.Get(id).Selectable || Spring.choices.Contains(id) || (Spring.Has(StarGift.Double) && SpringState.Group(id)==1));
         public int[] ActiveLevels()
         {
             var result=(int[])Levels.Clone();
@@ -70,7 +72,7 @@ namespace Fireworks
             int group=SpringState.Group(id);
             if(group>0)list.RemoveAll(item=>SpringState.Group(item)==group);
             else if(list.Remove(id))return true;
-            else if(list.FindAll(item=>SpringState.Group(item)==0).Count>=2)
+            else if(list.FindAll(item=>SpringState.Group(item)==0).Count>=Spring.Slots)
                 list.Remove(list.Find(item=>SpringState.Group(item)==0));
             list.Add(id);
             return true;
@@ -80,6 +82,7 @@ namespace Fireworks
         {
             int i=(int)id;
             Spring.progress[i]=Math.Max(Spring.progress[i],Math.Min(value,Required(id)));
+            if(Spring.progress[i]>=Required(id) && Required(id)>0 && IsOpen(id))Spring.Medal(id);
         }
         public static long Sum(long a,long b) => b>0 && a>long.MaxValue-b ? long.MaxValue : a+b;
     }

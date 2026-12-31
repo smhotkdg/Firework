@@ -25,7 +25,7 @@ namespace Fireworks
         public void CloseStitch()
         {
             if(sheet)Destroy(sheet.gameObject);
-            sheet=null;board=null;SaveSky?.Invoke();
+            sheet=null;board=null;StarsOpen=false;SaveSky?.Invoke();
         }
         public void Cards(Economy e)
         {

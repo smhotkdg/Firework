@@ -8,6 +8,23 @@ namespace Fireworks
         Camera view;
         Transform sprig, moon;
         int act;
+        GameObject pier, lights;
+        public void LegacyView(SpringState state)
+        {
+            if(state.Has(StarGift.Lights) && !lights)
+            {
+                var g=new MeshBuilder();g.Emit=1.6f;
+                for(int i=-25;i<=25;i++)g.Box(new Vector3(i*3,1.5f+.3f*Mathf.Sin(i),68),new Vector3(.56f,.91f,.6f),Mats.Hex("#F9BD69"));
+                lights=g.Build("Far lights",transform,Mats.Prop);
+            }
+            if(state.Has(StarGift.Pier) && !pier)
+            {
+                var g=new MeshBuilder();
+                for(int i=0;i<20;i++)g.Box(new Vector3(-19,.55f,14+i*.58f),new Vector3(5,.32f,.54f),Mats.Hex("#724038"));
+                for(int i=0;i<5;i++)g.Box(new Vector3(-17,0,14+i*2.7f),new Vector3(.4f,3,.4f),Mats.Hex("#503032"));
+                pier=g.Build("Legacy pier",transform,Mats.Prop);
+            }
+        }
         public bool MarketOpen=>act>0;
         public void MoonVisible(bool visible){if(moon)moon.gameObject.SetActive(visible);}
         public void SetAct(int rank)

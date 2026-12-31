@@ -87,6 +87,7 @@ namespace Fireworks
             var pane=Box("Open sky",previewWindow,Vector2.up*20,new Vector2(389,209),Color.clear);
             pane.raycastTarget=true;
             Listen(pane.gameObject,EventTriggerType.PointerClick,p=>OpenSky?.Invoke());
+            starGate=ActionButton("Stars",side,new Vector2(0,-416),new Vector2(352,60),"칠석 하늘",Blue,Ivory,()=>Constellation(lastEco));
             BuildMap();
             BuildPatterns();
             var layer=UiKit.Rect("Branches",treeArea,Center,Center,Vector2.zero,Vector2.zero);
@@ -154,6 +155,7 @@ namespace Fireworks
             if(!e.Spring.Visible(d.Id)|| !e.Known(d.Id))return 0;
             if(e.Levels[(int)d.Id]>0)return 3;
             if(e.IsOpen(d.Id))return 2;
+            if(e.Spring.Has(StarGift.Sketch) && e.Spring.known.Contains(d.Id))return 1;
             if(d.Kind==BudKind.융합)return System.Array.Exists(d.Parents,id=>e.Level(id)>0)?1:0;
             if(UpgradeDefs.IsWorkshop(d.Id))return d.Id==UpgradeId.Prism ? 1 : 0;
             foreach(var p in d.Parents) if(e.IsOpen(p)||e.Levels[(int)p]>0)return 1;
@@ -205,7 +207,7 @@ namespace Fireworks
             bool switchable=lv>0 && Switchable(d.Id);
             bool can=e.CanBuy(d.Id);
             long cost=e.IsMaxed(d.Id) ? 0 : e.NextCost(d.Id);
-            tipCost.text=d.Kind==BudKind.병풍 && lv>0 ? "장착  "+e.Spring.choices.FindAll(i=>UpgradeDefs.Get(i).Kind==BudKind.병풍).Count+" / 2   ·   세 번째는 첫 병풍과 교체" :
+            tipCost.text=d.Kind==BudKind.병풍 && lv>0 ? "장착  "+e.Spring.choices.FindAll(i=>UpgradeDefs.Get(i).Kind==BudKind.병풍).Count+" / "+e.Spring.Slots+"   ·   가득 차면 첫 병풍 교체" :
                 d.Kind==BudKind.과제 && lv==0 ? "달성하면 무료로 피워요" : switchable ? "무료로 변경할 수 있어요" : lv>=d.Max ? "활짝 피었어요" :
                 lv>=e.CapOf(d.Id) ? "다음 단계  ·  환호 "+UiKit.Short(NextUnlock(d,lv)) :
                 can ? "피우면 "+UiKit.Short(e.Gold-cost)+"냥이 남아요" : UiKit.Short(cost-e.Gold)+"냥 부족";
@@ -300,6 +302,7 @@ namespace Fireworks
                 if(pulse>0)n.petals.color=Color.Lerp(ink,Ivory,pulse);
             }
             treeGuide.text="지금 "+owned+"송이가 피었어요     ·     "+UiKit.Short(eco.TotalCheers)+" 환호";
+            starGate.gameObject.SetActive(eco.Spring.festivals>0);
             treeGold.text=UiKit.Short(eco.Gold)+"냥";
             if(t>noticeUntil)treeNotice.text="";
             treeNotice.rectTransform.anchoredPosition=new Vector2(0,eco.Patterns>0?440:-497);

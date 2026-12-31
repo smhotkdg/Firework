@@ -8,7 +8,7 @@ namespace Fireworks
     {
         RectTransform skyLayer;
         Image meteor, full, cloud, tail;
-        Text orders,match;
+        Text orders,match,skyTitle;
         RectTransform galaxy;
         Vector2 Place(PerfSpace space,double u,double v) =>
             Vector2.Scale(space.SkyToViewport(u,v)-Vector2.one*.5f,root.rect.size);
@@ -39,6 +39,7 @@ namespace Fireworks
                 orders.gameObject.AddComponent<Shadow>();
                 match=Type("Village",skyLayer,Vector2.zero,new Vector2(455,92),"",23,Ivory);
                 match.gameObject.AddComponent<Shadow>();
+                skyTitle=Type("Title",skyLayer,new Vector2(-465,305),new Vector2(380,68),"",34,Ochre,TextAnchor.MiddleCenter,true);
             }
             skyLayer.gameObject.SetActive(show);
             if(!show)return;
@@ -48,6 +49,7 @@ namespace Fireworks
                 if(g.Open)im.rectTransform.anchoredPosition=Place(space,g.X,g.Y);
             }
             galaxy.gameObject.SetActive(sim.Eco.Enabled(UpgradeId.Milky));
+            skyTitle.text=sim.Eco.Spring.Has(StarGift.Sign)?sim.Eco.Spring.title:"";
             River(sim,space);
             Sparks(sim,space);
             Move(meteor,sim.Meteor);Move(full,sim.Moon);Move(cloud,sim.Cloud);

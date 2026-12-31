@@ -73,9 +73,12 @@ namespace Fireworks
             Array.Copy(levels, e.Levels, levels.Length);
             if(spring!=null)
             {
+                if(spring.earned!=dust && spring.earned!=0)throw new InvalidDataException("별가루 합계 오류");
+                spring.earned=dust;
                 spring.Validate(e);
                 e.Spring=spring.Copy();
             }
+            if(final && e.Spring.festivals==0)e.Spring.festivals=1;
             Array.Copy(gifts, e.Gifts, gifts.Length);
             e.Style = style;
             if (!e.RestoreShow(pinnedShow)) throw new InvalidDataException("보유하지 않은 연출");
@@ -102,9 +105,13 @@ namespace Fireworks
             var e = sim.Eco;
             completed.Eco.Gifts.CopyTo(e.Gifts, 0);
             e.Spring.Carry(completed.Eco.Spring);
+            e.Spring.Inherit(completed.Eco.Spring);
+            if(e.Spring.Has(StarGift.Cash))e.Gold=120;
+            if(e.Spring.Has(StarGift.Seat))e.GrantFreeLevel(UpgradeId.Mat);
+            if(e.Spring.Has(StarGift.Practice))e.GrantFreeLevel(UpgradeId.Ignite);
             e.Gifts[(int)reward]++;
             e.Levels[(int)UpgradeId.AutoLauncher] = Math.Min(UpgradeDefs.Get(UpgradeId.AutoLauncher).Max,
-                e.Gifts[(int)Legacy.Engineer]);
+                e.Gifts[(int)Legacy.Engineer]+(e.Spring.Has(StarGift.Launcher)?1:0));
             foreach (var m in completed.Motifs) sim.AddMotif(m);
             return sim;
         }

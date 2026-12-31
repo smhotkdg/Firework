@@ -6,7 +6,7 @@ namespace Fireworks
     /// <summary>발사 순간의 나무 레벨 사본. 비행 중에 산 칸은 다음 발부터 적용된다.</summary>
     public struct ShotSnapshot
     {
-        public PathStyle Style;
+        public PathStyle Style, Partner;
         public bool Echo;
         public int[] L;
         /// <summary>이 발이 피울 도감 모양 (없으면 None). 만개 등급이면 두 번째 모양도 함께.</summary>
@@ -100,7 +100,7 @@ namespace Fireworks
 
         // ---------- 밤 진행과 불꽃 도감 ----------
         public int NightsCleared;
-        public int Stardust;
+        public int Stardust {get=>Eco.Spring.earned;set=>Eco.Spring.earned=value;}
         public double PermMult => NightRules.PermMult(NightsCleared, Stardust);
         public readonly List<Motif> Motifs = new List<Motif>();
         /// <summary>열린 조합 모양 (재료 두 개를 모두 모으면 생긴다).</summary>
@@ -209,7 +209,13 @@ namespace Fireworks
                 }
             }
             NightsCleared++;
-            Stardust += r.Dust;
+            if(IsFinalNight)
+            {
+                r.Dust+=3;Eco.Spring.festivals++;
+                foreach(var d in UpgradeDefs.All)
+                    if(Eco.Level(d.Id)>0 && !Eco.Spring.known.Contains(d.Id))Eco.Spring.known.Add(d.Id);
+            }
+            Eco.Spring.Earn(r.Dust);
             r.NewMult = PermMult;
             if (IsFinalNight)
             {
@@ -356,7 +362,7 @@ namespace Fireworks
         public static int WindowTicksFor(ShellType shell) => Rules.BaseWindowTicks + ShellDefs.WindowBonusTicks(shell);
         public static int WindowTicksFor(ShellType shell, ShotSnapshot snap) => (WindowTicksFor(shell) + Skills.WindowBonusTicks(snap.L) + 12 * Specialty.Level(snap, UpgradeId.RainDrift))*(snap.Get(UpgradeId.SlowSky)>0?3:1)*(shell==ShellType.Gold?2:1);
 
-        public ShotSnapshot CurrentSnapshot() => new ShotSnapshot { Style = Eco.Style, Pattern = Eco.Pattern, Show = Eco.ShowFor(manualTriggerCount), WeatherMask=WeatherBits(),L = Eco.ActiveLevels() };
+        public ShotSnapshot CurrentSnapshot() => new ShotSnapshot { Style = Eco.Style, Partner=Eco.Spring.Has(StarGift.Partner)?(Eco.Style==PathStyle.Orbit?PathStyle.Gold:PathStyle.Orbit):PathStyle.None, Pattern = Eco.Pattern, Show = Eco.ShowFor(manualTriggerCount), WeatherMask=WeatherBits(),L = Eco.ActiveLevels() };
 
         /// <summary>손 발사 (버튼 하나): 색은 저절로 번갈아 바뀐다.</summary>
         public PendingShot TryFireManual(double u, double v) => TryFireManual(NextManualShell(), u, v);
