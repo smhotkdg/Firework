@@ -102,6 +102,13 @@ namespace Fireworks.EditorTools
             log.Clear();
             fails = 0;
             {
+                var s=new SpringState();
+                s.Rename("우리들의봄축제");
+                Check("SN8-title",s.title.Length==6 && HangulDots.Write(s.title).Count>90,"Hangul");
+                s.Rename("");
+                Check("SN8-default",s.title=="봄밤","default");
+            }
+            {
                 var sim=new GameSim();
                 foreach(var id in new[]{UpgradeId.SmokeInk,UpgradeId.PetalRain,UpgradeId.Shower,UpgradeId.Fan})
                     sim.Eco.GrantFreeLevel(id);

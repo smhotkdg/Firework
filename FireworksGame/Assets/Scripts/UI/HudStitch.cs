@@ -107,6 +107,16 @@ namespace Fireworks
                 state.skyTone=(state.skyTone+1)%3;hint.text=new[]{"깊은 밤","노을","새벽"}[state.skyTone];
             });
             ActionButton("Done",sheet,new Vector2(672,424),new Vector2(224,64),"완성",Rose,Ivory,CloseStitch);
+            if(e.Enabled(UpgradeId.NameArt))
+            {
+                var paper=Box("Festival name",sheet,new Vector2(-640,425),new Vector2(324,66),Paper,UiKit.Round);
+                paper.raycastTarget=true;
+                var input=paper.gameObject.AddComponent<InputField>();
+                input.textComponent=Type("Text",paper.transform,Vector2.zero,new Vector2(291,58),"",26,Ink);
+                input.characterLimit=6;input.text=state.title;
+                input.onEndEdit.AddListener(value=>{state.Rename(value);input.text=state.title;});
+                Type("Hint",sheet,new Vector2(-640,365),new Vector2(440,50),"축제 이름  ·  한글 여섯 글자까지",22,Ivory);
+            }
             Paint();
         }
         public bool Editing=>board!=null;

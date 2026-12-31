@@ -8,7 +8,7 @@ namespace Fireworks
     {
         RectTransform skyLayer;
         Image meteor, full, cloud, tail;
-        Text orders;
+        Text orders,match;
         RectTransform galaxy;
         Vector2 Place(PerfSpace space,double u,double v) =>
             Vector2.Scale(space.SkyToViewport(u,v)-Vector2.one*.5f,root.rect.size);
@@ -37,6 +37,8 @@ namespace Fireworks
                 }
                 orders=Type("Market",skyLayer,Vector2.zero,new Vector2(520,55),"",24,Ivory);
                 orders.gameObject.AddComponent<Shadow>();
+                match=Type("Village",skyLayer,Vector2.zero,new Vector2(455,92),"",23,Ivory);
+                match.gameObject.AddComponent<Shadow>();
             }
             skyLayer.gameObject.SetActive(show);
             if(!show)return;
@@ -50,6 +52,9 @@ namespace Fireworks
             Sparks(sim,space);
             Move(meteor,sim.Meteor);Move(full,sim.Moon);Move(cloud,sim.Cloud);
             cloud.color=(sim.CloudTint.HasValue ? ShellDefs.MainColor(sim.CloudTint.Value):Ivory)*new Color(1,1,1,.48f);
+            match.rectTransform.anchoredPosition=new Vector2(root.rect.width*.34f,root.rect.height*.28f);
+            match.text=(sim.Challenge.Open ? "건넛마을  "+sim.Opponent+"   ·   심사  "+sim.Judges+"   ·   분홍" : "")+
+                (sim.Eco.Enabled(UpgradeId.Countdown) && sim.Countdown>0 ? "\n"+sim.Countdown : "");
             orders.rectTransform.anchoredPosition=new Vector2(0,root.rect.height*.39f);
             orders.text=sim.Request>0 ? "신청곡   "+UpgradeDefs.Get(UpgradeId.Saturn+sim.Request-1).Name+
                 "    "+((sim.RequestUntil-sim.Tick+59)/60)+"초" : sim.Concert ? "대합주" : "";

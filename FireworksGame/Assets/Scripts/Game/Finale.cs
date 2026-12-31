@@ -116,6 +116,7 @@ namespace Fireworks
                 sfx.PlayBoom(c.u*2 - 1, (point - cam.transform.position).magnitude, look.Growth, true);
                 crowd.Watch(point, true, last ? 5 : 1);
                 foreach (var kid in kids) { kid.LookAt(point); kid.React(last ? 2 : 1, c.u > 0.5f); }
+                if(last && Sim.Eco.Enabled(UpgradeId.TitleArt))hud.Banner(Sim.Eco.Spring.title,"축제의 이름",UiKit.Cream,2);
                 if (last) { sfx.PlayCheer(-0.55f, 1f); sfx.PlayCheer(0.55f, 1f); }
                 opened++;
             }

@@ -60,6 +60,7 @@ namespace Fireworks
         Seed, Link, MoonPin, Kite, Strand, CurtainLight, WishBalloon, Crane, Dusk, MySky, Sparkler, Geyser, Spinner, Crackers, FireLoop, Relight, Rope, Spread, EmberRain, Drift, Raft, AllRopes, LineArt, SkyRope,
         TwoTone, Fuse, ShellPair, FiveRounds, Dud, Horizon, Whistle, Thunder, Clack, EchoHill, Drum, Sing,
         SmokeInk, HaloMist, PathMist, ColorSmoke, Shade, ClearAir, PetalRain, Shower, Gust, Snow, MoonRing, Fan,
+        Sketch, Letter, Countdown, NameArt, Reply, TitleArt, Rival, Topic, Jury, Borrow, Match, Team,
     }
 
     /// <summary>나무의 네 갈래. 색과 방향이 갈래를 알려 준다.</summary>
@@ -346,6 +347,18 @@ namespace Fireworks
             Bud(UpgradeId.Snow, "봄날씨", "봄눈", BudKind.규칙, 6, 1, 13000, -1685, 1965, "늦은 눈송이가 빛을 품어 꽃불이 오래 남는다", UpgradeId.Shower),
             Bud(UpgradeId.MoonRing, "봄날씨", "달무리", BudKind.규칙, 7, 1, 30000, -1870, 1830, "달 둘레의 고리 안에서 핀 꽃불이 모두 이어진다", UpgradeId.Gust),
             Bud(UpgradeId.Fan, "봄날씨", "날씨 부채", BudKind.규칙, 8, 1, 65000, -1870, 1985, "F로 부채를 부쳐 다음 날씨를 고르고, 지난 날씨의 효과 하나를 남긴다", UpgradeId.MoonRing),
+            Bud(UpgradeId.Sketch, "하늘 글씨", "이어 그리기", BudKind.규칙, 3, 1, 650, -2300, 710, "직접 쏜 다섯 꽃을 순서대로 이으면 그 모양의 큰 불꽃이 한 번 더 터진다", UpgradeId.Sakura),
+            Bud(UpgradeId.Letter, "하늘 글씨", "첫 글자", BudKind.규칙, 4, 1, 1800, -2300, 865, "자동 발사대가 점을 찍어 글자를 쓴다", UpgradeId.Sketch),
+            Bud(UpgradeId.Countdown, "하늘 글씨", "카운트다운", BudKind.규칙, 5, 1, 5500, -2485, 730, "3, 2, 1에 맞춰 쏘면 마지막에 큰 꽃이 터진다", UpgradeId.Sketch),
+            Bud(UpgradeId.NameArt, "하늘 글씨", "이름 쓰기", BudKind.규칙, 6, 1, 13000, -2485, 885, "플레이어가 정한 이름이 하늘에 뜨고, 획마다 연쇄가 이어진다", UpgradeId.Letter),
+            Bud(UpgradeId.Reply, "하늘 글씨", "관객의 답장", BudKind.규칙, 7, 1, 30000, -2670, 750, "관객이 낱말을 보내고, 완성하면 신청곡 보상을 받는다", UpgradeId.Countdown),
+            Bud(UpgradeId.TitleArt, "하늘 글씨", "축제의 이름", BudKind.과제, 8, 1, 65000, -2670, 905, "글자를 열 번 완성하면 열림. 피날레 마지막에 내 축제 이름이 뜬다", UpgradeId.Reply),
+            Bud(UpgradeId.Rival, "건넛마을 겨루기", "강 건너 도전장", BudKind.규칙, 3, 1, 650, -1600, 2190, "경쟁 팀이 불꽃을 쏜다. 더 긴 연쇄로 답하면 손님을 데려온다", UpgradeId.Photo),
+            Bud(UpgradeId.Topic, "건넛마을 겨루기", "오늘의 주제", BudKind.규칙, 4, 1, 1800, -1600, 2345, "색이나 모양 주제가 나오고, 맞춰 쏘면 심사 점수를 얻는다", UpgradeId.Rival),
+            Bud(UpgradeId.Jury, "건넛마을 겨루기", "까다로운 심사", BudKind.규칙, 5, 1, 5500, -1785, 2210, "같은 모양을 반복하지 않는 동안 심사 점수가 쌓인다", UpgradeId.Rival),
+            Bud(UpgradeId.Borrow, "건넛마을 겨루기", "기술 빌리기", BudKind.규칙, 6, 1, 13000, -1785, 2365, "이기면 붙이지 않은 가지의 칸 하나를 이번 축제 동안 쓴다", UpgradeId.Topic),
+            Bud(UpgradeId.Match, "건넛마을 겨루기", "맞불", BudKind.규칙, 7, 1, 30000, -1970, 2230, "경쟁 팀의 꽃 옆에 쏘면 두 꽃이 하나로 합쳐진다", UpgradeId.Jury),
+            Bud(UpgradeId.Team, "건넛마을 겨루기", "합동 무대", BudKind.과제, 8, 1, 0, -1970, 2385, "다섯 번 이기면 열림. 경쟁 팀이 발사대 한 줄이 되어 함께 쏜다", UpgradeId.Borrow),
         };
 
         static UpgradeDefs()

@@ -16,12 +16,20 @@ namespace Fireworks
     {
         public List<UpgradeId> limbs=new List<UpgradeId>();
         public List<Ornament> decor=new List<Ornament>(), stars=new List<Ornament>();
+        public string title="봄밤";
+        public void Rename(string name)
+        {
+            title="";
+            if(name!=null)foreach(var c in name)
+                if(c>='가' && c<='힣' && title.Length<6)title+=c;
+            if(title.Length==0)title="봄밤";
+        }
         public int tickets,skyTone,moonStyle;
         public void Carry(SpringState other)
         {
             decor=new List<Ornament>(other.decor);
             stars=new List<Ornament>(other.stars);
-            skyTone=other.skyTone;moonStyle=other.moonStyle;
+            title=other.title;skyTone=other.skyTone;moonStyle=other.moonStyle;
         }
         public void Star(double u,double v)
         {
@@ -37,7 +45,7 @@ namespace Fireworks
             decor.Add(new Ornament(id,u,v));
             return true;
         }
-        public static readonly UpgradeId[] Roots={UpgradeId.Sparkler,UpgradeId.Rope,UpgradeId.TwoTone,UpgradeId.Whistle,UpgradeId.SmokeInk,UpgradeId.PetalRain};
+        public static readonly UpgradeId[] Roots={UpgradeId.Sparkler,UpgradeId.Rope,UpgradeId.TwoTone,UpgradeId.Whistle,UpgradeId.SmokeInk,UpgradeId.PetalRain,UpgradeId.Sketch,UpgradeId.Rival};
         public bool Visible(UpgradeId id)
         {
             if(id==UpgradeId.LineArt)return limbs.Contains(UpgradeId.Sparkler);
@@ -72,6 +80,7 @@ namespace Fireworks
         }
         void ValidateSky()
         {
+            Rename(title);
             limbs??=new List<UpgradeId>();stars??=new List<Ornament>();decor??=new List<Ornament>();
             var seen=new HashSet<UpgradeId>();
             if(limbs.Count+tickets>3 || tickets<0 || limbs.Exists(i=>Array.IndexOf(Roots,i)<0 || !seen.Add(i)) ||

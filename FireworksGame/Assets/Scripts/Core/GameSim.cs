@@ -465,6 +465,7 @@ namespace Fireworks
             PlayTick();
             SoundTick();
             WeatherTick();
+            VillageTick();
             Eco.StepIncome();
             due.Clear();
             for (int i = pending.Count - 1; i >= 0; i--)
@@ -664,6 +665,7 @@ namespace Fireworks
                 together || cloudy || s.SpecialColor || s.Secondary || s.Shell==ShellType.Rainbow || s.Snap.Get(UpgradeId.Still)>0);
 
             RiverBloom(s,res);
+            VillageBloom(s,res);
             double B = Skills.BaseValue(s.Snap.L);
             double A = s.Manual ? s.ManualPower * (s.Frenzy ? Rules.FrenzyMult : 1.0) : Skills.AutoFactor(s.Snap.L) * s.Weight * s.AutoMult;
             double C = 1.0 + 0.25 * Math.Min(res.N - 1, Skills.ChainCap(s.Snap.L));

@@ -806,6 +806,9 @@ namespace Fireworks
             sim.Fan();
             yield return new WaitForSeconds(.24f);
             Shot("weather");
+            sim.InkCount=sim.Letters.Count;
+            yield return null;
+            Shot("letters");
             hud.OpenDrawer(true);
             yield return new WaitForSeconds(.6f);
             Shot("tree");
