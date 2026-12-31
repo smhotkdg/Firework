@@ -15,7 +15,7 @@ namespace Fireworks
         public double Perm;
         public int MotifCount;
         public int ComboCount;
-        public int Pattern, Show;
+        public int Pattern, Show, WeatherMask;
         public int RadiusLevel => L[(int)UpgradeId.Radius];
         public int ValueLevel => L[(int)UpgradeId.Value];
         public int Get(UpgradeId id) => L[(int)id];
@@ -35,7 +35,7 @@ namespace Fireworks
         /// <summary>손으로 쏜 발의 세기: 자동 공연이 커질수록 함께 커진다 (발사 순간 고정).</summary>
         public int Packed=1;
         public float Size=1;
-        public bool Large,Dud,Secondary,OnBeat,Held,Wide;
+        public bool SpecialColor,Large,Dud,Secondary,OnBeat,Held,Wide;
         public double ManualPower = 1.0;
         /// <summary>연발의 몇 번째 발인지 (0 = 방아쇠를 당긴 첫 발).</summary>
         public int VolleyIndex;
@@ -356,7 +356,7 @@ namespace Fireworks
         public static int WindowTicksFor(ShellType shell) => Rules.BaseWindowTicks + ShellDefs.WindowBonusTicks(shell);
         public static int WindowTicksFor(ShellType shell, ShotSnapshot snap) => (WindowTicksFor(shell) + Skills.WindowBonusTicks(snap.L) + 12 * Specialty.Level(snap, UpgradeId.RainDrift))*(snap.Get(UpgradeId.SlowSky)>0?3:1)*(shell==ShellType.Gold?2:1);
 
-        public ShotSnapshot CurrentSnapshot() => new ShotSnapshot { Style = Eco.Style, Pattern = Eco.Pattern, Show = Eco.ShowFor(manualTriggerCount), L = Eco.ActiveLevels() };
+        public ShotSnapshot CurrentSnapshot() => new ShotSnapshot { Style = Eco.Style, Pattern = Eco.Pattern, Show = Eco.ShowFor(manualTriggerCount), WeatherMask=WeatherBits(),L = Eco.ActiveLevels() };
 
         /// <summary>손 발사 (버튼 하나): 색은 저절로 번갈아 바뀐다.</summary>
         public PendingShot TryFireManual(double u, double v) => TryFireManual(NextManualShell(), u, v);
@@ -464,6 +464,7 @@ namespace Fireworks
             RiverTick();
             PlayTick();
             SoundTick();
+            WeatherTick();
             Eco.StepIncome();
             due.Clear();
             for (int i = pending.Count - 1; i >= 0; i--)
@@ -638,6 +639,7 @@ namespace Fireworks
         void ResolveBloom(PendingShot s)
         {
             if(s.Dud){dudX=s.U;dudUntil=Tick+600;return;}
+            Mist(s);
             PowderBloom(s);
             Knots(s);
             PlayBloom(s);
@@ -659,7 +661,7 @@ namespace Fireworks
             }
             if(Tick<flyUntil || Tick<FishUntil)reach+=.3;
             var res = Chain.Resolve(s.Id,s.BloomTick,s.U,s.V,s.Shell,reach,window,
-                together || cloudy || s.Secondary || s.Shell==ShellType.Rainbow || s.Snap.Get(UpgradeId.Still)>0);
+                together || cloudy || s.SpecialColor || s.Secondary || s.Shell==ShellType.Rainbow || s.Snap.Get(UpgradeId.Still)>0);
 
             RiverBloom(s,res);
             double B = Skills.BaseValue(s.Snap.L);

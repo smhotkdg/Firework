@@ -37,7 +37,7 @@ namespace Fireworks
             decor.Add(new Ornament(id,u,v));
             return true;
         }
-        public static readonly UpgradeId[] Roots={UpgradeId.Sparkler,UpgradeId.Rope,UpgradeId.TwoTone,UpgradeId.Whistle};
+        public static readonly UpgradeId[] Roots={UpgradeId.Sparkler,UpgradeId.Rope,UpgradeId.TwoTone,UpgradeId.Whistle,UpgradeId.SmokeInk,UpgradeId.PetalRain};
         public bool Visible(UpgradeId id)
         {
             if(id==UpgradeId.LineArt)return limbs.Contains(UpgradeId.Sparkler);

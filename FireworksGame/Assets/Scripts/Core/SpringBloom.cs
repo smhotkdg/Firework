@@ -17,7 +17,7 @@ namespace Fireworks
                     Eco.Spring.palette.AddRange(g.Colors);
                 Eco.Record(UpgradeId.Recall,g.Colors.Count);
             }
-            bool different=r.Parent!=null && (r.Parent.Shell!=s.Shell || s.Shell==ShellType.Rainbow);
+            bool different=s.SpecialColor || r.Parent!=null && (r.Parent.Shell!=s.Shell || s.Shell==ShellType.Rainbow);
             g.Streak=different ? Math.Min(10,g.Streak+1) : 0;
             if(different)
             {

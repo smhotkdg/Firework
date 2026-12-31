@@ -91,6 +91,23 @@ namespace Fireworks
                     Vector2.one*10,Ochre,UiKit.SoftDot);
             }
             if(e.Enabled(UpgradeId.Spinner))Mark(new Vector2(520*Mathf.Sin(sim.Tick*.025f),-275),Vector2.one*40,Ochre,Flower,sim.Tick*9);
+            if(sim.Smoke.Open)
+            {
+                var p=Place(space,sim.Smoke.X,sim.Smoke.Y);
+                var c=ShellDefs.MainColor(sim.SmokeColor);c.a=.29f;
+                Mark(p,new Vector2(460,270),c,UiKit.SoftDot);
+                if(e.Enabled(UpgradeId.HaloMist))Mark(p,Vector2.one*180,c,UiKit.Ring);
+            }
+            if(sim.Season(0))Mark(Place(space,PetalRound.U(sim.Tick/PetalRound.Period),PetalRound.V(sim.Tick/PetalRound.Period)),Vector2.one*58,Pink,Flower);
+            if(sim.Season(4))Mark(Place(space,.72,.73),Vector2.one*290,fade,UiKit.Ring);
+            if(sim.Season(1)||sim.Season(3)||sim.Season(0))
+                for(int j=0;j<48;j++)
+                {
+                    float t=(sim.Tick*(sim.Season(1)?4:1)+j*97)%360/360f;
+                    var p=Place(space,(j*.413+.05*Mathf.Sin(t*7))%1,1-t);
+                    Mark(p,sim.Season(1)?new Vector2(2,30):Vector2.one*10,
+                        sim.Season(0)?Pink:new Color(.85f,.92f,1,.42f),sim.Season(0)?Flower:UiKit.SoftDot);
+                }
             for(int i=pen;i<marks.Count;i++)marks[i].enabled=false;
         }
     }

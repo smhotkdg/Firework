@@ -7,7 +7,7 @@ namespace Fireworks
     [Serializable]
     public sealed partial class SpringState
     {
-        public int starRank;
+        public int weather,starRank;
         public List<UpgradeId> choices = new List<UpgradeId>();
         public int[] progress = new int[UpgradeDefs.All.Length];
         public List<ShellType> palette = new List<ShellType>();
@@ -15,7 +15,7 @@ namespace Fireworks
         public SpringState Copy() => new SpringState {
             limbs=new List<UpgradeId>(limbs),tickets=tickets,skyTone=skyTone,moonStyle=moonStyle,
             decor=new List<Ornament>(decor),stars=new List<Ornament>(stars),
-            starRank=starRank, choices=new List<UpgradeId>(choices), progress=(int[])progress.Clone(), palette=new List<ShellType>(palette)
+            weather=weather,starRank=starRank, choices=new List<UpgradeId>(choices), progress=(int[])progress.Clone(), palette=new List<ShellType>(palette)
         };
 
         public static int Group(UpgradeId id)
@@ -38,7 +38,7 @@ namespace Fireworks
             palette ??= new List<ShellType>();
             progress ??= Array.Empty<int>();
             var groups=new HashSet<int>();
-            if(starRank<0 || starRank>10 || progress.Length>UpgradeDefs.All.Length || Array.Exists(progress,p=>p<0) ||
+            if((uint)weather>4 || starRank<0 || starRank>10 || progress.Length>UpgradeDefs.All.Length || Array.Exists(progress,p=>p<0) ||
                 palette.Count>6 || new HashSet<ShellType>(palette).Count!=palette.Count ||
                 palette.Exists(s=>(uint)s>5)) throw new InvalidDataException("봄밤 기록 오류");
             Array.Resize(ref progress,UpgradeDefs.All.Length);

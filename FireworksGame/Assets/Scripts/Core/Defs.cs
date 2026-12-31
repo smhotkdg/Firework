@@ -59,6 +59,7 @@ namespace Fireworks
         PaintCloud, BeatPay, PhotoColors, TrailSong, LunarShot, Encore, Cascade, FlowerRain, Field, WaterChoir, WishLamp, BoatHeart, ButterflySong, CloudGalaxy, OneBloom, HandsOff, MonoFilm, Rich, CrowdBurst, SlowSky,
         Seed, Link, MoonPin, Kite, Strand, CurtainLight, WishBalloon, Crane, Dusk, MySky, Sparkler, Geyser, Spinner, Crackers, FireLoop, Relight, Rope, Spread, EmberRain, Drift, Raft, AllRopes, LineArt, SkyRope,
         TwoTone, Fuse, ShellPair, FiveRounds, Dud, Horizon, Whistle, Thunder, Clack, EchoHill, Drum, Sing,
+        SmokeInk, HaloMist, PathMist, ColorSmoke, Shade, ClearAir, PetalRain, Shower, Gust, Snow, MoonRing, Fan,
     }
 
     /// <summary>나무의 네 갈래. 색과 방향이 갈래를 알려 준다.</summary>
@@ -333,6 +334,18 @@ namespace Fireworks
             Bud(UpgradeId.EchoHill, "소리 불꽃", "산울림", BudKind.규칙, 6, 1, 13000, 2165, 905, "2초 뒤 산 너머에서 같은 모양의 작은 꽃이 핀다", UpgradeId.Thunder),
             Bud(UpgradeId.Drum, "소리 불꽃", "북장단", BudKind.규칙, 7, 1, 30000, 2350, 770, "정박을 여덟 번 맞추면 모든 발사대가 한꺼번에 쏜다", UpgradeId.Clack),
             Bud(UpgradeId.Sing, "소리 불꽃", "떼창", BudKind.규칙, 8, 1, 65000, 2350, 925, "관객이 박자를 따라 부르는 동안 한 번 틀려도 연쇄가 이어진다", UpgradeId.Drum),
+            Bud(UpgradeId.SmokeInk, "봄 안개", "물드는 연기", BudKind.규칙, 3, 1, 650, -2300, 1190, "꽃이 진 자리에 연기가 남고, 다음 꽃의 색이 비쳐 두 색으로 친다", UpgradeId.Sakura),
+            Bud(UpgradeId.HaloMist, "봄 안개", "연기 고리", BudKind.규칙, 4, 1, 1800, -2300, 1345, "떠다니는 고리 안으로 쏘면 꽃이 고리 모양으로 커진다", UpgradeId.SmokeInk),
+            Bud(UpgradeId.PathMist, "봄 안개", "연기 길", BudKind.규칙, 5, 1, 5500, -2485, 1210, "연기가 닿아 있는 두 꽃은 멀어도 이어진다", UpgradeId.SmokeInk),
+            Bud(UpgradeId.ColorSmoke, "봄 안개", "색 연막", BudKind.규칙, 6, 1, 13000, -2485, 1365, "큰 탄이 색 연기를 깔고, 안에서 핀 꽃은 그 색이 된다", UpgradeId.HaloMist),
+            Bud(UpgradeId.Shade, "봄 안개", "그림자 꽃", BudKind.규칙, 7, 1, 30000, -2670, 1230, "연기가 짙을 때 쏘면 뒤쪽 연기에 큰 그림자 꽃이 하나 더 핀다", UpgradeId.PathMist),
+            Bud(UpgradeId.ClearAir, "봄 안개", "걷히는 하늘", BudKind.규칙, 8, 1, 65000, -2670, 1385, "연기가 걷히는 순간 가려졌던 꽃이 모두 다시 빛난다", UpgradeId.Shade),
+            Bud(UpgradeId.PetalRain, "봄날씨", "벚꽃비", BudKind.규칙, 3, 1, 650, -1500, 1790, "떨어지는 꽃잎과 겹쳐 터지면 환호 2배. 벚꽃 호수의 판정을 쓴다", UpgradeId.Meteor),
+            Bud(UpgradeId.Shower, "봄날씨", "봄비", BudKind.규칙, 4, 1, 1800, -1500, 1945, "비가 꽃불을 아래로 길게 늘여 낮은 꽃불과 잇는다", UpgradeId.PetalRain),
+            Bud(UpgradeId.Gust, "봄날씨", "꽃샘바람", BudKind.규칙, 5, 1, 5500, -1685, 1810, "진 꽃불의 불씨가 꽃잎처럼 날아 다른 자리에서 다시 핀다", UpgradeId.PetalRain),
+            Bud(UpgradeId.Snow, "봄날씨", "봄눈", BudKind.규칙, 6, 1, 13000, -1685, 1965, "늦은 눈송이가 빛을 품어 꽃불이 오래 남는다", UpgradeId.Shower),
+            Bud(UpgradeId.MoonRing, "봄날씨", "달무리", BudKind.규칙, 7, 1, 30000, -1870, 1830, "달 둘레의 고리 안에서 핀 꽃불이 모두 이어진다", UpgradeId.Gust),
+            Bud(UpgradeId.Fan, "봄날씨", "날씨 부채", BudKind.규칙, 8, 1, 65000, -1870, 1985, "F로 부채를 부쳐 다음 날씨를 고르고, 지난 날씨의 효과 하나를 남긴다", UpgradeId.MoonRing),
         };
 
         static UpgradeDefs()

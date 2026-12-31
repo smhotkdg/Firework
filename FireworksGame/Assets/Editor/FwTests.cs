@@ -103,6 +103,18 @@ namespace Fireworks.EditorTools
             fails = 0;
             {
                 var sim=new GameSim();
+                foreach(var id in new[]{UpgradeId.SmokeInk,UpgradeId.PetalRain,UpgradeId.Shower,UpgradeId.Fan})
+                    sim.Eco.GrantFreeLevel(id);
+                var shot=sim.TryFireManual(.45,.54);
+                sim.Fan();
+                Check("SN8-fan",shot.Snap.WeatherMask==1 && sim.CurrentSnapshot().WeatherMask==3,"carry");
+                for(int i=0;i<Rules.FlightTicks+2;i++)sim.Step();
+                Check("SN8-smoke",sim.Smoke.Open,"visible");
+                for(int i=0;i<305;i++)sim.Step();
+                Check("SN8-clear",!sim.Smoke.Open,"clear");
+            }
+            {
+                var sim=new GameSim();
                 foreach(var id in new[]{UpgradeId.Big,UpgradeId.Fuse,UpgradeId.FiveRounds,UpgradeId.Whistle})
                     sim.Eco.GrantFreeLevel(id);
                 int n=0;

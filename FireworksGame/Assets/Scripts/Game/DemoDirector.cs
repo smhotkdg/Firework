@@ -803,6 +803,9 @@ namespace Fireworks
             sim.HoldBig(.54,.53);sim.LetGo();
             yield return new WaitForSeconds(.64f);
             Shot("powder");
+            sim.Fan();
+            yield return new WaitForSeconds(.24f);
+            Shot("weather");
             hud.OpenDrawer(true);
             yield return new WaitForSeconds(.6f);
             Shot("tree");

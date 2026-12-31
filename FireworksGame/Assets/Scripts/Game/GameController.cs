@@ -343,6 +343,11 @@ namespace Fireworks
             // 발사: 화면 버튼 위의 클릭은 발사로 전달하지 않는다
             bool overUi = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
             bool blocked = hud.DrawerOpen || drawerChangedFrame == Time.frameCount;
+            if(!blocked && kb!=null && kb.fKey.wasPressedThisFrame && Sim.Eco.Enabled(UpgradeId.Fan))
+            {
+                Sim.Fan();
+                hud.Toast("날씨 부채  ·  "+UpgradeDefs.Get(UpgradeId.PetalRain+Sim.Weather).Name);
+            }
             if (blocked) fireBuffer = 0f;
             if(!blocked)
             {
