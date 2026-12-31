@@ -81,9 +81,18 @@ namespace Fireworks
         }
 
         Material springSky;
+        bool film;
+        public void Film(bool on)
+        {
+            if(film==on || !springSky)return;
+            film=on;
+            springSky.SetColor("_SkyZenith",Mats.Hex(on?"#161616":"#101735"));
+            springSky.SetColor("_SkyLow",Mats.Hex(on?"#323232":"#2B2F62"));
+            springSky.SetColor("_SkyHorizon",Mats.Hex(on?"#666666":"#7A5684"));
+        }
         public void Tint(ShellType shell)
         {
-            if(springSky)springSky.SetColor("_SkyHorizon",Color.Lerp(Mats.Hex("#7A5684"),ShellDefs.MainColor(shell),.14f));
+            if(springSky && !film)springSky.SetColor("_SkyHorizon",Color.Lerp(Mats.Hex("#7A5684"),ShellDefs.MainColor(shell),.14f));
         }
         void BuildSky()
         {

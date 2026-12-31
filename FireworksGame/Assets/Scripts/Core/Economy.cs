@@ -199,7 +199,7 @@ namespace Fireworks
             if (!CanBuy(id)) return false;
             Gold -= NextCost(id);
             Levels[(int)id]++;
-            if (UpgradeDefs.Get(id).Selectable) Choose(id);
+            if (UpgradeDefs.Get(id).Kind==BudKind.갈림) Choose(id);
             else if (UpgradeDefs.IsShow(id)) ChangeStyle(UpgradeDefs.ShowStyle(id));
             else if (UpgradeDefs.IsSpecialty(id)) ChangeStyle(Specialty.Style(id));
             else if (Style == PathStyle.None) Equip(id);

@@ -150,6 +150,7 @@ namespace Fireworks
             if(!e.Known(d.Id))return 0;
             if(e.Levels[(int)d.Id]>0)return 3;
             if(e.IsOpen(d.Id))return 2;
+            if(d.Kind==BudKind.융합)return System.Array.Exists(d.Parents,id=>e.Level(id)>0)?1:0;
             if(UpgradeDefs.IsWorkshop(d.Id))return d.Id==UpgradeId.Prism ? 1 : 0;
             foreach(var p in d.Parents) if(e.IsOpen(p)||e.Levels[(int)p]>0)return 1;
             return 0;
@@ -166,6 +167,7 @@ namespace Fireworks
         }
         string Effect(UpgradeDef d,int lv)
         {
+            if(d.Kind==BudKind.병풍)return "병풍  ·  두 자리까지\n"+d.Effect.Replace(" / ","\n");
             if(d.Spring)return d.Region+"  ·  "+d.Kind+"\n"+d.Effect;
             if (UpgradeDefs.IsShow(d.Id))
             {
@@ -199,7 +201,8 @@ namespace Fireworks
             bool switchable=lv>0 && Switchable(d.Id);
             bool can=e.CanBuy(d.Id);
             long cost=e.IsMaxed(d.Id) ? 0 : e.NextCost(d.Id);
-            tipCost.text=d.Kind==BudKind.과제 && lv==0 ? "달성하면 무료로 피워요" : switchable ? "무료로 변경할 수 있어요" : lv>=d.Max ? "활짝 피었어요" :
+            tipCost.text=d.Kind==BudKind.병풍 && lv>0 ? "장착  "+e.Spring.choices.FindAll(i=>UpgradeDefs.Get(i).Kind==BudKind.병풍).Count+" / 2   ·   세 번째는 첫 병풍과 교체" :
+                d.Kind==BudKind.과제 && lv==0 ? "달성하면 무료로 피워요" : switchable ? "무료로 변경할 수 있어요" : lv>=d.Max ? "활짝 피었어요" :
                 lv>=e.CapOf(d.Id) ? "다음 단계  ·  환호 "+UiKit.Short(NextUnlock(d,lv)) :
                 can ? "피우면 "+UiKit.Short(e.Gold-cost)+"냥이 남아요" : UiKit.Short(cost-e.Gold)+"냥 부족";
             buyFlower.interactable=can||switchable;

@@ -9,7 +9,7 @@ namespace Fireworks
         int Audience => Guests+(WordTicks>0 ? (int)Math.Min(Waiting,Capacity) : 0);
         public void Pay(int ticks) => AddIncome(ticks);
         public int Capacity => (int)(Seats*(Enabled(UpgradeId.Family)?1.5:Enabled(UpgradeId.Couple)?.75:1)*(1+.2*Level(UpgradeId.Balcony)));
-        int Cents => (BaseCents+4*Level(UpgradeId.Snacks))*(Enabled(UpgradeId.Couple)?2:1)*(CheerTicks>0?2:1);
+        int Cents => (Enabled(UpgradeId.Rich)?3:1)*(BaseCents+4*Level(UpgradeId.Snacks))*(Enabled(UpgradeId.Couple)?2:1)*(CheerTicks>0?2:1);
     }
 
     public struct SkyGuest
@@ -36,7 +36,12 @@ namespace Fireworks
             if(Eco.CheerTicks>0)Eco.CheerTicks--;
             if(Eco.WordTicks>0)Eco.WordTicks--;
             if(Eco.Enabled(UpgradeId.Photo) && Tick%1800==0)
-                Eco.Gold=Economy.Sum(Eco.Gold,Chain.Active.Count);
+                {
+                    int colors=0,mask=0;
+                    foreach(var n in Chain.Active)mask|=1<<(int)n.Shell;
+                    for(;mask!=0;mask&=mask-1)colors++;
+                    Eco.Gold=Economy.Sum(Eco.Gold,Chain.Active.Count*(Eco.Enabled(UpgradeId.PhotoColors)?colors:1));
+                }
             if(Eco.Enabled(UpgradeId.Request) && Tick>=RequestUntil)
             {
                 int n=0;
@@ -57,7 +62,7 @@ namespace Fireworks
             Meteor=new SkyGuest{Open=Eco.Enabled(UpgradeId.Meteor)&&t<1&&!caught,X=.1+.8*t,Y=.87-.45*t,R=.13};
             Moon=new SkyGuest{Open=Eco.Enabled(UpgradeId.FullMoon)&&(Tick%(period*6)<720 ||
                 (Meteor.Open && Eco.Enabled(UpgradeId.Milky))),X=.72,Y=.73,R=.16};
-            Cloud=new SkyGuest{Open=Eco.Enabled(UpgradeId.Cloud),X=.34+.16*Math.Sin(Tick*.0017),Y=.56,R=.21};
+            Cloud=new SkyGuest{Open=Eco.Enabled(UpgradeId.Cloud),X=.34+.16*Math.Sin(Tick*.0017),Y=.56,R=Tick<wideCloud?2:.21};
             if(Tick>=cloudUntil)CloudTint=null;
             if(Eco.Enabled(UpgradeId.Breeze))foreach(var node in Chain.Active)node.U+=.00065;
         }
@@ -92,6 +97,7 @@ namespace Fireworks
             }
             if(a.Get(UpgradeId.Request)>0 && Request!=0 && a.Show==Request && Tick<RequestUntil)
             {
+                if(a.Get(UpgradeId.Encore)>0){repeatShow=Request;repeatLeft=3;}
                 Eco.Pay(3600);Request=0;
             }
             if(a.Get(UpgradeId.ChorusFast)>0 && s.Manual && r.Group.ManualCount==6)fastUntil=Tick+300;

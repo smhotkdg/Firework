@@ -35,7 +35,7 @@ namespace Fireworks
         /// <summary>손으로 쏜 발의 세기: 자동 공연이 커질수록 함께 커진다 (발사 순간 고정).</summary>
         public int Packed=1;
         public float Size=1;
-        public bool Secondary;
+        public bool Secondary,OnBeat;
         public double ManualPower = 1.0;
         /// <summary>연발의 몇 번째 발인지 (0 = 방아쇠를 당긴 첫 발).</summary>
         public int VolleyIndex;
@@ -289,7 +289,7 @@ namespace Fireworks
         public IReadOnlyList<PendingShot> Pending => pending;
 
         public bool ManualReady => Tick >= nextShotTick && (InFrenzy || Charges > 0);
-        public int ManualCooldown => Skills.ManualCooldownTicks(Eco.Levels);
+        public int ManualCooldown => Skills.ManualCooldownTicks(Eco.Levels)*(Eco.Enabled(UpgradeId.SlowSky)?2:1);
 
         /// <summary>다음 한 발이 장전되기까지 0..1 (1 = 탄창이 가득).</summary>
         public float ManualReadiness
@@ -345,7 +345,7 @@ namespace Fireworks
         public double ConnectDistanceFor(ShotSnapshot snap) => Rules.BaseConnect + Rules.ConnectPerRadiusLevel * snap.RadiusLevel + .025 * Specialty.Level(snap, UpgradeId.OrbitReach);
 
         public static int WindowTicksFor(ShellType shell) => Rules.BaseWindowTicks + ShellDefs.WindowBonusTicks(shell);
-        public static int WindowTicksFor(ShellType shell, ShotSnapshot snap) => WindowTicksFor(shell) + Skills.WindowBonusTicks(snap.L) + 12 * Specialty.Level(snap, UpgradeId.RainDrift);
+        public static int WindowTicksFor(ShellType shell, ShotSnapshot snap) => (WindowTicksFor(shell) + Skills.WindowBonusTicks(snap.L) + 12 * Specialty.Level(snap, UpgradeId.RainDrift))*(snap.Get(UpgradeId.SlowSky)>0?3:1)*(shell==ShellType.Gold?2:1);
 
         public ShotSnapshot CurrentSnapshot() => new ShotSnapshot { Style = Eco.Style, Pattern = Eco.Pattern, Show = Eco.ShowFor(manualTriggerCount), L = Eco.ActiveLevels() };
 
@@ -424,6 +424,7 @@ namespace Fireworks
             s.Snap.Echo = echoes > 0 && ManualShots % 4 == 3;
             if (s.Snap.Echo) s.ManualPower *= 1 + 0.5 * echoes;
             ChooseMotifs(ref s.Snap, s.Id, true);
+            ApplyPrint(s);
             Prepare(s,ManualShots);
             ManualShots = ManualShots == int.MaxValue ? 0 : ManualShots + 1;
             pending.Add(s);
@@ -481,7 +482,7 @@ namespace Fireworks
             Chain.Prune(Tick);
         }
 
-        public int AutoPeriodTicks => Skills.AutoPeriodTicks(Eco.Levels);
+        public int AutoPeriodTicks => Skills.AutoPeriodTicks(Eco.Levels)*(Eco.Enabled(UpgradeId.SlowSky)?2:1);
 
         /// <summary>
         /// 자동 공연. 레인마다 일정한 박자로 쏘고, 아직 살아 있는 최근 꽃 가까이에 겨눠
@@ -490,7 +491,7 @@ namespace Fireworks
         void StepAuto()
         {
             int n = AutoCount;
-            if (n <= 0) return;
+            if (n <= 0 || Resting) return;
             int lanes = AutoRules.ActiveLanes(n);
             Eco.Record(UpgradeId.Orchestra,n);
             int period = Math.Max(1,AutoPeriodTicks/((Tick<fastUntil || Concert)?2:1));
@@ -565,10 +566,14 @@ namespace Fireworks
                 Weight = weight, AutoMult = AutoRules.MilestoneMult(AutoCount) * AutoBonus,
             };
             s.Shell=PickColor(autoSequence,shell,true);
+            if(HandsActive)
+                foreach(var d in UpgradeDefs.All)
+                    if(d.Kind==BudKind.갈림)s.Snap.L[(int)d.Id]=Eco.Level(d.Id);
             Prepare(s,autoSequence++);
             s.Snap.Show = Eco.ShowFor(id/9);
             ChooseMotifs(ref s.Snap, s.Id, false);
             Ensemble(s,lane);
+            ApplyPrint(s);
             pending.Add(s);
             Launched?.Invoke(s);
         }
@@ -620,7 +625,8 @@ namespace Fireworks
         long pendingMilliCheers;
         void ResolveBloom(PendingShot s)
         {
-            int window = WindowTicksFor(s.Shell, s.Snap)*(s.Shell==ShellType.Gold ? 2 : 1);
+            Knots(s);
+            int window = WindowTicksFor(s.Shell,s.Snap);
             if(s.Snap.Get(UpgradeId.Fog)>0 && s.V<.32)window+=120;
             if(Economy.Art(s,UpgradeId.JellyArt))window+=180;
             if(Economy.Art(s,UpgradeId.AtomArt) && !s.Secondary && !s.Manual && Chain.FindParent(Tick,s.U,s.V,.22,out _)!=null)s.Manual=true;
@@ -645,6 +651,11 @@ namespace Fireworks
             double D = (res.Parent != null && res.Parent.Shell != s.Shell) ? Skills.ColorBonus(s.Snap.L) : 1.0;
             double G = ColorBloom(s,res,ref D), F = GuestsBloom(s,res); // M2 이후: 금색, 피날레
             // 영구 배율(밤 완주·별가루) × 도감 칸 수
+            if(s.Snap.Get(UpgradeId.MonoFilm)>0)
+            {
+                D=1;
+                C=Math.Min(C*2,1+.25*(res.N-1));
+            }
             double R = (s.Snap.Perm > 0 ? s.Snap.Perm : 1.0) * (1.0 + MotifDefs.ValuePerMotif * s.Snap.MotifCount + MotifDefs.ValuePerCombo * s.Snap.ComboCount);
             bool jackpot = !s.Secondary && RollJackpot(s);
             double J = jackpot ? Skills.JackpotMult(s.Snap.L) : 1.0;
@@ -673,7 +684,7 @@ namespace Fireworks
             };
             br.GoldGained = Eco.AddCheers(cheers, s.Manual && s.VolleyIndex == 0);
             if (s.Manual && s.Snap.Echo) br.GoldGained += Eco.EchoIncome();
-            if (s.Manual) ManualPrimaryCount++;
+            if (s.Manual && !s.Secondary) ManualPrimaryCount++;
 
             Bloomed?.Invoke(br);
             CheckProgress();

@@ -51,6 +51,7 @@ namespace Fireworks
             {
                 var boat=new PendingShot{Id=nextShotId++,U=FerryX,V=.26,LaunchTick=Tick,BloomTick=Tick+Rules.FlightTicks,
                     Secondary=true,Snap=CurrentSnapshot(),Shell=ShellType.Gold,Size=.78f};
+                if(Eco.Enabled(UpgradeId.BoatHeart))boat.Snap.M1=Motif.Heart;
                 pending.Add(boat);
                 Launched?.Invoke(boat);
             }

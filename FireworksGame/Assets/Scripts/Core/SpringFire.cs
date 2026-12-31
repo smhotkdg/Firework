@@ -34,7 +34,7 @@ namespace Fireworks
             s.Size=1+.22f*(s.Packed-1);
             if(s.V>.68 && snap.Get(UpgradeId.High)>0)s.Size*=1.35f;
             if(s.Manual && snap.Get(UpgradeId.Beat)>0 && Tick-lastFlower<=6+1.2*snap.Get(UpgradeId.Tempo))
-                s.ManualPower*=1.3;
+                {s.OnBeat=true;s.ManualPower*=1.3;}
         }
 
         void SpringTick()

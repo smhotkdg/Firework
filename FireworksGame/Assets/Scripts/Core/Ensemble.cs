@@ -24,6 +24,13 @@ namespace Fireworks
                 s.Snap.Style=snap.Style==PathStyle.Rain ? PathStyle.Gold : PathStyle.Rain;
             if(snap.Get(UpgradeId.Rest)>0 && Tick-Math.Max(lastAuto,lastFlower)>=120)s.AutoMult*=3;
             if(Concert)s.AutoMult*=1.5;
+            if(repeatLeft>0 && snap.Get(UpgradeId.Encore)>0){repeatLeft--;s.Snap.Show=repeatShow;}
+            if(snap.Get(UpgradeId.TrailSong)>0 && Meteor.Open){s.U=Meteor.X;s.V=Meteor.Y;}
+            if(snap.Get(UpgradeId.ButterflySong)>0 && Tick<flyUntil)
+            {
+                s.U=.5+.3*Math.Cos(Tick*.018);
+                s.V=.5+.2*Math.Sin(Tick*.036);
+            }
             lastAuto=Tick;
             laneColors[lane]=s.Shell;
             int mask=0;

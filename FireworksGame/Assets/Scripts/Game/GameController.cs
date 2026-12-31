@@ -709,6 +709,8 @@ namespace Fireworks
             Vector3 w = WorldOf(s);
             if(s.Secondary && s.Shell!=ShellType.Pink && s.V<.32)w=Perf.SkyToWorld(s.U,-.09,depth);
             float R = Perf.VToWorld(PerfSpace.VisualRadiusV(s.Snap.RadiusLevel)*s.Size, depth);
+            FireworkRenderer.Monochrome=s.Snap.Get(UpgradeId.MonoFilm)>0;
+            fx.LongLife=s.Snap.Get(UpgradeId.SlowSky)>0;
             fx.RemoveRocket(s.Id);
             var look = BurstLook.From(s.Snap);
             // Only accent occasional automatic launches so the player's own shape remains readable.
@@ -950,6 +952,7 @@ namespace Fireworks
             }
             if (Sim.Petals != null)
                 hud.UpdateLake(Sim, Perf, aimU, aimV, !paused && !hud.Hidden && !hud.PickOpen && !hud.LegacyOpen && !hud.DrawerOpen);
+            world.Film(Sim.Eco.Enabled(UpgradeId.MonoFilm));
             if(world.Spring)world.Spring.MoonVisible(!Sim.Moon.Open || hud.Hidden || paused || hud.DrawerOpen);
             hud.Guests(Sim,Perf,Sim.Petals==null && !paused && !hud.Hidden && !hud.PickOpen && !hud.LegacyOpen && !hud.DrawerOpen);
             hud.SetReticle(screen, PredictPx(), cand, !paused && !hud.Hidden && !hud.PickOpen && !hud.LegacyOpen);

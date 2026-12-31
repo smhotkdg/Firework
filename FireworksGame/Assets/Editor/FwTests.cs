@@ -101,6 +101,26 @@ namespace Fireworks.EditorTools
         {
             log.Clear();
             fails = 0;
+            for(int i=0;i<6;i++)for(int j=i+1;j<6;j++)
+            {
+                var s=new GameSim{Jackpots=false};
+                var e=s.Eco;
+                e.GrantFreeLevel(UpgradeId.Cyan);
+                e.Levels[(int)UpgradeId.AutoLauncher]=25;
+                foreach(var id in new[]{UpgradeId.OneBloom+i,UpgradeId.OneBloom+j})
+                {
+                    e.GrantFreeLevel(id); e.Equip(id);
+                }
+                int launches=0;
+                s.Launched+=shot=>{if(!shot.Manual)launches++;};
+                for(int t=0;t<3600;t++)
+                {
+                    if(s.ManualReady)s.TryFireManual(.45+.1*(t%2),.5);
+                    s.Step();
+                }
+                Check("SN6-"+i+j,e.TotalCheers>0 && (launches==0)==(i==0) && e.Spring.choices.Count==2,
+                    "score="+e.TotalCheers+" automatic="+launches);
+            }
             {
                 var s=new GameSim();
                 var d=UpgradeDefs.Get(UpgradeId.HeartArt);

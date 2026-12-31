@@ -138,8 +138,11 @@ namespace Fireworks
             return h - Mathf.Floor(h);
         }
 
+        public static bool Monochrome;
+        public bool LongLife;
         public static Color32 Lin(Color c)
         {
+            if(Monochrome)c=new Color(c.grayscale,c.grayscale,c.grayscale,c.a);
             var l = c.linear;
             return new Color32((byte)(Mathf.Clamp01(l.r) * 255f), (byte)(Mathf.Clamp01(l.g) * 255f), (byte)(Mathf.Clamp01(l.b) * 255f), 255);
         }
@@ -156,11 +159,11 @@ namespace Fireworks
         public void AddStar(in Star s)
         {
             if (starCount >= 12000 || starCount >= stars.Length) return;
-            if (modFlags != 0 || modLife != 1f || modInten != 1f)
+            if (LongLife || modFlags != 0 || modLife != 1f || modInten != 1f)
             {
                 var t = s;
                 t.flags |= modFlags;
-                t.life *= modLife;
+                t.life *= modLife*(LongLife?1.6f:1);
                 t.inten *= modInten;
                 stars[starCount++] = t;
                 return;

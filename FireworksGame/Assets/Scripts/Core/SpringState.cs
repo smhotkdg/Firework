@@ -67,7 +67,8 @@ namespace Fireworks
             int group=SpringState.Group(id);
             if(group>0)list.RemoveAll(item=>SpringState.Group(item)==group);
             else if(list.Remove(id))return true;
-            else if(list.FindAll(item=>SpringState.Group(item)==0).Count>=2)return false;
+            else if(list.FindAll(item=>SpringState.Group(item)==0).Count>=2)
+                list.Remove(list.Find(item=>SpringState.Group(item)==0));
             list.Add(id);
             return true;
         }

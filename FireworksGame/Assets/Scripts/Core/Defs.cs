@@ -56,6 +56,7 @@ namespace Fireworks
         Sakura, Bleed, Wash, Bridge, Mirror, Solo, Cycle, Trinity, Aurora, Recall, Big, Beat, Tempo, Ripple, High, Refund, Ember, Last,
         Meteor, FullMoon, Frequent, Cloud, Breeze, Still, CatchStar, Milky, Photo, CheerTeam, Snacks, Family, Couple, Balcony, Word, Request, RoundSong, Unison, Baton, FourColors, ChorusFast, Soloist, Rest, Orchestra,
         Wish, Little, Diary, Friend, Lantern, Wave, Ferry, Fish, Fog, Parade, HeartArt, StarArt, CrossArt, JellyArt, ButterflyArt, GalaxyArt, StrobeArt, SmileArt, AtomArt, CometArt,
+        PaintCloud, BeatPay, PhotoColors, TrailSong, LunarShot, Encore, Cascade, FlowerRain, Field, WaterChoir, WishLamp, BoatHeart, ButterflySong, CloudGalaxy, OneBloom, HandsOff, MonoFilm, Rich, CrowdBurst, SlowSky,
     }
 
     /// <summary>나무의 네 갈래. 색과 방향이 갈래를 알려 준다.</summary>
@@ -274,6 +275,26 @@ namespace Fireworks
             Bud(UpgradeId.SmileArt, "모양 특기", "웃는 얼굴", BudKind.규칙, 10, 1, 720000, -225, 1945, "다음 소원과 신청곡이 바로 나온다", UpgradeId.Petals),
             Bud(UpgradeId.AtomArt, "모양 특기", "원자", BudKind.규칙, 10, 1, 720000, -40, 1810, "궤도에 닿은 자동 꽃을 직접 쏜 꽃으로 친다", UpgradeId.Petals),
             Bud(UpgradeId.CometArt, "모양 특기", "혜성", BudKind.규칙, 10, 1, 720000, -40, 1965, "꼬리가 지나간 길의 꽃을 모두 잇는다", UpgradeId.Petals),
+            Bud(UpgradeId.PaintCloud, "매듭", "물든 구름", BudKind.융합, 7, 1, 30000, -1150, 1910, "두 색으로 물든 구름은 삼원색 조건을 바로 채운다", UpgradeId.Cloud, UpgradeId.Mirror),
+            Bud(UpgradeId.BeatPay, "매듭", "박수 박자", BudKind.융합, 7, 1, 30000, -1150, 2065, "정박마다 관객 수입 0.5초치", UpgradeId.Beat, UpgradeId.CheerTeam),
+            Bud(UpgradeId.PhotoColors, "매듭", "색 사진", BudKind.융합, 8, 1, 65000, -965, 1930, "사진 금화에 떠 있는 색의 수를 곱한다", UpgradeId.Photo, UpgradeId.Trinity),
+            Bud(UpgradeId.TrailSong, "매듭", "유성 합주", BudKind.융합, 8, 1, 65000, -965, 2085, "유성이 지나가면 네 줄이 그 길을 따라 쏜다", UpgradeId.Meteor, UpgradeId.Baton),
+            Bud(UpgradeId.LunarShot, "매듭", "달빛 탄", BudKind.융합, 8, 1, 65000, -780, 1950, "달 앞에서 큰 탄이 터지면 하늘의 모든 꽃을 한 번 잇는다", UpgradeId.FullMoon, UpgradeId.Big),
+            Bud(UpgradeId.Encore, "매듭", "앙코르", BudKind.융합, 8, 1, 65000, -780, 2105, "신청에 성공한 모양을 자동 발사대가 세 번 따라 쏜다", UpgradeId.Request, UpgradeId.ChorusFast),
+            Bud(UpgradeId.Cascade, "매듭", "토성 폭포", BudKind.융합, 9, 1, 260000, -595, 1970, "고리가 풀리며 빛줄기로 쏟아진다. 궤도와 폭포 효과를 함께 받는다", UpgradeId.Helix, UpgradeId.Crossing),
+            Bud(UpgradeId.FlowerRain, "매듭", "꽃비", BudKind.융합, 9, 1, 260000, -595, 2125, "떨어지는 빛 끝마다 꽃이 핀다. 폭포와 화원 효과를 함께 받는다", UpgradeId.Crossing, UpgradeId.Peony),
+            Bud(UpgradeId.Field, "매듭", "별꽃밭", BudKind.융합, 10, 1, 720000, -410, 1990, "꽃잎이 별자리로 이어진다. 화원과 궤도 효과를 함께 받는다", UpgradeId.Peony, UpgradeId.Helix),
+            Bud(UpgradeId.WaterChoir, "매듭", "물 위 합창", BudKind.융합, 10, 1, 720000, -410, 2145, "대합주 동안 수면에 비친 꽃도 점수를 낸다", UpgradeId.Ripple, UpgradeId.Orchestra),
+            Bud(UpgradeId.WishLamp, "이음매", "소원 유등", BudKind.융합, 9, 1, 260000, 850, 1770, "아이의 소원 + 유등. 이룬 소원만큼 등불이 함께 떠오른다", UpgradeId.Wish, UpgradeId.Lantern),
+            Bud(UpgradeId.BoatHeart, "이음매", "배 위의 고백", BudKind.융합, 9, 1, 260000, 850, 1925, "하트 + 나룻배. 배가 지나간 자리에 하트가 차례로 핀다", UpgradeId.HeartArt, UpgradeId.Ferry),
+            Bud(UpgradeId.ButterflySong, "이음매", "나비 합주", BudKind.융합, 10, 1, 720000, 1035, 1790, "나비 + 지휘봉. 네 발사 줄이 나비를 따라 쏜다", UpgradeId.ButterflyArt, UpgradeId.Baton),
+            Bud(UpgradeId.CloudGalaxy, "이음매", "구름 은하", BudKind.융합, 10, 1, 720000, 1035, 1945, "은하 + 뭉게구름. 구름이 은하 팔을 따라 하늘 전체로 퍼진다", UpgradeId.GalaxyArt, UpgradeId.Cloud),
+            Bud(UpgradeId.OneBloom, "병풍", "한 송이의 밤", BudKind.병풍, 9, 1, 260000, 1450, 1290, "자동 발사대의 힘을 모두 직접 쏜 꽃에 싣는다 / 자동 발사대가 쉰다", UpgradeId.Orchestra),
+            Bud(UpgradeId.HandsOff, "병풍", "손을 놓은 밤", BudKind.병풍, 9, 1, 260000, 1450, 1445, "자동 발사대마다 갈림 효과를 둘 다 받는다 / 직접 쏘면 10초 동안 꺼진다", UpgradeId.Orchestra),
+            Bud(UpgradeId.MonoFilm, "병풍", "흑백 영화", BudKind.병풍, 9, 1, 260000, 1635, 1310, "연쇄 최고 배율 2배 / 색 보너스가 사라지고 하늘이 흑백이 된다", UpgradeId.Still),
+            Bud(UpgradeId.Rich, "병풍", "황금 관객", BudKind.병풍, 9, 1, 260000, 1635, 1465, "관객 수입 3배 / 모든 환호 -30%", UpgradeId.Snacks),
+            Bud(UpgradeId.CrowdBurst, "병풍", "천 송이", BudKind.병풍, 10, 1, 720000, 1820, 1330, "한 번에 두 배로 쏜다 / 꽃 크기와 한 발 점수가 60%로 준다", UpgradeId.Trinity),
+            Bud(UpgradeId.SlowSky, "병풍", "느린 하늘", BudKind.병풍, 10, 1, 720000, 1820, 1485, "연결 시간 3배, 꽃이 오래 머문다 / 발사 간격이 두 배로 늘어난다", UpgradeId.High),
         };
 
         static UpgradeDefs()
