@@ -71,7 +71,7 @@ namespace Fireworks
         public static readonly string[] PatternNames = { "기본", "초승달", "물수제비", "클로버", "나선 은하", "파도", "눈송이",
             "여덟 꽃잎", "쌍둥이별", "별비", "왕관", "연꽃", "오로라" };
         public int Craft => Level(UpgradeId.Prism)+Level(UpgradeId.CometDust)+Level(UpgradeId.Chorus)+Level(UpgradeId.Craftsmen);
-        public int Patterns => Craft/12;
+        public int Patterns => Math.Min(12,Craft/12);
         public int Pattern => ChosenPattern > 0 && ChosenPattern <= Patterns ? ChosenPattern : Patterns;
         public bool SelectPattern(int pattern)
         {
@@ -98,27 +98,27 @@ namespace Fireworks
             Math.Max(1, NightDefs.Target[Night] - Math.Max(0,TotalCheers-NightCheers));
         public long GoalTotal => CurrentGoal > 0 ? Math.Max(0,TotalCheers-NightCheers)+CurrentGoal : NightDefs.Target[Night];
 
-        // Four steps per reputation band, starting at the band boundary.
-        public static long WorkshopGoal(int level)
+        // Spread all four workshop tracks across each reputation band.
+        public static int Tier(int level)=>level<24?2+level/4:level<30?8:level<36?9:10;
+        static int Start(int band)=>band<=8?(band-2)*4:band==9?30:36;
+        static int Width(int band)=>band<8?4:band<10?6:8;
+        public static long WorkshopGoal(int level, UpgradeId id=UpgradeId.Prism)
         {
-            int band = 2 + Math.Clamp(level,0,35)/4;
-            long start = NightDefs.Target[band-1], end = NightDefs.Target[band];
-            return start + (end-start)/5 * (level%4);
+            int band=Tier(level);
+            long start=NightDefs.Target[band-1],end=NightDefs.Target[band];
+            int position=(level-Start(band))*4+(id-UpgradeId.Prism);
+            return start+(long)((end-start)*(double)position/(4*Width(band)));
         }
-
-        public int WorkshopCap
+        public int WorkshopCap=>BandCap(UpgradeId.Prism);
+        int BandCap(UpgradeId id)
         {
-            get
-            {
-                int rank = Standing;
-                if (rank < 2) return 0;
-                int top = (rank-1)*4, cap = top-3;
-                while (cap < top && TotalCheers >= WorkshopGoal(cap)) cap++;
-                return cap;
-            }
+            int rank=Standing;
+            if(rank<2)return 0;
+            int cap=Start(rank),end=cap+Width(rank);
+            while(cap<end && TotalCheers>=WorkshopGoal(cap,id))cap++;
+            return cap;
         }
-
-        public int CapOf(UpgradeId id) => UpgradeDefs.IsWorkshop(id) ? WorkshopCap : UpgradeDefs.Get(id).CapAt(Standing);
+        public int CapOf(UpgradeId id) => UpgradeDefs.IsWorkshop(id) ? BandCap(id) : UpgradeDefs.Get(id).CapAt(Standing);
         /// <summary>끝까지 다 올렸다 (밤이 지나도 더 오르지 않는다).</summary>
         public bool IsFullyMaxed(UpgradeId id) => Levels[(int)id] >= UpgradeDefs.Get(id).Max;
 
@@ -185,11 +185,11 @@ namespace Fireworks
         {
             // Gifted launchers count towards milestones but not the purchase price.
             int paid = Level(id);
-            if (id == UpgradeId.AutoLauncher) paid = Math.Max(0, paid - Gifts[(int)Legacy.Engineer]);
+            if (id == UpgradeId.AutoLauncher) paid = Math.Max(0, paid - Gifts[(int)Legacy.Engineer] - (Spring.Has(StarGift.Launcher)?1:0));
             return UpgradeDefs.Get(id).Cost(paid);
         }
 
-        public bool IsOpen(UpgradeId id) => Spring.Visible(id) && Known(id) && UpgradeDefs.Get(id).UnlockNight <= Standing && UpgradeDefs.ParentsMet(UpgradeDefs.Get(id), Levels);
+        public bool IsOpen(UpgradeId id) => Spring.Visible(id) && Known(id) && (UpgradeDefs.Get(id).Percent==0 || TotalCheers>=UpgradeDefs.Get(id).Milestone) && UpgradeDefs.Get(id).UnlockNight <= Standing && UpgradeDefs.ParentsMet(UpgradeDefs.Get(id), Levels);
 
         public bool CanBuy(UpgradeId id) => !IsMaxed(id) && IsOpen(id) && Gold >= NextCost(id) && (Spring.progress[(int)id]>=Required(id) || (Spring.Has(StarGift.Key) && !Spring.usedKey));
 

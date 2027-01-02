@@ -1,0 +1,98 @@
+== Active ==
+night  1:    0.4 min  lastbuy  81%  (total    0.4)  target        1,140  dust +0  perm x1.5  auto 1  buys 6  form 0  motifs 1  combos 0  fire 0/0/0/0/0  gold 53
+pattern 1 at 10.0 min
+night  2:   11.8 min  lastbuy  99%  (total   12.2)  target      948,808  dust +0  perm x2.48  auto 13  buys 88  form 3  motifs 5  combos 0  fire 3/2/1/0/0  gold 188
+pattern 2 at 18.6 min
+branch Sparkler
+night  3:   11.8 min  lastbuy 100%  (total   24.1)  target   20,539,630  dust +0  perm x3.71  auto 16  buys 152  form 4  motifs 7  combos 2  fire 4/3/3/1/0  gold 119
+pattern 3 at 27.7 min
+break 30.9 Mirror 5.37
+pattern 4 at 37.6 min
+night  4:   14.1 min  lastbuy  97%  (total   38.2)  target  308,301,724  dust +0  perm x5.57  auto 20  buys 206  form 4  motifs 8  combos 3  fire 5/4/4/3/1  gold 20,897
+pattern 5 at 50.2 min
+branch Sketch
+night  5:   16.9 min  lastbuy  98%  (total   55.1)  target 4,563,721,680  dust +0  perm x8.35  auto 27  buys 268  form 4  motifs 9  combos 4  fire 6/4/4/4/2  gold 77,433
+pattern 6 at 64.3 min
+night  6:   19.2 min  lastbuy  95%  (total   74.4)  target 33,588,735,823  dust +0  perm x14.81  auto 31  buys 323  form 4  motifs 10  combos 5  fire 7/4/4/4/4  gold 1,133,187
+pattern 7 at 78.7 min
+pattern 8 at 94.4 min
+branch Whistle
+night  7:   21.3 min  lastbuy  94%  (total   95.7)  target 246,348,163,586  dust +0  perm x27.34  auto 40  buys 381  form 4  motifs 11  combos 6  fire 8/4/4/4/4  gold 57,145,603
+pattern 9 at 106.0 min
+pattern 10 at 117.0 min
+night  8:   22.2 min  lastbuy  96%  (total  117.8)  target 1,464,322,939,554  dust +0  perm x48.69  auto 44  buys 442  form 5  motifs 13  combos 8  fire 8/4/4/4/4  gold 240,307,283
+pattern 11 at 131.7 min
+pattern 12 at 144.7 min
+night  9:   27.9 min  lastbuy  96%  (total  145.7)  target 11,246,769,278,931  dust +0  perm x76.89  auto 47  buys 489  form 6  motifs 15  combos 10  fire 8/4/4/4/4  gold 738,103,244
+pattern 12 at 155.7 min
+pattern 12 at 166.3 min
+night 10:   28.2 min  lastbuy  97%  (total  173.9)  target 46,375,185,088,890  dust +3  perm x138.4  auto 51  buys 541  form 6  motifs 15  combos 10  fire 8/4/4/4/4  gold 1,622,766,276
+Rule gap 5.37m
+After 10 min: 462 purchases, longest gap 87.0s
+FESTIVAL LOOP PASS
+== Casual ==
+night  1:    1.1 min  lastbuy  90%  (total    1.1)  target        1,140  dust +0  perm x1.5  auto 2  buys 9  form 1  motifs 2  combos 0  fire 0/0/0/0/0  gold 55
+pattern 1 at 11.5 min
+night  2:   12.6 min  lastbuy  99%  (total   13.7)  target      948,800  dust +0  perm x2.48  auto 13  buys 88  form 3  motifs 5  combos 0  fire 3/2/1/0/0  gold 1,873
+pattern 2 at 20.1 min
+branch Sparkler
+night  3:   12.2 min  lastbuy 100%  (total   25.9)  target   20,533,590  dust +0  perm x3.71  auto 16  buys 150  form 3  motifs 6  combos 0  fire 4/3/3/1/0  gold 2,126
+pattern 3 at 29.6 min
+break 32.8 Mirror 5.95
+pattern 4 at 39.4 min
+night  4:   14.3 min  lastbuy  97%  (total   40.1)  target  308,332,384  dust +0  perm x5.57  auto 21  buys 207  form 4  motifs 8  combos 3  fire 5/4/4/3/1  gold 29,265
+pattern 5 at 53.3 min
+branch TwoTone
+night  5:   18.3 min  lastbuy  95%  (total   58.4)  target 4,565,979,815  dust +0  perm x8.35  auto 27  buys 267  form 4  motifs 9  combos 4  fire 6/4/4/4/2  gold 320,919
+break 63.5 Refund 5.07
+pattern 6 at 69.1 min
+night  6:   23.1 min  lastbuy  94%  (total   81.5)  target 33,565,140,248  dust +0  perm x14.81  auto 32  buys 323  form 4  motifs 10  combos 5  fire 7/4/4/4/4  gold 1,204,828
+pattern 7 at 87.3 min
+pattern 8 at 107.5 min
+branch Whistle
+night  7:   27.5 min  lastbuy 100%  (total  109.0)  target 246,350,600,454  dust +0  perm x27.34  auto 39  buys 397  form 5  motifs 12  combos 6  fire 8/4/4/4/4  gold 889,357
+pattern 9 at 121.6 min
+pattern 10 at 134.5 min
+night  8:   26.5 min  lastbuy  96%  (total  135.5)  target 1,464,270,197,681  dust +0  perm x46.13  auto 43  buys 442  form 5  motifs 13  combos 8  fire 8/4/4/4/4  gold 102,094,884
+break 151.1 WishLamp 5.60
+pattern 11 at 151.3 min
+pattern 12 at 166.1 min
+night  9:   31.8 min  lastbuy 100%  (total  167.3)  target 11,244,059,852,984  dust +0  perm x73.04  auto 46  buys 495  form 6  motifs 15  combos 10  fire 8/4/4/4/4  gold 274,253,424
+pattern 12 at 178.9 min
+pattern 12 at 191.1 min
+night 10:   32.6 min  lastbuy  97%  (total  199.9)  target 46,372,047,378,188  dust +3  perm x132.63  auto 50  buys 540  form 6  motifs 15  combos 10  fire 8/4/4/4/4  gold 710,340,934
+Rule gap 5.95m
+After 10 min: 471 purchases, longest gap 108.0s
+== Idle ==
+night  1:    0.4 min  lastbuy  81%  (total    0.4)  target        1,140  dust +0  perm x1.5  auto 1  buys 6  form 0  motifs 1  combos 0  fire 0/0/0/0/0  gold 53
+pattern 1 at 11.3 min
+night  2:   12.9 min  lastbuy  99%  (total   13.4)  target      948,808  dust +0  perm x2.48  auto 12  buys 86  form 3  motifs 5  combos 0  fire 3/2/1/0/0  gold 407
+pattern 2 at 19.8 min
+branch Sparkler
+night  3:   12.4 min  lastbuy 100%  (total   25.8)  target   20,531,600  dust +0  perm x3.71  auto 17  buys 150  form 3  motifs 6  combos 0  fire 4/3/3/1/0  gold 167
+pattern 3 at 29.7 min
+break 33.3 Mirror 6.08
+pattern 4 at 40.5 min
+night  4:   15.4 min  lastbuy  96%  (total   41.2)  target  308,300,682  dust +0  perm x5.57  auto 21  buys 207  form 4  motifs 8  combos 3  fire 5/4/4/3/1  gold 33,147
+pattern 5 at 56.2 min
+branch Sketch
+night  5:   21.1 min  lastbuy  98%  (total   62.3)  target 4,566,559,255  dust +0  perm x8.35  auto 28  buys 268  form 4  motifs 9  combos 4  fire 6/4/4/4/2  gold 49,252
+break 68.0 Refund 5.55
+pattern 6 at 74.1 min
+night  6:   25.5 min  lastbuy  94%  (total   87.8)  target 33,580,947,724  dust +0  perm x14.81  auto 32  buys 323  form 4  motifs 10  combos 5  fire 7/4/4/4/4  gold 2,525,279
+pattern 7 at 93.9 min
+pattern 8 at 114.7 min
+branch SmokeInk
+night  7:   28.5 min  lastbuy  94%  (total  116.3)  target 246,431,631,717  dust +0  perm x27.34  auto 39  buys 380  form 4  motifs 11  combos 5  fire 8/4/4/4/4  gold 15,306,125
+pattern 9 at 132.7 min
+pattern 10 at 149.6 min
+night  8:   34.5 min  lastbuy  96%  (total  150.8)  target 1,464,494,131,884  dust +0  perm x48.69  auto 42  buys 440  form 5  motifs 13  combos 8  fire 8/4/4/4/4  gold 86,223,747
+break 171.0 WishLamp 7.30
+pattern 11 at 171.2 min
+pattern 12 at 190.3 min
+night  9:   41.0 min  lastbuy  96%  (total  191.8)  target 11,247,419,416,823  dust +0  perm x76.89  auto 45  buys 487  form 6  motifs 15  combos 10  fire 8/4/4/4/4  gold 182,201,154
+pattern 12 at 206.8 min
+pattern 12 at 222.2 min
+night 10:   41.9 min  lastbuy  97%  (total  233.7)  target 46,385,831,365,901  dust +3  perm x138.4  auto 47  buys 537  form 6  motifs 15  combos 10  fire 8/4/4/4/4  gold 58,640,165
+Rule gap 7.30m
+After 10 min: 469 purchases, longest gap 130.0s

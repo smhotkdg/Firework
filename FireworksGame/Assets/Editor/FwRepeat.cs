@@ -82,7 +82,7 @@ namespace Fireworks.EditorTools
                     foreach (Legacy gift in Enum.GetValues(typeof(Legacy)))
                     {
                         var next = Reload(FestivalSave.Next(first, gift), path);
-                        Require(next.Night == 1 && next.NightsCleared == 0 && next.Stardust == 0 &&
+                        Require(next.Night == 1 && next.NightsCleared == 0 && next.Stardust == first.Stardust && next.Eco.Spring.spent==first.Eco.Spring.spent &&
                             next.Eco.TotalCheers == 0 && next.Eco.Gold == 0 && next.ManualShots == 0 &&
                             next.Eco.Gifts.Sum() == 1 && next.Eco.Gifts[(int)gift] == 1 &&
                             next.AutoCount == (gift == Legacy.Engineer ? 1 : 0) &&

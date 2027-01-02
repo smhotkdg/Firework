@@ -771,10 +771,11 @@ namespace Fireworks
             sim.Night=10;
             var e=sim.Eco;
             e.TotalCheers=NightDefs.UnlockAt(10)+53;
+            bool stress=Array.IndexOf(Environment.GetCommandLineArgs(),"-fwstress")>=0;
             e.NightCheers=53;
             e.Gold=1000000000;
             foreach(var d in UpgradeDefs.All)
-                if(d.Id!=UpgradeId.AutoLauncher)SetLv(d.Id,1);
+                if(d.Id!=UpgradeId.AutoLauncher && (stress || d.Id<UpgradeId.Sparkler))SetLv(d.Id,1);
             e.Equip(UpgradeId.Cycle);
             e.Equip(UpgradeId.RoundSong);
             e.Equip(UpgradeId.Rich);e.Equip(UpgradeId.SlowSky);
@@ -787,9 +788,11 @@ namespace Fireworks
             yield return null;
             Shot("cards");
             hud.CloseStitch();
-            e.Spring.Pick(e,UpgradeId.Sparkler);
-            e.Spring.tickets=1;
-            e.Spring.Pick(e,UpgradeId.Rope);
+            if(!e.Spring.Pick(e,UpgradeId.Sparkler)){Application.Quit(1);yield break;}
+            e.Spring.limbs.Add(UpgradeId.Rope);
+            e.Spring.limbs.Add(UpgradeId.Sketch);
+            foreach(var d in UpgradeDefs.All)
+                if(d.Id>=UpgradeId.Sparkler && e.Spring.Visible(d.Id))SetLv(d.Id,1);
             for(int k=0;k<5;k++)e.Spring.Put(UpgradeId.MoonPin+k,.15+.16*k,k%2==0?.8:.34);
             for(int k=0;k<23;k++)sim.Trace.Add(new Ornament(UpgradeId.Seed,.2+k*.02,.6+.1*Math.Sin(k*.31)));
             sim.TryFireManual(ShellType.Pink,.45,.14);
@@ -806,12 +809,19 @@ namespace Fireworks
             sim.Fan();
             yield return new WaitForSeconds(.24f);
             Shot("weather");
+            if(!stress)
+            {
+                SetLv(UpgradeId.AutoLauncher,0);
+                yield return new WaitForSeconds(3.65f);
+            }
             sim.InkCount=sim.Letters.Count;
             yield return null;
             Shot("letters");
             hud.OpenDrawer(true);
             yield return new WaitForSeconds(.6f);
             Shot("tree");
+            e.Spring.stars.Clear();
+            for(int i=0;i<6;i++)e.Spring.Star(.14+.055*i,.41+.13*Math.Sin(i*2.1));
             hud.Stitch(e);
             yield return null;
             Shot("sky");
@@ -823,6 +833,11 @@ namespace Fireworks
             yield return null;
             Shot("stars");
             hud.CloseStitch();
+            hud.OpenDrawer(false);
+            gc.SetPaused(true);
+            yield return new WaitForSecondsRealtime(.35f);
+            Shot("settings");
+            gc.SetPaused(false);
             yield return null;
             log.WriteLine("SPRING PASS");
             log.Close();

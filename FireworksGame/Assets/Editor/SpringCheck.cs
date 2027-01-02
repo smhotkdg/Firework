@@ -50,6 +50,17 @@ namespace Fireworks.EditorTools
                    sim.Eco.ChosenPattern!=data.pattern || sim.Eco.TotalCheers!=data.total)
                     throw new InvalidDataException(file);
             }
+            foreach(int length in new[]{58,76,100,120,140,164,176,188,200})
+            {
+                var sim=new GameSim();
+                sim.Eco.GrantFreeLevel(UpgradeId.Petals);
+                var data=FestivalSave.Capture(sim);
+                System.Array.Resize(ref data.levels,length);
+                System.Array.Resize(ref data.spring.progress,length);
+                var copy=JsonUtility.FromJson<FestivalSave>(JsonUtility.ToJson(data)).Restore();
+                if(copy.Eco.Levels.Length!=200 || copy.Eco.Level(UpgradeId.Petals)!=1)
+                    throw new InvalidDataException("Spring save length "+length);
+            }
             Debug.Log("SPRING SAVES PASS");
         }
         public static void Build()

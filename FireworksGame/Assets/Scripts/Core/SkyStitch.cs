@@ -60,7 +60,7 @@ namespace Fireworks
             {
                 var d=UpgradeDefs.Get(root);
                 if(limbs.Contains(root))continue;
-                if(root==UpgradeId.Sparkler || root==UpgradeId.Rope || e.IsOpen(d.Parents[0]) || e.Level(d.Parents[0])>0)
+                if(e.IsOpen(d.Parents[0]) || e.Level(d.Parents[0])>0)
                     options.Add(root);
             }
             int start=limbs.Count==0 ? 2:0;

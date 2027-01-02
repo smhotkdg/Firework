@@ -1,0 +1,12 @@
+Active 1 173.91 earned=14 spent=14 medals=7
+Active 2 121.98 earned=22 spent=21 medals=7
+Active 3 105.40 earned=29 spent=28 medals=7
+Active 4 98.60 earned=37 spent=34 medals=7
+Casual 1 199.87 earned=13 spent=13 medals=6
+Casual 2 126.87 earned=20 spent=19 medals=6
+Casual 3 121.61 earned=27 spent=26 medals=6
+Casual 4 119.52 earned=35 spent=34 medals=7
+Idle 1 233.70 earned=14 spent=14 medals=7
+Idle 2 135.86 earned=21 spent=21 medals=8
+Idle 3 121.68 earned=27 spent=26 medals=9
+Idle 4 113.37 earned=34 spent=34 medals=9

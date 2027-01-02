@@ -691,7 +691,7 @@ namespace Fireworks
                 * Specialty.Bonus(s.Snap, s.Manual, res.N, D > 1)
                 * (1 + .03*s.Snap.Get(UpgradeId.Prism)
                     + (s.Manual ? .055*s.Snap.Get(UpgradeId.CometDust) : .05*s.Snap.Get(UpgradeId.Chorus)));
-            long units = Economy.Sum((long)Math.Min(9.22e18, Math.Round(B * A * mult * 1000)),pendingMilliCheers);
+            long units = Economy.Sum((long)Math.Min(9.22e18, Math.Round(Applause(B * A * mult) * 1000)),pendingMilliCheers);
             long cheers = units / 1000;
             pendingMilliCheers = units % 1000;
 

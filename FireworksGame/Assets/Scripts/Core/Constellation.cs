@@ -17,7 +17,7 @@ namespace Fireworks
         public static readonly string[] Detail={"시작할 때 120냥","돗자리로 시작","자동 발사대 한 대","점화 한 단계","지난 꽃의 밑그림",
             "주력 하나 더 적용","병풍 한 자리 추가","갈림 한 쌍 동시 적용","손님 간격 10% 단축","축제마다 과제 하나 면제",
             "아이들이 자라요","강 건너 불빛 추가","부두 한 채 추가","하늘에 축제 이름"};
-        public static readonly int[] Prices={2,2,3,2,2,3,4,3,2,5,2,2,2,2};
+        public static readonly int[] Prices={2,2,3,2,2,3,3,2,2,5,2,2,2,2};
         public int Balance=>earned-spent;
         public int Slots=>Has(StarGift.Third)?3:2;
         public bool Has(StarGift gift)=>(starMask&(1<<(int)gift))!=0;

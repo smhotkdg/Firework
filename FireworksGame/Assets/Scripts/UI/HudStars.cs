@@ -27,7 +27,7 @@ namespace Fireworks
                 if(i%5!=0)
                 {
                     var d=new Vector2(309,25*(Mathf.Sin(i*1.5f)-Mathf.Sin((i-1)*1.5f)));
-                    Box("Line",sheet,p-d*.5f,new Vector2(310,4),Ochre,UiKit.Stroke).rectTransform.localRotation=Quaternion.Euler(0,0,Mathf.Atan2(d.y,d.x)*Mathf.Rad2Deg);
+                    Box("Line",sheet,p-d*.5f,new Vector2(28,4),Ochre,UiKit.Stroke).rectTransform.localRotation=Quaternion.Euler(0,0,Mathf.Atan2(d.y,d.x)*Mathf.Rad2Deg);
                 }
                 var b=ActionButton("Star "+i,sheet,p,new Vector2(287,164),"",lit?Ochre:Paper,Ink,()=>{
                     if(s.Unlock(k)){CloseStitch();Constellation(eco);}

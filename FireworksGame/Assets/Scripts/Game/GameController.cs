@@ -513,7 +513,7 @@ namespace Fireworks
             long bestCost = long.MaxValue;
             foreach (var d in UpgradeDefs.All)
             {
-                if (!IsShopVisible(d) || Sim.Eco.IsMaxed(d.Id) || !Sim.Eco.IsOpen(d.Id)) continue;
+                if (!IsShopVisible(d) || !Sim.Eco.CanBuy(d.Id)) continue;
                 long c = Sim.Eco.NextCost(d.Id);
                 if (c <= Sim.Eco.Gold && c < bestCost) { best = d.Id; bestCost = c; }
             }

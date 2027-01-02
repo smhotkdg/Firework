@@ -86,12 +86,21 @@ namespace Fireworks
         public double CapPerNight;
         public int CapAt(int night)
         {
-            if (UpgradeDefs.IsWorkshop(Id)) return Math.Clamp((night-1)*4, 0, Max);
+            if (UpgradeDefs.IsWorkshop(Id)) return Math.Clamp((night-1)*4+(night>=8?2:0)+(night>=9?2:0)+(night>=10?4:0), 0, Max);
             if (UpgradeDefs.IsSpecialty(Id)) return Math.Clamp(night - UnlockNight + 1, 0, Max);
             if (CapBase < 0) return Max;
             return Math.Min(Max, CapBase + (int)Math.Floor(CapPerNight * (night - 1) + 1e-9));
         }
         public long UnlockTotalCheers;
+        public int Percent;
+        public long Milestone
+        {
+            get
+            {
+                long start=NightDefs.UnlockAt(UnlockNight);
+                return start+(NightDefs.Target[UnlockNight]-start)/100*Percent;
+            }
+        }
         public UpgradeId[] Parents = new UpgradeId[0];
         public int ParentMin = 1;     // 부모 칸이 이 레벨 이상이어야 열린다
         public float X, Y;            // 나무 화면 좌표 (가운데 불씨 기준)
@@ -115,7 +124,7 @@ namespace Fireworks
         /// <summary>이 단계가 처음 열리는 밤.</summary>
         public int NightOfLevel(int level)
         {
-            if (UpgradeDefs.IsWorkshop(Id)) return 2 + level/4;
+            if (UpgradeDefs.IsWorkshop(Id)) return Economy.Tier(level);
             if (UpgradeDefs.IsSpecialty(Id)) return UnlockNight + level;
             if (CapBase < 0 || level < CapBase || CapPerNight <= 0) return Math.Max(1, UnlockNight);
             return 1 + (int)Math.Ceiling((level + 1 - CapBase) / CapPerNight - 1e-9);
@@ -148,7 +157,7 @@ namespace Fireworks
 
         static UpgradeDef Workshop(UpgradeId id, string name, double first) =>
             new UpgradeDef { Id=id, Name=name, Short=name, Branch=Branch.Bloom,
-                First=first, Rate=1.34, Max=36, UnlockNight=2 };
+                First=first, Rate=1.285, Max=44, UnlockNight=2 };
 
         static UpgradeDef Specialty(UpgradeId id, string name, UpgradeId parent, int night, int price) =>
             new UpgradeDef { Id = id, Name = name, Short = name, Branch = Branch.Bloom,
@@ -227,7 +236,7 @@ namespace Fireworks
             Bud(UpgradeId.Trinity, "단청", "삼원색", BudKind.규칙, 5, 1, 5500, -1785, 1505, "한 연쇄에 세 가지 색이 모이면 흰 대형 꽃이 덤으로 핀다", UpgradeId.Bridge, UpgradeId.Mirror),
             Bud(UpgradeId.Aurora, "단청", "오로라", BudKind.규칙, 6, 1, 13000, -1970, 1370, "10발마다 무지개 탄. 어떤 색과 만나도 다른 색으로 친다", UpgradeId.Trinity),
             Bud(UpgradeId.Recall, "단청", "색 기억", BudKind.과제, 6, 1, 13000, -1970, 1525, "한 연쇄에 다섯 색을 담으면 열림. 자동 발사대가 그 색 순서를 따라 쏜다", UpgradeId.Aurora),
-            Bud(UpgradeId.Big, "장단", "큰 탄", BudKind.규칙, 3, 1, 650, 440, 1290, "오른쪽 버튼으로 장전된 탄을 모두 한 발에 담는다. 담은 수만큼 커진다", UpgradeId.Magazine),
+            Bud(UpgradeId.Big, "장단", "큰 탄", BudKind.규칙, 3, 1, 650, 440, 1290, "우클릭 또는 LT로 장전된 탄을 한 발에 담는다. 담은 수만큼 커진다", UpgradeId.Magazine),
             Bud(UpgradeId.Beat, "장단", "정박", BudKind.규칙, 3, 1, 650, 440, 1445, "앞 꽃이 피는 순간에 맞춰 쏘면 환호 +30%", UpgradeId.Ignite),
             Bud(UpgradeId.Tempo, "장단", "박자 감각", BudKind.성장, 3, 5, 650, 625, 1310, "정박으로 인정하는 시간 +0.02초", UpgradeId.Beat),
             Bud(UpgradeId.Ripple, "장단", "물 위 꽃", BudKind.갈림, 4, 1, 1800, 625, 1465, "낮은 하늘에서 피면 수면에 비친 꽃도 연쇄에 들어간다", UpgradeId.Beat),
@@ -279,16 +288,16 @@ namespace Fireworks
             Bud(UpgradeId.SmileArt, "모양 특기", "웃는 얼굴", BudKind.규칙, 10, 1, 720000, -225, 1945, "다음 소원과 신청곡이 바로 나온다", UpgradeId.Petals),
             Bud(UpgradeId.AtomArt, "모양 특기", "원자", BudKind.규칙, 10, 1, 720000, -40, 1810, "궤도에 닿은 자동 꽃을 직접 쏜 꽃으로 친다", UpgradeId.Petals),
             Bud(UpgradeId.CometArt, "모양 특기", "혜성", BudKind.규칙, 10, 1, 720000, -40, 1965, "꼬리가 지나간 길의 꽃을 모두 잇는다", UpgradeId.Petals),
-            Bud(UpgradeId.PaintCloud, "매듭", "물든 구름", BudKind.융합, 7, 1, 30000, -1150, 1910, "두 색으로 물든 구름은 삼원색 조건을 바로 채운다", UpgradeId.Cloud, UpgradeId.Mirror),
-            Bud(UpgradeId.BeatPay, "매듭", "박수 박자", BudKind.융합, 7, 1, 30000, -1150, 2065, "정박마다 관객 수입 0.5초치", UpgradeId.Beat, UpgradeId.CheerTeam),
-            Bud(UpgradeId.PhotoColors, "매듭", "색 사진", BudKind.융합, 8, 1, 65000, -965, 1930, "사진 금화에 떠 있는 색의 수를 곱한다", UpgradeId.Photo, UpgradeId.Trinity),
-            Bud(UpgradeId.TrailSong, "매듭", "유성 합주", BudKind.융합, 8, 1, 65000, -965, 2085, "유성이 지나가면 네 줄이 그 길을 따라 쏜다", UpgradeId.Meteor, UpgradeId.Baton),
-            Bud(UpgradeId.LunarShot, "매듭", "달빛 탄", BudKind.융합, 8, 1, 65000, -780, 1950, "달 앞에서 큰 탄이 터지면 하늘의 모든 꽃을 한 번 잇는다", UpgradeId.FullMoon, UpgradeId.Big),
-            Bud(UpgradeId.Encore, "매듭", "앙코르", BudKind.융합, 8, 1, 65000, -780, 2105, "신청에 성공한 모양을 자동 발사대가 세 번 따라 쏜다", UpgradeId.Request, UpgradeId.ChorusFast),
-            Bud(UpgradeId.Cascade, "매듭", "토성 폭포", BudKind.융합, 9, 1, 260000, -595, 1970, "고리가 풀리며 빛줄기로 쏟아진다. 궤도와 폭포 효과를 함께 받는다", UpgradeId.Helix, UpgradeId.Crossing),
-            Bud(UpgradeId.FlowerRain, "매듭", "꽃비", BudKind.융합, 9, 1, 260000, -595, 2125, "떨어지는 빛 끝마다 꽃이 핀다. 폭포와 화원 효과를 함께 받는다", UpgradeId.Crossing, UpgradeId.Peony),
-            Bud(UpgradeId.Field, "매듭", "별꽃밭", BudKind.융합, 10, 1, 720000, -410, 1990, "꽃잎이 별자리로 이어진다. 화원과 궤도 효과를 함께 받는다", UpgradeId.Peony, UpgradeId.Helix),
-            Bud(UpgradeId.WaterChoir, "매듭", "물 위 합창", BudKind.융합, 10, 1, 720000, -410, 2145, "대합주 동안 수면에 비친 꽃도 점수를 낸다", UpgradeId.Ripple, UpgradeId.Orchestra),
+            Bud(UpgradeId.PaintCloud, "매듭", "물든 구름", BudKind.융합, 7, 1, 30000, -1150, 2515, "두 색으로 물든 구름은 삼원색 조건을 바로 채운다", UpgradeId.Cloud, UpgradeId.Mirror),
+            Bud(UpgradeId.BeatPay, "매듭", "박수 박자", BudKind.융합, 7, 1, 30000, -1150, 2670, "정박마다 관객 수입 0.5초치", UpgradeId.Beat, UpgradeId.CheerTeam),
+            Bud(UpgradeId.PhotoColors, "매듭", "색 사진", BudKind.융합, 8, 1, 65000, -965, 2535, "사진 금화에 떠 있는 색의 수를 곱한다", UpgradeId.Photo, UpgradeId.Trinity),
+            Bud(UpgradeId.TrailSong, "매듭", "유성 합주", BudKind.융합, 8, 1, 65000, -965, 2690, "유성이 지나가면 네 줄이 그 길을 따라 쏜다", UpgradeId.Meteor, UpgradeId.Baton),
+            Bud(UpgradeId.LunarShot, "매듭", "달빛 탄", BudKind.융합, 8, 1, 65000, -780, 2555, "달 앞에서 큰 탄이 터지면 하늘의 모든 꽃을 한 번 잇는다", UpgradeId.FullMoon, UpgradeId.Big),
+            Bud(UpgradeId.Encore, "매듭", "앙코르", BudKind.융합, 8, 1, 65000, -780, 2710, "신청에 성공한 모양을 자동 발사대가 세 번 따라 쏜다", UpgradeId.Request, UpgradeId.ChorusFast),
+            Bud(UpgradeId.Cascade, "매듭", "토성 폭포", BudKind.융합, 9, 1, 260000, -595, 2575, "고리가 풀리며 빛줄기로 쏟아진다. 궤도와 폭포 효과를 함께 받는다", UpgradeId.Helix, UpgradeId.Crossing),
+            Bud(UpgradeId.FlowerRain, "매듭", "꽃비", BudKind.융합, 9, 1, 260000, -595, 2730, "떨어지는 빛 끝마다 꽃이 핀다. 폭포와 화원 효과를 함께 받는다", UpgradeId.Crossing, UpgradeId.Peony),
+            Bud(UpgradeId.Field, "매듭", "별꽃밭", BudKind.융합, 10, 1, 720000, -410, 2595, "꽃잎이 별자리로 이어진다. 화원과 궤도 효과를 함께 받는다", UpgradeId.Peony, UpgradeId.Helix),
+            Bud(UpgradeId.WaterChoir, "매듭", "물 위 합창", BudKind.융합, 10, 1, 720000, -410, 2750, "대합주 동안 수면에 비친 꽃도 점수를 낸다", UpgradeId.Ripple, UpgradeId.Orchestra),
             Bud(UpgradeId.WishLamp, "이음매", "소원 유등", BudKind.융합, 9, 1, 260000, 850, 1770, "아이의 소원 + 유등. 이룬 소원만큼 등불이 함께 떠오른다", UpgradeId.Wish, UpgradeId.Lantern),
             Bud(UpgradeId.BoatHeart, "이음매", "배 위의 고백", BudKind.융합, 9, 1, 260000, 850, 1925, "하트 + 나룻배. 배가 지나간 자리에 하트가 차례로 핀다", UpgradeId.HeartArt, UpgradeId.Ferry),
             Bud(UpgradeId.ButterflySong, "이음매", "나비 합주", BudKind.융합, 10, 1, 720000, 1035, 1790, "나비 + 지휘봉. 네 발사 줄이 나비를 따라 쏜다", UpgradeId.ButterflyArt, UpgradeId.Baton),
@@ -363,6 +372,23 @@ namespace Fireworks
 
         static UpgradeDefs()
         {
+            // Release each cluster over a reputation band. Recipes always require both ingredients.
+            void Spread(params UpgradeId[] group)
+            {
+                for(int k=0;k<group.Length;k++)Get(group[k]).Percent=(k+1)*100/(group.Length+1);
+            }
+            Spread(UpgradeId.Little,UpgradeId.Diary);
+            Spread(UpgradeId.Beat,UpgradeId.Link,UpgradeId.Wave);
+            Spread(UpgradeId.StarArt,UpgradeId.Mirror,UpgradeId.MoonPin,UpgradeId.HeartArt);
+            Spread(UpgradeId.FullMoon,UpgradeId.Photo,UpgradeId.Ferry,UpgradeId.CheerTeam,UpgradeId.Kite,UpgradeId.Strand,UpgradeId.Fish);
+            Spread(UpgradeId.Refund,UpgradeId.Cloud,UpgradeId.Aurora,UpgradeId.CurtainLight);
+            Get(UpgradeId.LineArt).Percent=29;
+            Get(UpgradeId.SkyRope).Percent=68;
+            Get(UpgradeId.Crackers).Percent=52;
+            Spread(UpgradeId.Baton,UpgradeId.Fog,UpgradeId.Word,UpgradeId.BeatPay,UpgradeId.PaintCloud,UpgradeId.Request,UpgradeId.WishBalloon);
+            Spread(UpgradeId.ChorusFast,UpgradeId.PhotoColors,UpgradeId.Soloist,UpgradeId.TrailSong,UpgradeId.Crane,UpgradeId.LunarShot,UpgradeId.Encore,UpgradeId.Rest);
+            Spread(UpgradeId.ButterflyArt,UpgradeId.Cascade,UpgradeId.MonoFilm,UpgradeId.GalaxyArt,UpgradeId.WishLamp,UpgradeId.StrobeArt,UpgradeId.FlowerRain,UpgradeId.Rich,UpgradeId.Dusk,UpgradeId.BoatHeart);
+            Spread(UpgradeId.SmileArt,UpgradeId.WaterChoir,UpgradeId.AtomArt,UpgradeId.Field,UpgradeId.ButterflySong,UpgradeId.CrowdBurst,UpgradeId.CometArt,UpgradeId.CloudGalaxy,UpgradeId.SlowSky);
             Cap(UpgradeId.Boat, 0, 1, 2);
             Cap(UpgradeId.Radius, 2, .75);
             Cap(UpgradeId.Value, 3, 3);
@@ -555,7 +581,7 @@ namespace Fireworks
 
     public static class NightDefs
     {
-        public static readonly long[] Target = { 0, 1140, 950000, 17000000, 340000000, 4200000000, 42000000000, 300000000000, 1600000000000, 6900000000000, 23000000000000 };
+        public static readonly long[] Target = { 0, 1140, 950000, 21500000, 330000000, 4900000000, 38500000000, 285000000000, 1750000000000, 13000000000000, 59400000000000 };
         public static readonly string[] NameKo = { "", "꽃망울 골목", "마을 봄밤", "강변 누각", "달빛 나루", "유등 강", "삼짇날 잔치", "풍물 마당", "팔도 꽃놀이", "궁궐의 밤", "만개한 봄밤" };
         public static long UnlockAt(int rank) => Target[Math.Clamp(rank-1,0,Target.Length-1)];
         public const long CyanUnlockCheers = 600;

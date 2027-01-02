@@ -32,7 +32,14 @@ namespace Fireworks
             if(sheet)return;
             var choices=e.Spring.Cards(e);
             if(choices.Count==0)return;
-            PaperPanel("벚나무에 새 가지를 달아요");
+            PaperPanel("어느 가지에 꽃을 피울까요");
+            foreach(int side in new[]{-1,1})
+            {
+                LanternIcon(sheet,new Vector2(817*side,183));
+                for(int j=0;j<7;j++)
+                    Box("Spring",sheet,new Vector2(side*(760+31*j),438+60*Mathf.Sin(j*12.9f)),
+                        Vector2.one*(44+9*(j%4)),j%2==0?Pink:Ivory,Flower);
+            }
             int i=0;
             foreach(var id in choices)
             {
@@ -43,12 +50,15 @@ namespace Fireworks
                 });
                 var panel=button.transform;
                 var ink=i==1?Rose:i==2?Teal:Ochre;
-                for(int k=0;k<11;k++)
-                    Box("Petals",panel,new Vector2(Mathf.Sin(k*2.4f)*k*12,135+Mathf.Cos(k*2.4f)*k*9),
-                        Vector2.one*(k==0?91:35),k%3==0?ink:Pink,Flower);
+                Illustration(panel,id,ink);
+                Box("Scroll top",panel,new Vector2(0,291),new Vector2(462,17),Mats.Hex("#865342"),UiKit.Round);
+                Box("Scroll base",panel,new Vector2(0,-292),new Vector2(462,17),Mats.Hex("#865342"),UiKit.Round);
+                Box("Tie",panel,new Vector2(-80,321),new Vector2(172,4),Ochre,UiKit.Stroke).rectTransform.localRotation=Quaternion.Euler(0,0,-18);
+                Box("Tie",panel,new Vector2(80,321),new Vector2(172,4),Ochre,UiKit.Stroke).rectTransform.localRotation=Quaternion.Euler(0,0,18);
+                Box("Choose",panel,Vector2.down*233,new Vector2(376,58),ink,UiKit.Round);
                 Type("Name",panel,Vector2.down*25,new Vector2(375,80),BranchNames[System.Array.IndexOf(SpringState.Roots,id)],40,ink,TextAnchor.MiddleCenter,true);
                 Type("Body",panel,Vector2.down*126,new Vector2(340,127),d.Effect,24,Ink);
-                Type("Pick",panel,Vector2.down*233,new Vector2(270,53),"가지 달기",25,ink);
+                Type("Pick",panel,Vector2.down*233,new Vector2(270,53),"이 가지 고르기",25,Ivory);
             }
             Type("Count",sheet,Vector2.down*394,new Vector2(760,54),"이번 축제에서 고른 가지   "+e.Spring.limbs.Count+" / 3",26,Ivory);
         }
@@ -66,18 +76,32 @@ namespace Fireworks
             void Paint()
             {
                 foreach(Transform child in board)Destroy(child.gameObject);
-                foreach(var o in state.stars)Box("Star",board,new Vector2((float)o.x-.5f,(float)o.y-.5f)*board.sizeDelta,Vector2.one*12,Ivory,Flower);
+                for(int j=0;j<52;j++)
+                    Box("Night dust",board,new Vector2(693*Mathf.Cos(j*7),241*Mathf.Sin(j*21)),Vector2.one*3,new Color(1,1,1,.52f),UiKit.Circle);
+                Vector2 previous=default;
+                foreach(var o in state.stars)
+                {
+                    var pos=new Vector2((float)o.x-.5f,(float)o.y-.5f)*board.sizeDelta;
+                    if(previous!=default && e.Enabled(UpgradeId.Link))
+                    {
+                        var d=pos-previous;
+                        Box("Line",board,(pos+previous)*.5f,new Vector2(d.magnitude,3),Ivory,UiKit.Stroke).rectTransform.localRotation=Quaternion.Euler(0,0,Mathf.Atan2(d.y,d.x)*Mathf.Rad2Deg);
+                    }
+                    Box("Star",board,pos,Vector2.one*19,Ivory,Flower);
+                    previous=pos;
+                }
                 foreach(var o in state.decor)
                 {
-                    var image=Box("Ornament",board,new Vector2((float)o.x-.5f,(float)o.y-.5f)*board.sizeDelta,Vector2.one*88,Ochre,Flower);
+                    var image=Box("Ornament",board,new Vector2((float)o.x-.5f,(float)o.y-.5f)*board.sizeDelta,Vector2.one*108,Color.clear);
+                    Icon(image.transform,o.id,state.moonStyle);
                     image.raycastTarget=true;
-                    Type("Mark",image.transform,Vector2.zero,new Vector2(78,47),tokens[o.id-UpgradeId.Seed],21,Ink);
+                    Type("Mark",image.transform,Vector2.down*68,new Vector2(138,46),tokens[o.id-UpgradeId.Seed],20,Ivory);
                     Listen(image.gameObject,EventTriggerType.BeginDrag,p=>tool=o.id);
                     Listen(image.gameObject,EventTriggerType.Drag,p=>image.rectTransform.anchoredPosition+=p.delta/root.lossyScale.x);
                     Listen(image.gameObject,EventTriggerType.EndDrag,p=>Drop(o.id,p));
                     Listen(image.gameObject,EventTriggerType.PointerClick,p=>{
                         if(p.button==PointerEventData.InputButton.Right){state.decor.RemoveAll(a=>a.id==o.id);Paint();}
-                        else if(o.id==UpgradeId.MoonPin){state.moonStyle=(state.moonStyle+1)%3;hint.text=new[]{"초승달","반달","보름달"}[state.moonStyle];}
+                        else if(o.id==UpgradeId.MoonPin){state.moonStyle=(state.moonStyle+1)%3;hint.text=new[]{"초승달","반달","보름달"}[state.moonStyle];Paint();}
                     });
                 }
             }
@@ -103,7 +127,7 @@ namespace Fireworks
                 Listen(b.gameObject,EventTriggerType.Drag,p=>{});
                 Listen(b.gameObject,EventTriggerType.EndDrag,p=>Drop(id,p));
             }
-            if(e.Enabled(UpgradeId.Dusk))ActionButton("Sky tone",sheet,new Vector2(650,-420),new Vector2(220,60),"하늘빛 변경",Teal,Ivory,()=>{
+            if(e.Enabled(UpgradeId.Dusk))ActionButton("Sky tone",sheet,new Vector2(676,-420),new Vector2(220,60),"하늘빛 변경",Teal,Ivory,()=>{
                 state.skyTone=(state.skyTone+1)%3;hint.text=new[]{"깊은 밤","노을","새벽"}[state.skyTone];
             });
             ActionButton("Done",sheet,new Vector2(672,424),new Vector2(224,64),"완성",Rose,Ivory,CloseStitch);

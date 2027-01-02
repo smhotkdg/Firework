@@ -108,7 +108,14 @@ namespace Fireworks
                     Mark(p,sim.Season(1)?new Vector2(2,30):Vector2.one*10,
                         sim.Season(0)?Pink:new Color(.85f,.92f,1,.42f),sim.Season(0)?Flower:UiKit.SoftDot);
                 }
-            for(int k=0;k<sim.InkCount;k++)Mark(At(sim.Letters[k]),Vector2.one*9,Ivory,UiKit.Circle);
+            if(sim.InkCount>0)
+            {
+                var offset=Vector2.up*root.rect.height*.09f;
+                for(int k=0;k<sim.InkCount;k++)
+                    Mark(At(sim.Letters[k])+offset,Vector2.one*13,Indigo,UiKit.Circle);
+                for(int k=0;k<sim.InkCount;k++)
+                    Mark(At(sim.Letters[k])+offset,Vector2.one*9,Ivory,UiKit.Circle);
+            }
             for(int j=1;j<sim.SketchPoints.Count;j++)Thread(At(sim.SketchPoints[j-1]),At(sim.SketchPoints[j]),Pink);
             if(sim.Challenge.Open)Mark(Place(space,.74,.52),Vector2.one*123,Pink,UiKit.Ring);
             for(int i=pen;i<marks.Count;i++)marks[i].enabled=false;

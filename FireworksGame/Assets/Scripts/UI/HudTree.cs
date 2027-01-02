@@ -168,12 +168,12 @@ namespace Fireworks
             foreach(var id in d.Parents)
                 if(e.Levels[(int)id]<d.ParentMin)
                     need+=(nodes[(int)id].state>=2 ? UpgradeDefs.Get(id).Name : "?")+" "+d.ParentMin+"단계  ";
-            if(e.Standing<d.UnlockNight)need+="누적 환호 "+UiKit.Short(NightDefs.UnlockAt(d.UnlockNight));
+            if(e.Standing<d.UnlockNight || d.Percent>0 && e.TotalCheers<d.Milestone)need+="누적 환호 "+UiKit.Short(d.Milestone);
             return need;
         }
         string Effect(UpgradeDef d,int lv)
         {
-            if(d.Kind==BudKind.병풍)return "병풍  ·  두 자리까지\n"+d.Effect.Replace(" / ","\n");
+            if(d.Kind==BudKind.병풍)return "병풍  ·  "+lastEco.Spring.Slots+"자리까지\n"+d.Effect.Replace(" / ","\n");
             if(d.Spring)return d.Region+"  ·  "+d.Kind+"\n"+d.Effect;
             if (UpgradeDefs.IsShow(d.Id))
             {
@@ -208,7 +208,7 @@ namespace Fireworks
             bool can=e.CanBuy(d.Id);
             long cost=e.IsMaxed(d.Id) ? 0 : e.NextCost(d.Id);
             tipCost.text=d.Kind==BudKind.병풍 && lv>0 ? "장착  "+e.Spring.choices.FindAll(i=>UpgradeDefs.Get(i).Kind==BudKind.병풍).Count+" / "+e.Spring.Slots+"   ·   가득 차면 첫 병풍 교체" :
-                d.Kind==BudKind.과제 && lv==0 ? "달성하면 무료로 피워요" : switchable ? "무료로 변경할 수 있어요" : lv>=d.Max ? "활짝 피었어요" :
+                d.Kind==BudKind.과제 && lv==0 ? (can && e.Spring.progress[(int)d.Id]<e.Required(d.Id) ? "만능열쇠 사용  ·  축제마다 한 번" : "달성하면 무료로 피워요") : switchable ? "무료로 변경할 수 있어요" : lv>=d.Max ? "활짝 피었어요" :
                 lv>=e.CapOf(d.Id) ? "다음 단계  ·  환호 "+UiKit.Short(NextUnlock(d,lv)) :
                 can ? "피우면 "+UiKit.Short(e.Gold-cost)+"냥이 남아요" : UiKit.Short(cost-e.Gold)+"냥 부족";
             buyFlower.interactable=can||switchable;
@@ -257,11 +257,13 @@ namespace Fireworks
                     var parent=d.Parents.Length==0 ? nodes[(int)UpgradeId.Petals] : nodes[(int)d.Parents[i]];
                     var line=n.lines[i];
                     bool visible=n.state>0 && d.Id!=UpgradeId.Petals && parent.state>=2;
-                    if(d.Kind==BudKind.융합)visible &= selected==n || hovered==n || selected==parent || hovered==parent;
+                    bool focus=selected==n || hovered==n || selected==parent || hovered==parent;
+                    bool across=d.Spring && parent.def.Region!=d.Region;
+                    if(d.Kind==BudKind.융합)visible &= focus;
                     line.gameObject.SetActive(visible);
                     if(!visible) continue;
                     float w=d.Parents.Length==0 ? 10 : parent.def.Id==UpgradeId.Petals ? 26 : 14;
-                    line.Draw(parent.rt.anchoredPosition,pos,bud ? 5:w,bud ? Mats.Hex("#A599A5"):Ink,
+                    line.Draw(parent.rt.anchoredPosition,pos,bud ? 5:focus?18:across?7:w,bud ? Mats.Hex("#A599A5"):focus?ink:across?new Color(.24f,.18f,.25f,.46f):Ink,
                         Mathf.Clamp01((t-parent.reveal-.15f)/.4f));
                     if(i==0)n.bloom.rectTransform.anchoredPosition=(parent.rt.anchoredPosition-pos)*.45f;
                 }
@@ -279,8 +281,9 @@ namespace Fireworks
                 bool title=d.Spring && UpgradeDefs.All[(int)d.Id-1].Region!=d.Region;
                 n.label.enabled=!bud && (!far || title);
                 n.label.resizeTextForBestFit=!far;
-                n.label.fontSize=far ? 36 : 20;
-                n.label.rectTransform.sizeDelta=new Vector2(far ? 200:154,64);
+                n.label.fontSize=far ? 43 : 20;
+                n.label.resizeTextMaxSize=far?43:20;
+                n.label.rectTransform.sizeDelta=new Vector2(far ? 340:154,70);
                 n.label.fontStyle=far ? FontStyle.Bold : FontStyle.Normal;
                 string value=paid ? (d.Max>1?n.prior+"/"+d.Max:"") : UiKit.Short(eco.NextCost(d.Id))+"냥";
                 n.label.text=bud?"":far ? d.Region : TreeName(d)+(d.Spring ? "\n" : "  ")+

@@ -82,7 +82,7 @@ namespace Fireworks
 
         void ZoomMap(Vector2 point,float steps)
         {
-            follow=false;float next = Mathf.Clamp(treeZoom*Mathf.Pow(1.25f,steps),1,3.5f);
+            follow=false;float next = Mathf.Clamp(treeZoom*Mathf.Pow(1.25f,steps),1,8f);
             // Keep the same position in the skill tree under the pointer until an edge is reached.
             treePan = point+(treePan-point)*(next/treeZoom);
             treeZoom = next;

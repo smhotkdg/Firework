@@ -190,7 +190,7 @@ namespace Fireworks
                 if (over) hov = i;
                 c.hover = Mathf.MoveTowards(c.hover, over || focused ? 1f : 0f, dt * 6f);
                 c.rt.localScale = Vector3.one * (pop * (1f + 0.06f * c.hover));
-                c.bg.color = Color.Lerp(new Color(0.02f, 0.02f, 0.02f, 0.99f), new Color(0f, 0f, 0f, 1f), c.hover);
+                c.bg.color = Color.Lerp(SpringUI.Paper, SpringUI.Ivory, c.hover);
                 c.glow.color = new Color(1f, 0.78f, 0.4f, 0.62f * c.hover);
             }
             if (hov != hoveredCard)

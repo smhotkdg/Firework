@@ -101,6 +101,11 @@ namespace Fireworks.EditorTools
         {
             log.Clear();
             fails = 0;
+            var springBuds=UpgradeDefs.All.Where(d=>d.Spring).ToList();
+            Check("SN10-layout",springBuds.Count==142 && !springBuds.Any(a=>springBuds.Any(b=>
+                a.Id!=b.Id && Math.Abs(a.X-b.X)<155 && Math.Abs(a.Y-b.Y)<137)),"142 positions");
+            Check("SN10-catalog",UpgradeDefs.All.Length+SpringState.Prices.Length==214,"catalog");
+            Check("SN10-large",Economy.Sum(long.MaxValue-1,200)==long.MaxValue,"saturating sum");
             {
                 var s=new GameSim();
                 s.Eco.Spring.Medal(UpgradeId.Last);s.Eco.Spring.Medal(UpgradeId.Last);
@@ -112,10 +117,10 @@ namespace Fireworks.EditorTools
                 var restored=FestivalSave.Capture(s).Restore();
                 Check("SN9-spent",restored.PermMult==mult && restored.Eco.Spring.Balance==5 && restored.Stardust==7,"total");
                 var state=new SpringState{festivals=4};
-                state.Earn(4*3+10+4*4);
+                state.Earn(34);
                 bool ok=true;
                 for(int k=0;k<14;k++)ok &= state.Unlock(k);
-                Check("SN9-budget",ok,"4 festivals + 10 medals + 4 dust per festival");
+                Check("SN9-budget",ok && state.Balance==0,"four-festival budget of 34");
             }
             {
                 var s=new SpringState();

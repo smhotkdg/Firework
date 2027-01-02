@@ -13,7 +13,9 @@ namespace Fireworks
             GameOptions.Load();
             Application.targetFrameRate = -1;
             QualitySettings.vSyncCount = 1;
-            if (!DemoDirector.Requested() && !Application.isEditor) DisplayMode.ApplySaved();
+            bool captureLayout=Application.isBatchMode && FestivalSave.Playtest &&
+                System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-fwlayout")>=0;
+            if (!DemoDirector.Requested() && !Application.isEditor && !captureLayout) DisplayMode.ApplySaved();
             gameObject.AddComponent<DisplayMode>();
 
             // 카메라: 발사대 바로 뒤, 약 12도 올려다봄, 수직 시야 52도 (§10.1)

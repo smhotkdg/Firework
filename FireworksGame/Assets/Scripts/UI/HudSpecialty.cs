@@ -1,4 +1,5 @@
 using UnityEngine;
+using static Fireworks.SpringUI;
 
 namespace Fireworks
 {
@@ -77,6 +78,14 @@ namespace Fireworks
 
         Color NodeInk(UpgradeDef d)
         {
+            if(d.Spring)return d.Region switch {
+                "단청" or "봄 안개" or "두 아이"=>Rose,
+                "달맞이" or "하늘 수놓기" or "하늘 글씨"=>Blue,
+                "유등 강" or "봄날씨" or "풍물"=>Teal,
+                "매듭" or "이음" or "이음매" or "나루 장터" or "낙화놀이"=>Ochre,
+                "모양 특기" or "병풍" or "소리 불꽃"=>Mats.Hex("#714679"),
+                _=>Red
+            };
             if (UpgradeDefs.IsShow(d.Id)) return inks[(d.Id-UpgradeId.Saturn)/4];
             if (UpgradeDefs.IsSpecialty(d.Id)) return inks[(d.Id-UpgradeId.OrbitReach)/4];
             if (UpgradeDefs.IsWorkshop(d.Id)) return Mats.Hex("#42615F");
@@ -93,6 +102,6 @@ namespace Fireworks
             "장터","꽃지기","잔치","화관","조색","혜성","합주","장인" };
         static string TreeName(UpgradeDef d) => d.Id==UpgradeId.Crossing ? "엇혜성" : d.Spring || d.Id < UpgradeId.OrbitReach || UpgradeDefs.IsShow(d.Id) ? d.Short : shortNames[d.Id-UpgradeId.OrbitReach];
         static long NextUnlock(UpgradeDef d,int lv) => UpgradeDefs.IsWorkshop(d.Id) ?
-            Economy.WorkshopGoal(lv) : NightDefs.UnlockAt(d.NightOfLevel(lv));
+            Economy.WorkshopGoal(lv,d.Id) : NightDefs.UnlockAt(d.NightOfLevel(lv));
     }
 }
